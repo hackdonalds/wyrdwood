@@ -2,10 +2,10 @@
 // animated entirely by the graphics chip.
 import * as THREE from 'three';
 import { W, clamp } from './world.js';
-export const SPELLS = { fire: 'Fire', ice: 'Ice', storm: 'Lightning', poison: 'Poison', smoke: 'Fog cloud', light: 'Holy light', mark: 'Marker' }, SHAPES = ['Circle', 'Cone', 'Line'], CONE = Math.atan(0.5);
+export const SPELLS = { fire: 'Fire', ice: 'Ice', storm: 'Lightning', poison: 'Poison', smoke: 'Fog cloud', light: 'Holy light', mark: 'Marker' }, SHAPES = ['Circle', 'Cone', 'Line', 'Cube'], SIZES = [[5, 10, 15, 20, 30, 40], [15, 30, 60], [30, 60, 100], [5, 10, 15, 20]], CONE = Math.atan(0.5);
 const num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
-export const cleanFx = e => e && typeof e.id === 'string' && SPELLS[e.k] && num(e.x, -4, W + 4) && num(e.z, -4, W + 4) && num(e.r, 0.2, 14) ? { id: e.id.slice(0, 12), k: e.k, s: [0, 1, 2].includes(e.s) ? e.s : 0, x: e.x, z: e.z, f: num(e.f, 0, 4) ? e.f | 0 : 0, r: e.r, a: num(e.a, -50, 50) ? e.a : 0, c: /^#[0-9a-f]{6}$/.test(e.c) ? e.c : '#c92c5b', t: Math.min(+e.t || 0, Date.now() + 5000) } : null;
-export function within(e, x, z, grow = 0) { const dx = x - e.x, dz = z - e.z, c = Math.cos(e.a), s = Math.sin(e.a), u = dx * c - dz * s, v = dx * s + dz * c; if (!e.s) return Math.hypot(dx, dz) < e.r + grow; if (e.s === 1) return Math.hypot(dx, dz) < e.r + grow && Math.abs(u) * Math.cos(CONE) - v * Math.sin(CONE) < grow; return Math.abs(u) < 0.5 + grow && v > -grow && v < e.r + grow; }
+export const cleanFx = e => e && typeof e.id === 'string' && SPELLS[e.k] && num(e.x, -4, W + 4) && num(e.z, -4, W + 4) && num(e.r, 0.2, 20) ? { id: e.id.slice(0, 12), k: e.k, s: [0, 1, 2, 3].includes(e.s) ? e.s : 0, x: e.x, z: e.z, f: num(e.f, 0, 4) ? e.f | 0 : 0, r: e.r, a: num(e.a, -50, 50) ? e.a : 0, c: /^#[0-9a-f]{6}$/.test(e.c) ? e.c : '#c92c5b', t: Math.min(+e.t || 0, Date.now() + 5000) } : null;
+export function within(e, x, z, grow = 0) { const dx = x - e.x, dz = z - e.z, c = Math.cos(e.a), s = Math.sin(e.a), u = dx * c - dz * s, v = dx * s + dz * c; if (!e.s) return Math.hypot(dx, dz) < e.r + grow; if (e.s === 3) return Math.max(Math.abs(u), Math.abs(v)) < e.r / 2 + grow; if (e.s === 1) return Math.hypot(dx, dz) < e.r + grow && Math.abs(u) * Math.cos(CONE) - v * Math.sin(CONE) < grow; return Math.abs(u) < 0.5 + grow && v > -grow && v < e.r + grow; }
 
 const NOISE = 'uniform sampler2D uNoise;vec3 no(vec2 p){return texture2D(uNoise,p).rgb;}';
 const PAINT = {
@@ -25,8 +25,8 @@ const FLY = { // y, size, colour, alpha for each point; k runs 0..1 over its lif
   smoke: [26, 170, 'float t=uT*.12+seed.w*6.28;p.xz+=vec2(sin(t),cos(t*1.3))*.35;p.y=.15+seed.z*.95+sin(t*2.)*.08;sz=.95+seed.x*.75;vC=vec3(.6,.61,.65)*(.75+.35*seed.z)*tone;vA=.34;', 0],
   light: [30, 180, 'float k=fract(uT*(.22+seed.z*.2)+seed.w);p.y=k*1.7;p.xz+=vec2(sin(uT*1.3+seed.w*30.),cos(uT*1.1+seed.z*30.))*.06;sz=.05+.06*seed.x;vC=vec3(1.,.85,.45);vA=smoothstep(0.,.2,k)*(1.-k);', 1],
 };
-const PLACE = ['float g=q.y*6.2832,l=sqrt(q.x)*uR;return vec3(sin(g)*l,0.,cos(g)*l);', 'float g=(q.y-.5)*2.*' + CONE.toFixed(4) + ',l=sqrt(q.x)*uR;return vec3(sin(g)*l,0.,cos(g)*l);', 'return vec3(q.x-.5,0.,q.y*uR);'];
-const SDF = ['length(p)-uR', `max(length(p)-uR,abs(p.x)*${Math.cos(CONE).toFixed(4)}-p.y*${Math.sin(CONE).toFixed(4)})`, 'max(abs(p.x)-.5,max(-p.y,p.y-uR))'];
+const PLACE = ['float g=q.y*6.2832,l=sqrt(q.x)*uR;return vec3(sin(g)*l,0.,cos(g)*l);', 'float g=(q.y-.5)*2.*' + CONE.toFixed(4) + ',l=sqrt(q.x)*uR;return vec3(sin(g)*l,0.,cos(g)*l);', 'return vec3(q.x-.5,0.,q.y*uR);', 'return vec3((q.x-.5)*uR,0.,(q.y-.5)*uR);'];
+const SDF = ['length(p)-uR', `max(length(p)-uR,abs(p.x)*${Math.cos(CONE).toFixed(4)}-p.y*${Math.sin(CONE).toFixed(4)})`, 'max(abs(p.x)-.5,max(-p.y,p.y-uR))', 'max(abs(p.x),abs(p.y))-uR*.5'];
 
 export class Spells {
   constructor(st) { this.st = st; this.live = new Map(); this.list = new Map(); this.px = { value: 1 }; this.tone = { value: 1 }; this.seeds = new THREE.BufferAttribute(Float32Array.from({ length: 1600 }, () => Math.random()), 4); }
@@ -43,13 +43,13 @@ export class Spells {
     for (const [id, e] of want) if (!this.live.has(id)) { const q = this.make(e); this.live.set(id, q); if (id !== '~' && this.landed === e) q.t0 -= 5; if (id !== '~' && this.synced) this.st.snd('magic', { x: e.x, z: e.z, v: 0.6 }); }
     this.synced = true; const k = JSON.stringify(this.lights); if (k !== this.lk) { this.lk = k; this.st.needBuild = true; } this.st.dirty = true;
   }
-  burst(e) { const id = '!' + Math.random(), q = this.make(e); q.once = true; q.out = q.t0 + 1.9; this.live.set(id, q); if (e.k !== 'storm') this.st.snd('magic', { x: e.x, z: e.z, v: 0.75 }); if (e.k === 'storm') this.st.sky.strike(e.s ? e.x + Math.sin(e.a) * e.r * 0.8 : e.x, e.s ? e.z + Math.cos(e.a) * e.r * 0.8 : e.z); this.st.dirty = true; }
-  get lights() { const l = []; for (const e of this.st.w.fx.values()) if (['fire', 'light', 'storm'].includes(e.k)) l.push([e.x + (e.s ? Math.sin(e.a) * e.r / 2 : 0), e.z + (e.s ? Math.cos(e.a) * e.r / 2 : 0), (e.s ? e.r / 2 : e.r) + 1.8, e.k === 'fire' ? 1.3 : 0.8]); return l; }
+  burst(e) { const id = '!' + Math.random(), q = this.make(e); q.once = true; q.out = q.t0 + 1.9; this.live.set(id, q); if (e.k !== 'storm') this.st.snd('magic', { x: e.x, z: e.z, v: 0.75 }); if (e.k === 'storm') this.st.sky.strike(e.s % 3 ? e.x + Math.sin(e.a) * e.r * 0.8 : e.x, e.s % 3 ? e.z + Math.cos(e.a) * e.r * 0.8 : e.z); this.st.dirty = true; }
+  get lights() { const l = []; for (const e of this.st.w.fx.values()) if (['fire', 'light', 'storm'].includes(e.k)) l.push([e.x + (e.s % 3 ? Math.sin(e.a) * e.r / 2 : 0), e.z + (e.s % 3 ? Math.cos(e.a) * e.r / 2 : 0), (e.s ? e.r / 2 : e.r) + 1.8, e.k === 'fire' ? 1.3 : 0.8]); return l; }
   frame() {
     if (!this.live.size) return; const st = this.st, t = st.u.uT.value, w = st.w, snow = st.u.uSnow.value * 0.06; this.px.value = st.r.domElement.height / (2 * Math.tan(st.cam.fov * Math.PI / 360)); this.tone.value = 0.3 + 0.7 * st.u.uDay.value + st.u.uFlash.value * 0.4;
     for (const [id, q] of this.live) { const e = q.e, age = t - q.t0, k = id === '~' || st.calm ? 1 : clamp(age / 0.45, 0.02, 1), sf = w.surface(e.x, e.z, e.f), gone = q.out === undefined ? 1 : 1 - clamp((t - q.out) / 0.6, 0, 1); if (!gone) { this.drop(q); this.live.delete(id); continue; }
       const R = e.r * (1 - (1 - k) ** 3); q.U.uR.value = R; q.U.uFade.value = gone * (id === '~' ? 0.8 : 1); q.U.uPick.value = this.picked === id ? 1 : 0; q.g.position.set(e.x, Math.max(sf.y, -0.1) + 0.035 + (sf.b || sf.bridge ? 0 : snow), e.z); q.g.rotation.y = e.a;
-      const area = e.s === 0 ? 3.14 * e.r * e.r : e.s === 1 ? e.r * e.r / 2 : e.r; if (q.pts) q.pts.geometry.setDrawRange(0, clamp(area * q.F[0], 24, q.F[1]) * (q.once ? 1 : st.lite) | 0); if (age < 0.6 || q.out !== undefined || id === '~') st.dirty = true; q.g.visible = !(!st.gm && w.fog[w.fogI(e.x, e.z)]) && !(st.view.cut ? sf.f > st.view.level : sf.b && !sf.deck); }
+      const area = e.s === 0 ? 3.14 * e.r * e.r : e.s === 1 ? e.r * e.r / 2 : e.s === 3 ? e.r * e.r : e.r; if (q.pts) q.pts.geometry.setDrawRange(0, clamp(area * q.F[0], 24, q.F[1]) * (q.once ? 1 : st.lite) | 0); if (age < 0.6 || q.out !== undefined || id === '~') st.dirty = true; q.g.visible = !(!st.gm && w.fog[w.fogI(e.x, e.z)]) && !(st.view.cut ? sf.f > st.view.level : sf.b && !sf.deck); }
   }
 }
 

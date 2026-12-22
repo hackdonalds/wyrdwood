@@ -1,0 +1,10 @@
+/* The ruler's distance hangs over its end, the same size at every zoom */
+.feet{position:absolute;left:0;top:0;width:max-content;font:700 18px/22px var(--disp);padding:1px 9px 2px;color:#fff6e2;background:#2b170ceb;border-radius:6px;box-shadow:0 0 0 2px var(--c),0 2px 5px #0008;white-space:nowrap;will-change:transform}
+.feet small{font:800 13px/14px 'Alegreya Sans',sans-serif;display:block;opacity:.9;max-width:120px;overflow:hidden;text-overflow:ellipsis}
+#strip .measure{flex-wrap:wrap;height:auto;gap:0 2px}
+#strip .measure .sum{flex:1 1 88px;min-width:88px}
+#strip .spells{max-width:100%}#strip .spells .row{max-width:100%}
+#strip .sizes button{min-width:40px;padding:0 6px}#strip .hits{height:32px}#strip .hits .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#strip .flip svg{transform:scaleX(-1)}
+.tag.hit span{outline:2px solid #ffd66b;filter:brightness(1.35)}
+@media(orientation:landscape) and (max-height:560px){#strip .spells{flex-flow:row wrap}#strip .measure{flex-wrap:nowrap}}

@@ -7,7 +7,7 @@ import { slotOf } from './build.js';
 import { furnish, refit, layout, roomFor, SIZE } from './rooms.js';
 import { Stage, KINDS } from './scene.js';
 import { route } from './walk.js';
-import { SPELLS, SHAPES, cleanFx, within } from './fx.js';
+import { SPELLS, SHAPES, SIZES, cleanFx, within } from './fx.js';
 import { Net, DEFAULT_RELAYS, cleanRelay, newKey, pubOf, randomKey } from './net.js';
 import { I, dieSvg } from './icons.js';
 import { cleanThrow, solid } from './dice.js';
@@ -27,7 +27,7 @@ let sk = store.get('sk'); if (!sk) store.set('sk', sk = newKey());
 const me = pubOf(sk); let myName = store.get('name', ''), relays = store.get('relays', DEFAULT_RELAYS);
 const w = new World(); let table, isGM, net = null; const people = new Map();
 const stage = new Stage($('view'), w); const sound = new Sound(stage, store.get('quiet') ? 0 : store.get('vol', 0.8), store.get('music', true)); stage.director.on = store.get('action', true);
-let mode = 'play', tool = 'sel', pi = 0, doors = false, rooms = false, shelf = 0, lays = new Map(), skyOpen = false, pics = null, style = 1, round = 0, picked = null, opt = { path: 0, water: 0, fence: 0, trees: 0, prop: 'table' }, playTool = null, fogHide = false, selected = null, pool = {}, mod = 0, undo = [], jitter = null, aim = false, spell = { k: 'fire', s: 0, once: false }, fxPick = null, basing = false;
+let mode = 'play', tool = 'sel', pi = 0, doors = false, rooms = false, shelf = 0, lays = new Map(), skyOpen = false, pics = null, style = 1, round = 0, picked = null, opt = { path: 0, water: 0, fence: 0, trees: 0, prop: 'table' }, playTool = null, fogHide = false, selected = null, pool = {}, mod = 0, undo = [], jitter = null, aim = false, spell = { k: 'fire', s: 0, once: false, ft: [10, 15, 30, 10] }, fxPick = null, basing = false;
 const gone = new Map(); // areas already cleared, so an old copy cannot bring them back
 
 function readLink() {
@@ -191,7 +191,7 @@ addEventListener('pointermove', e => {
 });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId !== hand?.id) return; const h = hand; hand = null; if (!h.up) return; document.body.classList.remove('holding'); eatClick(); const T = k === 'pointercancel' || onTray(e) ? stage.dice.drop() : stage.dice.letGo(e.timeStamp); if (T) rollPool(T); if (h.solo) pool = {}; skyOpen = false; playTool = null; if (selected) { const p = pool; select(null); pool = p; } drawTop(); drawDock(); drawStrip(); });
 // Everything in Play that is not dice, minis or spells sits behind one Tools button.
-app.tools.push({ id: 'fog', icon: 'fog', name: 'Fog', gm: true, strip: () => row('', btn('Reveal', () => { fogHide = false; drawStrip(); }, fogHide ? '' : 'on'), btn('Hide', () => { fogHide = true; drawStrip(); }, fogHide ? 'on' : ''), el('hr'), btn('Hide all', () => fogAll(1)), btn('Show all', () => fogAll(0))) });
+app.tools.push({ id: 'fog', icon: 'fog', name: 'Fog', gm: true, about: 'Hide parts of the board and reveal them as the party explores.', strip: () => row('', btn('Reveal', () => { fogHide = false; drawStrip(); }, fogHide ? '' : 'on'), btn('Hide', () => { fogHide = true; drawStrip(); }, fogHide ? 'on' : ''), el('hr'), btn('Hide all', () => fogAll(1)), btn('Show all', () => fogAll(0))) });
 const toolNow = () => app.tools.find(t => t.id === playTool);
 let toolWas; function pickTool(id) { skyOpen = false; playTool = id; fxPick = stage.spells.picked = null; pool = {}; mod = 0; select(null); drawDock(); drawStrip(); }
 const row = (c, ...k) => el('div', { className: 'row ' + c }, ...k);
@@ -235,7 +235,8 @@ function drawStrip() {
   }
   else if (playTool === 'spell') {
     const p = w.fx.get(fxPick), cur = p || spell, set = o => { Object.assign(spell, o); if (p) putFx({ ...p, ...o }); drawStrip(); }, l = row('scroll', ...Object.entries(SPELLS).map(([k, n]) => btn(I['z_' + k] + n, () => { const x = l.scrollLeft; set({ k }); document.querySelector('#strip .scroll').scrollLeft = x; }, cur.k === k ? 'on' : ''))), end = p ? btn(I.trash, () => delFx([fxPick]), '', 'Clear this area') : w.fx.size ? btn('Clear all', () => delFx([...w.fx.keys()])) : null;
-    out.push(el('div', { className: 'col' }, l, row('', ...SHAPES.map((n, i) => btn([I.round, I.cone, I.beam][i], () => set({ s: i }), cur.s === i ? 'on' : '', n)), el('hr'), ...(p ? [] : [btn('Stays', () => set({ once: false }), spell.once ? '' : 'on'), btn('Once', () => set({ once: true }), spell.once ? 'on' : '')]), end)));
+    const turn = d => () => { putFx({ ...w.fx.get(fxPick), a: r2(deg(w.fx.get(fxPick).a + d * Math.PI / 12)) }); drawStrip(); }, ft = p ? r2(p.r * 5) : spell.ft[spell.s];
+    out.push(el('div', { className: 'col spells' }, l, row('scroll', ...SHAPES.map((n, i) => btn([I.round, I.cone, I.beam, I.square][i], () => p ? (Object.assign(spell, { s: i }), putFx({ ...p, s: i, r: spell.ft[i] / 5 }), drawStrip()) : set({ s: i }), cur.s === i ? 'on' : '', n)), el('hr'), ...(p ? [] : [btn('Stays', () => set({ once: false }), spell.once ? '' : 'on'), btn('Once', () => set({ once: true }), spell.once ? 'on' : '')]), ...(p?.s ? [btn(I.undo, turn(1), '', 'Turn left'), btn(I.undo, turn(-1), 'flip', 'Turn right')] : []), end), row('sizes', ...SIZES[cur.s].map(n => btn(n, () => { spell.ft[cur.s] = n; if (p) putFx({ ...w.fx.get(fxPick), r: n / 5 }); drawStrip(); }, ft === n ? 'on' : '', `${SHAPES[cur.s]} ${n} feet`)), el('span', { className: 'hint', textContent: SIZES[cur.s].includes(ft) ? 'ft' : `ft (${Math.round(ft)} now)` })), el('div', { className: 'row hits', role: 'status', hidden: true }, el('span', { className: 'hint' })))); queueMicrotask(showHits);
   }
   else if (playTool === 'tools') out.push(row('scroll', ...app.tools.filter(t => isGM || !t.gm).map(t => btn(I[t.icon] + t.name, () => pickTool(t.id)))));
   else if (toolNow()) out.push(...[].concat(toolNow().strip?.() || []));
@@ -436,15 +437,18 @@ function tapPlay(e) { // the world answers a tap: doors swing, lamps go out, the
 }
 let tapT;
 // Spell areas: tap for the usual size, or drag out from the centre; drag a picked one to move it.
-const mine = () => COLORS[parseInt(me.slice(0, 6), 16) % COLORS.length];
+const tint = k => COLORS[parseInt(k.slice(0, 6), 16) % COLORS.length], mine = () => tint(me);
+// Who stands in the picked or drafted area. Players are not told about minis the fog hides.
+const hitBy = e => [...w.minis.values()].filter(m => w.surface(m.x, m.z, m.f).f === e.f && within(e, m.x, m.z) && (isGM || !w.fog[w.fogI(m.x, m.z)]));
+function showHits() { const e = stage.spells.draft || (act?.old && act.draft) || w.fx.get(fxPick), q = document.querySelector('#strip .hits'), l = e && playTool === 'spell' ? hitBy(e) : []; app.hit = new Set(l.map(m => m.id)); if (playTool === 'spell') for (const [id, r] of stage.minis) r.ring.visible = app.hit.has(id); if (!q) return; q.hidden = !e; const s = l.length ? `Hits ${l.length}: ${l.slice(0, 8).map(m => m.n).join(', ')}${l.length > 8 ? ' and more' : ''}` : 'Hits nobody'; if (q.firstChild.textContent !== s) q.firstChild.textContent = s; }
 function castDrag(e) {
-  const a = act, s = standAt(e.clientX, e.clientY); if (!s) return; if (a.old) { a.draft = { ...a.old, x: r2(a.old.x + s.x - a.s.x), z: r2(a.old.z + s.z - a.s.z), f: s.f }; w.fx.set(a.old.id, a.draft); stage.spells.sync(); return; }
-  const r = clamp(Math.hypot(s.x - a.s.x, s.z - a.s.z), 0.5, 12); a.draft = { id: '~', k: spell.k, s: spell.s, x: a.s.x, z: a.s.z, f: a.s.f, r: r2(r), a: r2(Math.atan2(s.x - a.s.x, s.z - a.s.z)), c: mine(), t: 0 }; stage.spells.draft = a.draft; stage.spells.sync(); stage.syncMinis(); badge(`${Math.round(r * 5)} ft`, e.clientX, e.clientY);
+  const a = act, s = standAt(e.clientX, e.clientY); if (!s) return; if (a.old) { a.draft = { ...a.old, x: r2(a.old.x + s.x - a.s.x), z: r2(a.old.z + s.z - a.s.z), f: s.f }; w.fx.set(a.old.id, a.draft); stage.spells.sync(); showHits(); return; }
+  const r = clamp(Math.round(Math.hypot(s.x - a.s.x, s.z - a.s.z) * (spell.s === 3 ? 2 : 1)), 1, spell.s === 2 ? 20 : 12); // steps of 5 ft a.draft = { id: '~', k: spell.k, s: spell.s, x: a.s.x, z: a.s.z, f: a.s.f, r: r2(r), a: r2(Math.atan2(s.x - a.s.x, s.z - a.s.z)), c: mine(), t: 0 }; stage.spells.draft = a.draft; stage.spells.sync(); stage.syncMinis(); badge(`${r * 5} ft`, e.clientX, e.clientY); showHits();
 }
 function castEnd(a) {
   stage.spells.draft = null; if (a.old && a.draft) { w.fx.set(a.old.id, a.old); putFx(a.draft); }
   else if (!a.moved && a.hit) fxPick = a.hit.id === fxPick ? null : a.hit.id; else if (!a.moved && fxPick) fxPick = null;
-  else { const e = { ...(a.draft || { k: spell.k, s: spell.s, x: a.s.x, z: a.s.z, f: a.s.f, r: spell.s ? 3 : 1.6, a: r2(stage.orbit.yaw + Math.PI), c: mine() }), id: uid() }; if (spell.once) { stage.spells.burst(cleanFx(e)); net?.send({ t: 'cast', e }); } else putFx(e); }
+  else { const e = { ...(a.draft || { k: spell.k, s: spell.s, x: a.s.x, z: a.s.z, f: a.s.f, r: spell.ft[spell.s] / 5, a: r2(stage.orbit.yaw + Math.PI), c: mine() }), id: uid() }; if (spell.once) { stage.spells.burst(cleanFx(e)); net?.send({ t: 'cast', e }); } else putFx(e); }
   stage.spells.picked = fxPick; stage.spells.sync(); stage.syncMinis(); drawStrip();
 }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
@@ -659,7 +663,7 @@ function dragMini(e) {
   const lift = act.touch ? 44 : 0; let c = standAt(e.clientX, e.clientY - lift); if (!c) return;
   if (!stage.view.cut && c.b && !c.deck) { setLevel(act.from.f, true); c = standAt(e.clientX, e.clientY - lift) || c; } // walking indoors opens the roof
   Object.assign(m, { x: c.x, z: c.z, f: c.f }); stage.syncMinis(); const s = w.surface(m.x, m.z, m.f), r = stage.minis.get(m.id); r.root.position.set(m.x, s.y + 0.35, m.z);
-  ring(m, 0.45); badge(`${Math.round(5 * Math.max(Math.hypot(m.x - act.from.x, m.z - act.from.z), Math.abs(m.f - act.from.f) * 2))} ft`, e.clientX, e.clientY - lift);
+  ring(m, 0.45); badge(`${Math.round(5 * Math.max(Math.hypot(m.x - act.from.x, m.z - act.from.z), Math.abs(m.f - act.from.f) * 2))}${app.speed && mode === 'play' ? ` of ${app.speed}` : ''} ft`, e.clientX, e.clientY - lift);
 }
 // The handle beside a picked mini: it looks wherever the handle is dragged.
 const facing = m => m.a ?? stage.minis.get(m.id)?.tip.rotation.y ?? 0;
@@ -678,14 +682,14 @@ let lit = false; stage.onFrame = () => {
   for (const [id, t] of tags) if (!w.minis.has(id)) { t.e.remove(); tags.delete(id); }
   for (const m of w.minis.values()) {
     const r = stage.minis.get(m.id); if (!r) continue; let t = tags.get(m.id); if (!t) { const s = el('s'), n = el('span'), e = el('div', { className: 'tag' }, n, el('u', {}, s)); $('labels').append(e); e.style.setProperty('--c', m.c); tags.set(m.id, t = { e, n, s }); }
-    t.e.hidden = !r.root.visible; if (!r.root.visible) continue;
+    t.e.hidden = !r.root.visible; t.e.classList.toggle('hit', playTool === 'spell' && !!app.hit?.has(m.id)); if (!r.root.visible) continue;
     const key = m.n + m.hp + '/' + m.mx; if (t.key !== key) { t.key = key; t.n.textContent = m.n; const k = m.hp / m.mx; t.s.style.width = k * 100 + '%'; t.s.style.background = k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'; }
     const p = stage.project(r.root.position, m.k === 'goblin' ? 0.95 : 1.2); t.e.style.transform = `translate(${p.x}px,${p.y - 24}px)`;
   }
 };
 
 // Feature modules --------------------------------------------------------------
-Object.assign(app, { w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, send: m => net?.send(m) });
+Object.assign(app, { w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, tint, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, send: m => net?.send(m) });
 Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, mode: { get: () => mode }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
 for (const f of Object.values(mods)) f(app);
 
