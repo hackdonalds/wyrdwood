@@ -18,7 +18,7 @@
 There are no tiles and no grid. Drag out a house, pull its walls and roof, draw a river, then draw a path across it. The bridge, the door, the gates in your fences and the furniture in the rooms work themselves out, and rearrange themselves when you change your mind.
 
 - **Buildings** in five styles, up to four storeys, square or round. They join up when they touch.
-- **Lines** for paths, rivers, garden walls, fences and hedges. Tap a picked line to add a point, drag one point onto another to merge them, and join the ends to make a ring.
+- **Lines** for paths, rivers, garden walls, fences and hedges. Tap a picked line to add a point, drag one point onto another to merge them, and join the ends to make a ring. Pull the handle on a wall, fence or hedge to make it taller.
 - **Rooms** furnished as taverns, smithies, libraries, chapels and more, from over 70 props.
 - **Inside view** for every storey, with inner walls and doors you draw yourself.
 
