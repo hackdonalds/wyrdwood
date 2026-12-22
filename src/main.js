@@ -35,7 +35,7 @@ function readLink() {
 function linkOf() { const q = new URLSearchParams({ r: table.key, g: table.gm }); if (relays.join() !== DEFAULT_RELAYS.join()) q.set('w', relays.join(',')); return location.href.split('#')[0] + '#' + q; }
 
 function openTable(t) {
-  net?.stop(); net = null; people.clear(); table = t; isGM = t.gm === me; undo = []; picked = null; selected = stage.selected = null; w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); aim = false; fxPick = null; w.v = 0; w.env = { ...FAIR }; pi = 0; doors = skyOpen = false;
+  net?.stop(); net = null; people.clear(); table = t; isGM = t.gm === me; names = isGM && store.get('names.' + t.key) || {}; undo = []; picked = null; selected = stage.selected = null; w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); aim = false; fxPick = null; w.v = 0; w.env = { ...FAIR }; pi = 0; doors = skyOpen = false;
   if (t.relays?.length && !isGM) relays = t.relays;
   const s = store.get('w.' + t.key); let fresh = false;
   if (s) try { applyScene(s, true); } catch { fresh = true; } else fresh = true;
@@ -58,19 +58,22 @@ function cleanMini(m) {
   if (!m || typeof m.id !== 'string' || !KINDS[m.k] || !num(m.x, 0, W) || !num(m.z, 0, W) || !int(m.f, 0, F) || !int(m.hp, 0, 999) || !int(m.mx, 1, 999)) return null;
   return { id: m.id.slice(0, 12), k: m.k, n: String(m.n ?? '').slice(0, 20), c: /^#[0-9a-f]{6}$/.test(m.c) ? m.c : COLORS[0], x: m.x, z: m.z, f: m.f, a: num(m.a, -50, 50) ? r3(m.a) : undefined, hp: m.hp, mx: m.mx, t: Math.min(+m.t || 0, Date.now() + 5000), ...look(m) };
 }
-// A mini's base and its owner carry their own time stamp, apart from its position.
-const look = m => ({ b: int(m.b, 0, BASES.length - 1) ? m.b : undefined, o: /^[0-9a-f]{64}$/.test(m.o) ? m.o : '', bt: Math.min(+m.bt || 0, Date.now() + 5000) });
+// A mini's base and its owner each carry their own time stamp, apart from its position. Only the GM hands out owners.
+const can = m => !!m && (isGM || m.o === me), stamp = v => Math.min(+v || 0, Date.now() + 5000);
+const look = m => ({ b: int(m.b, 0, BASES.length - 1) ? m.b : undefined, o: /^[0-9a-f]{64}$/.test(m.o) ? m.o : '', bt: stamp(m.bt), ot: stamp(m.ot) });
 function takeEnv(e, force) { e = cleanEnv(e); if (!force && e.at <= w.env.at) return; w.env = e; stage.sky.set(e, force); drawTop(); if (skyOpen) drawStrip(); }
 function applyScene(p, force) {
   if (Array.isArray(p.d)) flips(p.d); if (Array.isArray(p.x)) { const next = new Map(); for (const r of p.x.slice(0, MAXFX)) { const e = cleanFx(r); if (e && !gone.has(e.id)) next.set(e.id, e); } for (const [id, e] of w.fx) if (!next.has(id) && Date.now() - e.t < 6000) next.set(id, e); w.fx = next; if (!w.fx.has(fxPick)) fxPick = null; stage.spells?.sync(); }
   if (p.e) takeEnv(p.e, force);
   if (p.v > w.v || force) {
-    w.load(p); if (picked && !w.o.has(picked)) picked = null; const next = new Map(); for (const r of p.m.slice(0, 100)) { const m = cleanMini(r), old = m && w.minis.get(m.id); if (old?.bt > m?.bt) Object.assign(m, { b: old.b, o: old.o, bt: old.bt }); if (m) next.set(m.id, old && old.t > m.t ? { ...m, x: old.x, z: old.z, f: old.f, a: old.a, hp: old.hp, t: old.t } : m); }
+    w.load(p); if (picked && !w.o.has(picked)) picked = null; const next = new Map(); for (const r of p.m.slice(0, 100)) { const m = cleanMini(r), old = m && w.minis.get(m.id); if (old?.bt > m?.bt) Object.assign(m, { b: old.b, bt: old.bt }); if (old?.ot > m?.ot) Object.assign(m, { o: old.o, ot: old.ot }); if (m) next.set(m.id, old && old.t > m.t ? { ...m, x: old.x, z: old.z, f: old.f, a: old.a, hp: old.hp, t: old.t } : m); }
     w.minis = next; return true;
   }
-  mergeMinis(p.m); return false;
+  mergeMinis(p.m); if (Array.isArray(p.m)) for (const q of p.m.slice(0, 100)) takeLook(q, table.gm); return false;
 }
-function mergeMinis(list) { let any = false; if (Array.isArray(list)) for (const r of list.slice(0, 100)) { const m = cleanMini(r), o = m && w.minis.get(m.id); if (o && m.t > o.t && stage.held !== m.id && !(act?.k === 'face' && act.id === m.id)) { Object.assign(o, { x: m.x, z: m.z, f: m.f, a: m.a, hp: m.hp, t: m.t }); any = true; } } return any; }
+function mergeMinis(list, from = table.gm) { // players only move what is theirs; the GM's table answers anything else with where the mini really is
+  let any = false; const back = []; if (Array.isArray(list)) for (const r of list.slice(0, 100)) { const m = cleanMini(r), o = m && w.minis.get(m.id); if (!o) continue; if (from !== table.gm && o.o !== from) { if (isGM && m.t > o.t) { o.t = m.t + 1; back.push(o); } continue; } if ( m.t > o.t && stage.held !== m.id && !(act?.k === 'face' && act.id === m.id)) { Object.assign(o, { x: m.x, z: m.z, f: m.f, a: m.a, hp: m.hp, t: m.t }); any = true; } } if (back.length) net?.send({ t: 'mm', m: back }); return any;
+}
 // Doors, lamps, spells and attacks are for everybody, so each has its own small, checked message.
 const MAXFX = 40; function flips(l) { let any = false; for (const q of l.slice(0, 400)) if (Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 28 && (q[1] === 0 || q[1] === 1) && Number.isFinite(q[2]) && w.flip(q[0], q[1], Math.min(q[2], Date.now() + 5000))) any = true; if (any) stage.queue(); return any; }
 function keep() { persist(); if (isGM) net?.save(() => w.pack()); }
@@ -78,17 +81,24 @@ function toggle(s) { const v = s.k === 'door' ? +!w.open(s.id) : +!w.lit(s.id), 
 function takeFx(l, x) { let any = false; if (Array.isArray(l)) for (const r of l.slice(0, MAXFX)) { const e = cleanFx(r), o = e && w.fx.get(e.id); if (!e || gone.has(e.id) || o && o.t >= e.t || !o && w.fx.size >= MAXFX) continue; w.fx.set(e.id, e); any = true; } if (Array.isArray(x)) for (const id of x.slice(0, MAXFX)) if (typeof id === 'string' && id.length <= 12) { gone.set(id, 1); if (w.fx.delete(id)) any = true; } if (!w.fx.has(fxPick)) fxPick = null; if (any) { stage.spells.sync(); if (playTool === 'spell') drawStrip(); } return any; }
 function putFx(e) { if (!w.fx.has(e.id) && w.fx.size >= MAXFX) return toast('Too many spell areas. Clear some first.'); e = cleanFx({ ...e, t: Math.max(Date.now(), (w.fx.get(e.id)?.t || 0) + 1) }); stage.spells.landed = e; w.fx.set(e.id, e); stage.spells.sync(); net?.send({ t: 'fx', l: [e] }); keep(); }
 function delFx(ids) { takeFx(null, ids); net?.send({ t: 'fx', x: ids }); keep(); drawStrip(); }
-// Bases: the GM may change any, an owner their own. Players take a mini nobody owns; the GM can hand it to someone else.
-const mayBase = m => isGM || m.o === me;
+// The GM may change any base and decides who plays what; a player changes the bases of their own minis.
 function setLook(m, p) { Object.assign(m, p); m.bt = Math.max(Date.now(), (m.bt || 0) + 1); net?.send({ t: 'look', id: m.id, ...look(m) }); stage.syncMinis(); keep(); drawStrip(); }
-function takeLook(q, from) { const m = typeof q.id === 'string' && w.minis.get(q.id), l = look(q); if (!m || l.bt <= (m.bt || 0) || !(from === table.gm || m.o === from && (l.o === from || !l.o) || !m.o && l.o === from)) return; Object.assign(m, l); stage.syncMinis(); drawStrip(); keep(); }
+function assign(m, o) { if (!isGM) return; m.o = o === me ? '' : o; m.ot = Math.max(Date.now(), (m.ot || 0) + 1); net?.send({ t: 'look', id: m.id, ...look(m) }); keep(); drawStrip(); seats?.(); }
+function takeLook(q, from) {
+  const m = typeof q?.id === 'string' && w.minis.get(q.id), l = look(q || {}), gm = from === table.gm; if (!m) return; const was = m.o === me, b = (gm || m.o === from) && l.bt > (m.bt || 0), o = gm && l.ot > (m.ot || 0); if (!b && !o) return;
+  if (b) Object.assign(m, { b: l.b, bt: l.bt }); if (o) Object.assign(m, { o: l.o, ot: l.ot });
+  if (!isGM && was !== (m.o === me)) { if (was) { if (act?.id === m.id) cancel(); if (selected === m.id) aim = basing = false; } toast(was ? `The GM took ${m.n} back.` : `You play ${m.n} now.`); }
+  stage.syncMinis(); drawStrip(); persist(); seats?.();
+}
+// Names of players who have been here, so their minis still say whose they are while they are away.
+let names = {}, seats = null; const nameOf = o => !o || o === table.gm ? 'the GM' : o === me ? 'you' : people.get(o)?.n || names[o] || 'a player who is away';
 function ownerSheet(m) {
-  const pick = (o, n) => btn(n, () => { setLook(m, { o }); $('sheet').close(); }, 'btn' + ((m.o || '') === o ? ' go' : '')), l = [pick('', 'Nobody yet'), pick(me, 'Me (GM)'), ...[...people].filter(([k]) => k !== me).map(([k, p]) => pick(k, p.n))]; if (m.o && m.o !== me && !people.has(m.o)) l.push(pick(m.o, 'A player who is away'));
-  sheet(`Who owns ${m.n}?`, el('p', { textContent: 'The owner can change this mini\u2019s base. A mini nobody owns can be taken by any player.' }), el('div', { className: 'line' }, ...l));
+  const pick = (o, n) => btn(n, () => { assign(m, o); $('sheet').close(); }, 'btn' + ((m.o || '') === o ? ' go' : '')), ids = new Set([...people.keys(), ...(m.o ? [m.o] : [])]); ids.delete(me);
+  sheet(`Who plays ${m.n}?`, el('p', { textContent: ids.size ? 'Only you and the player you pick can move this mini.' : 'Nobody has joined yet. Invite players first.' }), el('div', { className: 'line' }, pick('', 'Only me'), ...[...ids].map(k => pick(k, people.get(k)?.n || names[k] || 'A player who is away'))));
 }
 function attack(a, b) { stage.strike(a, b); net?.send({ t: 'act', a, b }); }
 function receive(m, from) {
-  if (m.t === 'open') return hello(true);
+  if (m.t === 'open') return hello(true); const gm = from === table.gm;
   if (Array.isArray(m.o) && m.g && Array.isArray(m.m)) { // whole scene; only the GM's signature counts
     if (from !== table.gm) return; const had = w.v;
     if (applyScene(m)) { stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { stage.sky.set(w.env, true); const a = [...w.minis.values()]; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; stage.moveCam(); } draw(); } }
@@ -97,19 +107,19 @@ function receive(m, from) {
   if (m.t === 'title') { if (from === table.gm) opening(m); return; }
   if (m.t === 'env') { if (from === table.gm) { takeEnv(m); persist(); } return; }
   if (m.t === 'hi') {
-    const known = people.get(from); people.set(from, { n: String(m.n || 'Player').slice(0, 20), at: Date.now() }); if (!known && m.q && from !== me) toast(`${people.get(from).n} joined`); drawTop();
-    if (m.q) { const wait = isGM ? 100 : 500 + Math.random() * 1200; clearTimeout(jitter); jitter = setTimeout(() => { hello(false); if (!isGM) for (const q of w.minis.values()) if (q.o === me) net?.send({ t: 'look', id: q.id, ...look(q) }); if (isGM) net?.send(w.pack()); else { if (w.minis.size) net?.send({ t: 'mm', m: [...w.minis.values()] }); if (w.fx.size) net?.send({ t: 'fx', l: [...w.fx.values()] }); if (w.sw.size) net?.send({ t: 'sw', l: w.pack().d }); } }, wait); }
-  } else if (m.t === 'bye') { people.delete(from); drawTop(); }
-  else if (m.t === 'mm') { if (mergeMinis(m.m)) { stage.syncMinis(); drawStrip(); persist(); if (isGM) net?.save(() => w.pack()); } }
+    const known = people.get(from); people.set(from, { n: String(m.n || 'Player').slice(0, 20), at: Date.now() }); if (!known && m.q && from !== me) toast(`${people.get(from).n} joined`); if (isGM && from !== me && names[from] !== people.get(from).n) { delete names[from]; names[from] = people.get(from).n; names = Object.fromEntries(Object.entries(names).slice(-60)); store.set('names.' + table.key, names); } drawTop(); seats?.();
+    if (m.q) { const wait = isGM ? 100 : 500 + Math.random() * 1200; clearTimeout(jitter); jitter = setTimeout(() => { hello(false); if (!isGM) for (const q of w.minis.values()) if (q.o === me) net?.send({ t: 'look', id: q.id, ...look(q) }); if (isGM) net?.send(w.pack()); else { const own = [...w.minis.values()].filter(can); if (own.length) net?.send({ t: 'mm', m: own }); if (w.fx.size) net?.send({ t: 'fx', l: [...w.fx.values()] }); if (w.sw.size) net?.send({ t: 'sw', l: w.pack().d }); } }, wait); }
+  } else if (m.t === 'bye') { people.delete(from); drawTop(); seats?.(); }
+  else if (m.t === 'mm') { if (mergeMinis(m.m, from)) { stage.syncMinis(); drawStrip(); persist(); if (isGM) net?.save(() => w.pack()); } }
   else if (m.t === 'look') takeLook(m, from);
   else if (m.t === 'sw' && Array.isArray(m.l)) { if (flips(m.l)) keep(); }
   else if (m.t === 'fx') { if (takeFx(m.l, m.x)) keep(); }
   else if (m.t === 'cast') { const e = cleanFx(m.e); if (e && stage.spells.live.size < 60) stage.spells.burst(e); }
-  else if (m.t === 'act') { if (typeof m.a === 'string' && typeof m.b === 'string') stage.strike(m.a, m.b); }
+  else if (m.t === 'act') { if (typeof m.a === 'string' && typeof m.b === 'string' && (gm || w.minis.get(m.a)?.o === from)) stage.strike(m.a, m.b); }
   else if (m.t === 'roll' && Array.isArray(m.d)) { const d = m.d.slice(0, 20).filter(q => q && [4, 6, 8, 10, 12, 20].includes(q.s) && int(q.v, 1, q.s)); if (d.length) showRoll(d, int(m.mod, -99, 99) ? m.mod : 0, String(m.n || 'Player').slice(0, 20), from, cleanThrow(m.h)); }
 }
 const hello = q => net?.send({ t: 'hi', n: myName || (isGM ? 'GM' : 'Player'), q: q ? 1 : 0 });
-setInterval(() => { if (!net) return; hello(false); const now = Date.now(); for (const [k, p] of people) if (now - p.at > 110000) people.delete(k); drawTop(); }, 40000);
+setInterval(() => { if (!net) return; hello(false); const now = Date.now(); for (const [k, p] of people) if (now - p.at > 110000) people.delete(k); drawTop(); seats?.(); }, 40000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { net?.wake(); hello(true); } else if (table) store.set('w.' + table.key, w.pack()); });
 addEventListener('pagehide', () => { net?.send({ t: 'bye' }); if (table) store.set('w.' + table.key, w.pack()); });
 
@@ -134,7 +144,7 @@ function toast(c, ms = 3000, cls = '') { const t = el('div', { className: cls })
 const BUILD = [['sel', 'Select'], ['room', 'House'], ['wall', 'Walls'], ['path', 'Path'], ['water', 'Water'], ['fence', 'Fence'], ['trees', 'Trees'], ['prop', 'Props'], ['mini', 'Minis'], ['erase', 'Erase']];
 const OPTS = { path: ['Stone', 'Dirt'], water: ['Stream', 'River'], fence: ['Wall', 'Fence', 'Hedge'], trees: ['Mixed', 'Leafy', 'Pine'] }, WIDTH = { path: [1, 0.85], water: [1.5, 2.8], fence: [0.34, 0.1, 0.4] }, WIDE = { path: [0.4, 3, 0.2], water: [0.7, 7, 0.4] };
 const GROUPS = [['Home', ['table', 'chair', 'armchair', 'bench', 'stool', 'bed', 'cradle', 'wardrobe', 'clock', 'chest', 'shelf', 'desk', 'kitchen', 'fire', 'bath', 'loom', 'rug', 'plant', 'art', 'lamp', 'stairs']], ['Tavern', ['bar', 'counter', 'keg', 'stool', 'bard', 'darts', 'antlers', 'barrels']], ['Halls', ['throne', 'brazier', 'shields', 'banner', 'statue', 'altar', 'organ', 'votives', 'font', 'weapons', 'armour', 'bunk', 'target', 'cage']], ['Magic', ['cauldron', 'alembic', 'potions', 'orb', 'crystals', 'herbs', 'globe', 'lectern']], ['Work', ['forge', 'anvil', 'grindstone', 'tools', 'oven', 'dough', 'breadrack', 'scales', 'sacks', 'crates', 'woodpile', 'laundry', 'hay', 'trough', 'cart', 'stall', 'dummy']], ['Outside', ['garden', 'well', 'fountain', 'sign', 'tent', 'boat', 'scarecrow', 'hive', 'grave', 'rock']]];
-const HINT = { wall: 'Drag to draw. Tap a wall for a door.', sel: 'Tap anything to change it.', erase: 'Tap or rub out anything.', open: 'Tap a wall: window, door, plain.' }, NAME = { bar: 'Back bar', keg: 'Cask', darts: 'Dartboard', bard: 'Stage', tools: 'Tool rack', votives: 'Candles', scales: 'Shop desk', breadrack: 'Bread rack', dough: 'Baking table', orb: 'Crystal ball', herbs: 'Dried herbs', fire: 'Hearth', lamp: 'Light', laundry: 'Washing line' }, SKY = { clear: 'Clear', cloud: 'Cloudy', rain: 'Rain', storm: 'Storm', snow: 'Snow', fog: 'Fog' };
+const HINT = { wall: 'Drag indoors or out. Tap an inner wall for a door.', sel: 'Tap anything to change it.', erase: 'Tap or rub out anything.', open: 'Tap a wall: window, door, plain.' }, NAME = { bar: 'Back bar', keg: 'Cask', darts: 'Dartboard', bard: 'Stage', tools: 'Tool rack', votives: 'Candles', scales: 'Shop desk', breadrack: 'Bread rack', dough: 'Baking table', orb: 'Crystal ball', herbs: 'Dried herbs', fire: 'Hearth', lamp: 'Light', laundry: 'Washing line' }, SKY = { clear: 'Clear', cloud: 'Cloudy', rain: 'Rain', storm: 'Storm', snow: 'Snow', fog: 'Fog' };
 const btn = (html, onclick, cls = '', label) => el('button', { html, onclick, className: cls, type: 'button', ...(label ? { 'aria-label': label, title: label } : {}) });
 function draw() { drawTop(); drawFloors(); drawDock(); drawStrip(); }
 // Things only move when they are new: redrawing the same row must not replay its entrance.
@@ -152,7 +162,7 @@ function setMood(i) { if (w.env.m === i) { setSky({ m: 0, ...(before || {}) }); 
 setInterval(() => { if (w.env.run && table) { drawTop(); const s = document.querySelector('#strip .day'); if (s && s !== document.activeElement) { s.value = hourOf(w.env); document.querySelector('#strip .time').textContent = clock(+s.value); } } }, 5000);
 function drawTop() {
   const st = net ? (net.up ? 'up' : 'down') : '', n = people.size + (people.has(me) ? 0 : 1);
-  const h = hourOf(w.env), left = el('div', { className: 'pod plank rivets' }, btn(I.menu, () => openMenu(), '', 'Menu'), isGM ? btn(`<span class="sky24" style="transform:rotate(${-h * 15}deg)"></span><span class="face${dark(h) ? " n" : ""}">${I[w.env.wx === 'clear' ? (dark(h) ? 'moon' : 'clear') : w.env.wx]}</span>`, () => { skyOpen = !skyOpen; if (skyOpen) { choose(null); playTool = null; pool = {}; mod = 0; selected = stage.selected = null; stage.syncMinis(); drawDock(); } drawTop(); drawStrip(); }, 'dial' + (skyOpen ? ' on' : ''), 'Time and weather') : null, btn(net ? `<span class="dot ${st}"></span>${I.people}${n}` : `${I.people}Invite`, () => openInvite(), '', net ? 'Players and invite link' : 'Invite players'));
+  const h = hourOf(w.env), left = el('div', { className: 'pod plank rivets' }, btn(I.menu, () => openMenu(), '', 'Menu'), isGM ? btn(`<span class="sky24" style="transform:rotate(${-h * 15}deg)"></span><span class="face${dark(h) ? " n" : ""}">${I[w.env.wx === 'clear' ? (dark(h) ? 'moon' : 'clear') : w.env.wx]}</span>`, () => { skyOpen = !skyOpen; if (skyOpen) { choose(null); playTool = null; pool = {}; mod = 0; selected = stage.selected = null; stage.syncMinis(); drawDock(); } drawTop(); drawStrip(); }, 'dial' + (skyOpen ? ' on' : ''), 'Time and weather') : null, btn(net ? `<span class="dot ${st}"></span>${I.people}${n}` : `${I.people}Invite`, () => openPlayers(), '', net ? 'Players and invite link' : 'Invite players'));
   const T = $('top'); let seg = T.querySelector('.seg'); T.querySelector('.pod:not(.seg)')?.remove(); T.prepend(left); if (!isGM) return seg?.remove(); // the switch stays, so its plate can slide
   if (!seg) T.append(seg = el('div', { className: 'pod seg plank' }, ...['play', 'build'].map(m => btn(m === 'play' ? 'Play' : 'Build', () => setMode(m)))));
   seg.classList.toggle('b', mode === 'build'); [...seg.children].forEach((b, i) => { b.className = (i ? 'build' : 'play') === mode ? 'on' : ''; });
@@ -193,18 +203,22 @@ function drawStrip() {
     else out.push(row('', el('span', { className: 'hint', textContent: HINT[tool] })));
     const u = btn(I.undo, doUndo, '', 'Undo'); u.disabled = !undo.length; u.style.opacity = undo.length ? 1 : 0.3; out.push(row('push', ...end, u));
   } else if (selected && w.minis.has(selected) && aim) out.push(row('wide', el('span', { className: 'sum', textContent: 'Tap a target' }), btn(I.x, () => { aim = false; drawStrip(); }, '', 'Stop attacking')));
-  else if (selected && basing && w.minis.has(selected) && mayBase(w.minis.get(selected))) {
-    const m = w.minis.get(selected), own = m.o === me ? 'me' : m.o ? people.get(m.o)?.n || 'a player' : 'nobody'; pics ||= {}; if (!pics.base0) Object.assign(pics, stage.thumbs(BASES.map((_, i) => 'base' + i), (t, g, l) => { buildBase(+t.slice(4), g, l); g.mat = M.plain; g.lathe(0, 0.02, 0, [[0.426, 0], [0.394, 0.032]], 0xd9cbb0, 28); }));
+  else if (selected && basing && w.minis.has(selected) && can(w.minis.get(selected))) {
+    const m = w.minis.get(selected), own = isGM && (!m.o || m.o === me) ? 'only me' : nameOf(m.o); pics ||= {}; if (!pics.base0) Object.assign(pics, stage.thumbs(BASES.map((_, i) => 'base' + i), (t, g, l) => { buildBase(+t.slice(4), g, l); g.mat = M.plain; g.lathe(0, 0.02, 0, [[0.426, 0], [0.394, 0.032]], 0xd9cbb0, 28); }));
     const l = row('scroll pics', ...BASES.map((n, i) => btn(`<img alt="" draggable="false" src="${pics['base' + i]}">${n}`, () => { const x = l.scrollLeft; setLook(m, { b: i }); const s = document.querySelector('#strip .pics'); if (s) s.scrollLeft = x; }, baseOf(m) === i ? 'on' : '')));
-    out.push(el('div', { className: 'col' }, row('', el('span', { className: 'sum', textContent: isGM ? 'Owner:' : 'Your mini' }), isGM ? btn(own, () => ownerSheet(m), 'on', 'Change owner') : btn('Let go', () => { basing = false; setLook(m, { o: '' }); }, '', 'Stop owning this mini'), btn(I.x, () => { basing = false; drawStrip(); }, '', 'Close bases')), l));
+    out.push(el('div', { className: 'col' }, row('', el('span', { className: 'sum', textContent: isGM ? 'Played by' : 'Base' }), isGM ? btn(own, () => ownerSheet(m), 'on', 'Change player') : null, btn(I.x, () => { basing = false; drawStrip(); }, '', 'Close bases')), l));
+  } else if (selected && w.minis.has(selected) && !can(w.minis.get(selected))) { // somebody else's: look, but don't touch
+    const m = w.minis.get(selected), k = m.hp / m.mx, max = el('span', { className: 'hp', textContent: `${m.hp}/${m.mx}` }); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
+    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${THUMB[m.k]}">` }), el('div', { className: 'who' }, el('span', { className: 'sum', textContent: m.n }), el('span', { className: 'by', textContent: 'Played by ' + nameOf(m.o) })), el('div', { className: 'life' }, max)));
   } else if (selected && w.minis.has(selected)) {
     const m = w.minis.get(selected), hp = d => () => { m.hp = Math.min(m.mx, Math.max(0, m.hp + d)); miniChanged(m); drawStrip(); };
     const name = isGM ? el('input', { value: m.n, maxLength: 20, 'aria-label': 'Name', onchange: e => { m.n = e.target.value.trim() || KINDS[m.k]; sceneChanged(); stage.syncMinis(); }, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } }) : el('span', { className: 'sum', textContent: m.n });
     const max = isGM ? btn(`${m.hp}/${m.mx}`, () => editMax(m), 'hp', 'Set maximum hit points') : el('span', { className: 'hp', textContent: `${m.hp}/${m.mx}` });
     const k = m.hp / m.mx, life = el('div', { className: 'life' }, btn(I.minus, hp(-1), '', 'Lose 1 hit point'), max, btn(I.plus, hp(1), '', 'Gain 1 hit point')); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
-    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${THUMB[m.k]}">` }), el('div', { className: 'who' }, name, btn(I.sword, () => { aim = true; drawStrip(); }, '', 'Attack'), mayBase(m) ? btn(I.base, () => { basing = true; drawStrip(); }, '', 'Change base') : m.o ? null : btn('Take', () => { setLook(m, { o: me }); toast(`${m.n} is yours. You can change its base now.`); }, 'take', 'Make this mini yours'), isGM ? btn(I.trash, () => { w.minis.delete(m.id); select(null); sceneChanged(); stage.syncMinis(); }, '', 'Remove mini') : null), life));
+    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${THUMB[m.k]}">` }), el('div', { className: 'who' }, name, btn(I.sword, () => { aim = true; drawStrip(); }, '', 'Attack'), btn(I.base, () => { basing = true; drawStrip(); }, '', isGM ? 'Player and base' : 'Change base'), isGM ? btn(I.trash, () => { w.minis.delete(m.id); select(null); sceneChanged(); stage.syncMinis(); }, '', 'Remove mini') : null), life));
   } else if (playTool === 'mini') {
     const all = [...w.minis.values()].filter(m => isGM || !w.fog[w.fogI(m.x, m.z)]).sort((a, b) => (b.o === me) - (a.o === me)), l = row('scroll cast', ...all.map(m => { const k = m.hp / m.mx; const b = btn(`<span class="token${m.hp ? '' : ' dead'}" style="--c:${m.c}"><img alt="" draggable="false" src="${THUMB[m.k]}"></span><b></b><u><s style="width:${k * 100}%;background:${k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'}"></s></u>`, () => { const x = l.scrollLeft; seen = m.id; lookAt(m); drawStrip(); const q = document.querySelector('#strip .cast'); if (q) q.scrollLeft = x; }, seen === m.id ? 'on' : '', 'Look at ' + m.n); b.querySelector('b').textContent = m.n; return b; }));
+    if (!isGM && all.length && !all.some(m => m.o === me)) out.push(row('', el('span', { className: 'hint', textContent: 'The GM has not given you a mini yet.' })));
     out.push(all.length ? l : row('', el('span', { className: 'hint', textContent: isGM ? 'No minis yet. Add some in Build.' : 'No minis on the board yet.' })));
   }
   else if (playTool === 'spell') {
@@ -287,7 +301,7 @@ function fogAll(v) { snap(); w.fog.fill(v); stage.syncMinis(); sceneChanged(); }
 
 // Sheets --------------------------------------------------------------------
 let refreshSheet = () => {};
-function sheet(title, ...kids) { const d = $('sheet'); refreshSheet = () => {}; d.replaceChildren(btn(I.x, () => d.close(), 'x', 'Close'), el('h2', { textContent: title }), ...kids.filter(Boolean)); if (!d.open) d.showModal(); }
+function sheet(title, ...kids) { const d = $('sheet'); refreshSheet = () => {}; seats = null; d.replaceChildren(btn(I.x, () => d.close(), 'x', 'Close'), el('h2', { textContent: title }), ...kids.filter(Boolean)); if (!d.open) d.showModal(); }
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); });
 function editMax(m) { const i = el('input', { type: 'number', inputMode: 'numeric', min: 1, max: 999, value: m.mx, id: 'mx' }); sheet(m.n, el('label', { htmlFor: 'mx', textContent: 'Maximum hit points' }), i, el('p'), btn('Save', () => { m.mx = Math.min(999, Math.max(1, parseInt(i.value) || m.mx)); m.hp = m.mx; m.t = Math.max(Date.now(), m.t + 1); sceneChanged(); stage.syncMinis(); drawStrip(); $('sheet').close(); }, 'btn go')); }
 function nameField() { return el('input', { id: 'nm', maxLength: 20, value: myName, placeholder: isGM ? 'GM' : 'Player', autocomplete: 'off', onchange: e => { myName = e.target.value.trim(); store.set('name', myName); hello(false); } }); }
@@ -340,11 +354,21 @@ function openMenu() {
 }
 function leave() { history.replaceState(null, '', location.pathname + location.search); relays = store.get('relays', DEFAULT_RELAYS); openTable(store.get('mine') || newTable()); }
 function reset(blank) { snap(); w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); fxPick = null; stage.spells.sync(); if (!blank) { starter(w); furnishAll(); addMini('knight', 12.2, 17.6, 0, 'Brann', 20); addMini('goblin', 23.7, 17.5, 0, 'Snik', 7); } relay(); select(null); setLevel(0, false); stage.rebuild(); stage.syncMinis(); sceneChanged(); $('sheet').close(); if (blank) setMode('build'); }
-function openInvite() {
+function openPlayers() {
   if (!net) goLive(); const link = linkOf(), q = qrcode(0, 'M'); q.addData(link); q.make();
-  const st = el('p'), who = el('p'), out = el('input', { readOnly: true, value: link, 'aria-label': 'Invite link', className: 'fill', onfocus: e => e.target.select() }), cp = btn('Copy', async () => { try { await navigator.clipboard.writeText(link); cp.textContent = 'Copied'; } catch { out.focus(); out.select(); } }, 'btn go');
-  sheet('Invite players', st, el('div', { className: 'qr', html: q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }), el('div', { className: 'line' }, out, cp), navigator.share ? btn('Share link', () => navigator.share({ title: 'Wyrdwood', url: link }).catch(() => {}), 'btn') : null, el('h3', { textContent: 'At the table' }), who);
-  refreshSheet = () => { st.textContent = net.up ? 'Scan or send the link. Anyone who has it can move minis and roll dice.' : 'No relay connected yet. If this stays, check the relay list in Settings. Embedded previews block relays, so players can only join from the hosted game.'; who.textContent = [(myName || (isGM ? 'GM' : 'Player')) + ' (you)', ...[...people].filter(([k]) => k !== me).map(([, p]) => p.n)].join(', '); }; refreshSheet();
+  const st = el('p'), who = el('div', { className: 'seats' }), out = el('input', { readOnly: true, value: link, 'aria-label': 'Invite link', className: 'fill', onfocus: e => e.target.select() }), cp = btn('Copy', async () => { try { await navigator.clipboard.writeText(link); cp.textContent = 'Copied'; } catch { out.focus(); out.select(); } }, 'btn go');
+  sheet('Players', who, el('h3', { textContent: 'Invite' }), st, el('div', { className: 'qr', html: q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }), el('div', { className: 'line' }, out, cp), navigator.share ? btn('Share link', () => navigator.share({ title: 'Wyrdwood', url: link }).catch(() => {}), 'btn') : null);
+  refreshSheet = () => { st.textContent = net.up ? 'Scan or send the link. Anyone who has it can join, roll dice and cast spells.' + (isGM ? ' They only move the minis you give them.' : '') : 'No relay connected yet. If this stays, check the relay list in Settings. Embedded previews block relays, so players can only join from the hosted game.'; }; refreshSheet();
+  // One row per player with every mini on the board: tap to hand it over, tap again to take it back.
+  let was = ''; seats = () => {
+    const minis = [...w.minis.values()], ids = [...new Set([...people.keys(), ...minis.map(m => m.o).filter(Boolean)])].filter(k => k !== me && k !== table.gm), sig = JSON.stringify([ids.map(k => [k, nameOf(k), people.has(k)]), minis.map(m => [m.id, m.n, m.k, m.c, m.o]), myName]); if (sig === was) return; was = sig;
+    const at = Object.fromEntries([...who.querySelectorAll('.give')].map(e => [e.dataset.k, e.scrollLeft])), foc = document.activeElement?.dataset?.g;
+    if (!isGM) { const plays = k => minis.filter(m => m.o === k).map(m => m.n).join(', ') || 'No mini yet', line = (n, t) => el('div', { className: 'seat' }, el('b', { textContent: n }), el('small', { textContent: t })); return who.replaceChildren(line((myName || 'Player') + ' (you)', plays(me)), line(people.get(table.gm)?.n || 'GM', 'Game master'), ...ids.map(k => line(nameOf(k), plays(k)))); }
+    who.replaceChildren(...(ids.length ? [el('p', { textContent: minis.length ? 'Tap a mini to let that player control it. Tap again to take it back. The rest are yours alone.' : 'Add minis in Build, then hand them out here.' })] : [el('p', { textContent: 'Nobody has joined yet. Once they do, choose here which minis they control.' })]), ...ids.flatMap(k => {
+      const n = nameOf(k), row = el('div', { className: 'give' }, ...minis.map(m => { const on = m.o === k, b = btn(`<span class="token" style="--c:${m.c}"><img alt="" draggable="false" src="${THUMB[m.k]}"></span><b></b><small></small>`, () => assign(m, on ? '' : k), on ? 'on' : '', `${m.n} for ${n}`); b.setAttribute('aria-pressed', on); b.dataset.g = k + m.id; b.querySelector('b').textContent = m.n; b.querySelector('small').textContent = on ? '' : m.o && m.o !== me ? nameOf(m.o).replace('a player who is ', '') : ''; return b; })); row.dataset.k = k;
+      return [el('div', { className: 'seat' }, el('b', { textContent: people.has(k) ? n : names[k] || 'A player' }), people.has(k) ? null : el('small', { textContent: 'Away' })), row];
+    })); for (const e of who.querySelectorAll('.give')) e.scrollLeft = at[e.dataset.k] || 0; if (foc) [...who.querySelectorAll('button')].find(b => b.dataset.g === foc)?.focus({ preventScroll: true });
+  }; seats();
 }
 
 // Touch ---------------------------------------------------------------------
@@ -373,6 +397,7 @@ cv.addEventListener('pointermove', e => {
   if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch) return movePinch(); if (!act) return;
   const far = Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > (act.fine ? 2 : 7); if (far) act.moved = true;
+  if (act.k === 'mini' && act.moved && !aim && !can(w.minis.get(act.id))) act.k = 'pan'; // a drag across somebody else's mini moves the board
   if (act.k === 'orbit') { stage.orbit.yaw -= (e.clientX - act.lx) * 0.006; stage.orbit.tilt = Math.min(0.6, Math.max(-0.5, stage.orbit.tilt + (e.clientY - act.ly) * 0.004)); stage.moveCam(); }
   if (act.k === 'pan' && act.moved) panBy(act.lx, act.ly, e.clientX, e.clientY);
   if (WORK[act.k] && act.moved) work(e);
@@ -384,12 +409,12 @@ const up = e => {
   if (e.type === 'pointercancel') { cancel(); return; }
   stage.live = null; if (WORK[a.k]) { if (a.moved || a.k === 'fog' || (a.k === 'trees' && !a.hit) || a.k === 'erase') { work(e); stage.live = null; } else tapBuild(a, e); if (a.start) { finish(a); if (a.changed && !a.none) { if (a.k !== 'fog') { if (a.fit) refitLive(a, true); tidy(a.start[0], a.fit || a.own ? a.b.id : null); } stage.rebuild(); stage.syncMinis(); sceneChanged(); } else undo.pop(); } drawStrip(); }
   if (a.k === 'face') { const m = w.minis.get(a.id); if (m) { if (!a.moved) m.a = r3(deg(facing(m) + Math.PI / 4)); miniChanged(m); } }
-  if (a.k === 'cast') castEnd(a); if (a.k === 'mini') a.from ? dropHeld() : a.moved ? 0 : aim && a.id !== selected ? (attack(selected, a.id), select(a.id)) : select(a.id === selected ? null : a.id); if (a.k === 'pan' && !a.moved) { if (mode === 'build' && a.build) { tapBuild(a, e); drawStrip(); } else if (a.tap) tapPlay(e); }
+  if (a.k === 'cast') castEnd(a); if (a.k === 'mini') a.from ? dropHeld() : a.moved ? 0 : aim && a.id !== selected ? (attack(selected, a.id), select(can(w.minis.get(a.id)) ? a.id : selected)) : select(a.id === selected ? null : a.id); if (a.k === 'pan' && !a.moved) { if (mode === 'build' && a.build) { tapBuild(a, e); drawStrip(); } else if (a.tap) tapPlay(e); }
   act = null; if (a.k !== 'pan' || a.moved) badge(); stage.cursor.visible = false; stage.dirty = true;
 };
 function tapPlay(e) { // the world answers a tap: doors swing, lamps go out, the picked mini walks over
   if (aim) { aim = false; return drawStrip(); } if (skyOpen) { skyOpen = false; drawTop(); drawStrip(); return; }
-  if (stage.folk.touch(e.clientX, e.clientY)) return; const s = stage.pickSwitch(e.clientX, e.clientY); if (s) return toggle(s); const m = w.minis.get(selected); if (!m) return; let c = standAt(e.clientX, e.clientY); if (c?.b && !c.deck && !stage.view.cut) { setLevel(m.f, true); c = standAt(e.clientX, e.clientY); } if (!c) return;
+  if (stage.folk.touch(e.clientX, e.clientY)) return; const s = stage.pickSwitch(e.clientX, e.clientY); if (s) return toggle(s); const m = w.minis.get(selected); if (!m) return; if (!can(m)) return select(null); let c = standAt(e.clientX, e.clientY); if (c?.b && !c.deck && !stage.view.cut) { setLevel(m.f, true); c = standAt(e.clientX, e.clientY); } if (!c) return;
   badge(`${Math.round(5 * Math.hypot(c.x - m.x, c.z - m.z))} ft`, e.clientX, e.clientY); clearTimeout(tapT); tapT = setTimeout(() => act || badge(), 1100); const go = route(w, m, c), [p, q] = go.slice(-2), far = Math.hypot(c.x - m.x, c.z - m.z) > 0.35; Object.assign(m, { x: c.x, z: c.z, f: c.f, ...(far ? { a: r3(Math.atan2(q[0] - p[0], q[1] - p[1])) } : {}) }); miniChanged(m);
 }
 let tapT;
@@ -407,7 +432,7 @@ function castEnd(a) {
 }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
 cv.addEventListener('wheel', e => { e.preventDefault(); land(); stage.orbit.dist *= Math.exp(e.deltaY * 0.0012); stage.moveCam(); }, { passive: false });
-addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || $('sheet').open) return; if ((e.ctrlKey || e.metaKey) && e.key === 'z' && isGM) { e.preventDefault(); doUndo(); } if (e.key === 'r' && w.minis.has(selected) && !act) { const m = w.minis.get(selected); m.a = r3(deg(facing(m) + Math.PI / 4)); return miniChanged(m); } if (mode === 'build' && picked) { if (e.key === 'Delete' || e.key === 'Backspace') return remove(); if (e.key === 'Escape') { choose(null); return drawStrip(); } const o = w.o.get(picked); if (e.key === 'r' && (o.k === 'p' || o.k === 'b')) return edit({ ...o, a: r3(o.a + Math.PI / (o.k === 'p' ? 4 : 12)) }); } const r = { q: -0.2, e: 0.2 }[e.key]; if (r) { stage.orbit.yaw += r; stage.moveCam(); } const s = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (s) { const { yaw } = stage.orbit; stage.orbit.x += s[0] * Math.cos(yaw) + s[1] * Math.sin(yaw); stage.orbit.z += -s[0] * Math.sin(yaw) + s[1] * Math.cos(yaw); stage.moveCam(); } });
+addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || $('sheet').open) return; if ((e.ctrlKey || e.metaKey) && e.key === 'z' && isGM) { e.preventDefault(); doUndo(); } if (e.key === 'r' && can(w.minis.get(selected)) && !act) { const m = w.minis.get(selected); m.a = r3(deg(facing(m) + Math.PI / 4)); return miniChanged(m); } if (mode === 'build' && picked) { if (e.key === 'Delete' || e.key === 'Backspace') return remove(); if (e.key === 'Escape') { choose(null); return drawStrip(); } const o = w.o.get(picked); if (e.key === 'r' && (o.k === 'p' || o.k === 'b')) return edit({ ...o, a: r3(o.a + Math.PI / (o.k === 'p' ? 4 : 12)) }); } const r = { q: -0.2, e: 0.2 }[e.key]; if (r) { stage.orbit.yaw += r; stage.moveCam(); } const s = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (s) { const { yaw } = stage.orbit; stage.orbit.x += s[0] * Math.cos(yaw) + s[1] * Math.sin(yaw); stage.orbit.z += -s[0] * Math.sin(yaw) + s[1] * Math.cos(yaw); stage.moveCam(); } });
 function cancel() { // a second finger means "move the camera", so take back what the first one did
   stage.live = null; if (!act) return; if (act.start) { restore(act.start); undo.pop(); if (act.k === 'new' || act.k === 'line' || act.k === 'trees') choose(null); stage.rebuild(); }
   if (act.k === 'cast') { if (act.old && act.draft) w.fx.set(act.old.id, act.old); stage.spells.draft = null; stage.spells.sync(); stage.syncMinis(); }
@@ -423,7 +448,7 @@ function movePinch() { if (pts.size < 2) return; const n = pinchNow(); let da = 
 // A tap picks whatever is there. A drag moves the thing already picked, or draws with
 // the current tool, or (with Select) moves the camera.
 function startBuild(e) {
-  const x = e.clientX, y = e.clientY; if (tool === 'mini') { const id = stage.pickMini(x, y); return id ? { k: 'mini', id } : { k: 'pan', tap: true }; } const g = groundAt(e); if (tool === 'wall' && !(doors && picked)) { const s = indoors(x, y); return s ? { k: 'wall', ...s } : { k: 'pan', build: true }; } if (doors && picked) return { k: 'open', hit: stage.pickBuilding(x, y), build: true };
+  const x = e.clientX, y = e.clientY; if (tool === 'mini') { const id = stage.pickMini(x, y); return id ? { k: 'mini', id } : { k: 'pan', tap: true }; } const g = groundAt(e); if (tool === 'wall' && !(doors && picked)) { const s = indoors(x, y); if (s) return { k: 'wall', ...s }; const h = stage.pick(x, y), o = h?.o; return !g ? { k: 'pan', build: true, hit: h } : o?.k === 'fence' && o.id === picked ? { k: 'bend', b: o, hit: h, g } : { k: 'line', p: [], hit: h }; } if (doors && picked) return { k: 'open', hit: stage.pickBuilding(x, y), build: true };
   const hit = stage.pick(x, y, tool === 'prop' ? (picked ? null : ['p', 'b']) : null), o = hit?.o; if (tool === 'erase') return g ? { k: 'erase', hit } : { k: 'pan' };
   if (o && o.id === picked && (o.k !== 't' || hit.i === pi)) { if (o.k === 'b') return { k: 'move', b: o, hit, g: stage.hit(x, y, hit.hit.y), y: hit.hit.y, own: contents(o) }; if (o.k === 'p') return { k: 'prop', p: o, hit, off: grab(o, e) }; if (o.k === 't') return { k: 'tree', b: o, hit, g }; return { k: 'bend', b: o, hit, g }; }
   if (o?.k === 'p' && (tool === 'sel' || tool === 'prop')) return { k: 'prop', p: o, hit, off: grab(o, e) };
@@ -460,9 +485,9 @@ const WORK = {
     if (h === 'turn') { const n = b.a + deg(Math.atan2(g.x - b.x, g.z - b.z) - Math.atan2(a.g.x - b.x, a.g.z - b.z)); a.own ||= contents(b); { const q = { ...b, a: r3(settle(b, n)) }; w.put(q); carry(a, q); } badge(`${Math.round(((w.o.get(b.id).a * 57.3) % 360 + 360) % 360)}°`, e.clientX, e.clientY); return true; }
     const s = +h, A = b.a + s * Math.PI / 2, d = (g.x - a.g.x) * Math.sin(A) + (g.z - a.g.z) * Math.cos(A); if (b.rd) { const n = r3(clamp(b.w + 2 * d, 1.5, 9)); w.put({ ...b, w: n, d: n }); } else w.put(resize(b, s, d)); a.fit = true; size(w.o.get(b.id), e); return true;
   },
-  line(a, e) {
-    const g = groundAt(e); if (!g) return; const p = a.p, x = r2(g.x), z = r2(g.z), n = p.length; if (!n) { const f = stage.hit(a.x0, a.y0, 0); a.w = WIDTH[tool][opt[tool]]; a.st = tool === 'water' ? 0 : opt[tool]; for (const o of w.of(tool)) { if (ringed(o.p)) continue; const l = o.p.length, ends = [Math.hypot(o.p[0] - f.x, o.p[1] - f.z), Math.hypot(o.p[l - 2] - f.x, o.p[l - 1] - f.z)]; if (Math.min(...ends) < Math.max(0.55, o.w * 0.6)) { const q = []; for (let i = 0; i < l; i += 2) q.push([o.p[i], o.p[i + 1]]); if (ends[0] < ends[1]) q.reverse(); p.push(...q.flat()); Object.assign(a, { id: o.id, w: o.w, st: o.st, ext: true }); break; } } if (!a.id) { p.push(r2(f.x), r2(f.z)); a.id = uid(); } } if (Math.hypot(p[p.length - 2] - x, p[p.length - 1] - z) < 0.3) { if (n) return; if (tool !== 'water') return; p.push(x + 0.3, z); } else p.push(x, z);
-    w.put({ id: a.id, k: tool, p: p.slice(), w: a.w, st: a.st }); return true;
+  line(a, e) { // the Walls tool draws garden walls out here
+    const wl = tool === 'wall', T = wl ? 'fence' : tool, T0 = wl ? 0 : opt[T], g = groundAt(e); if (!g) return; const p = a.p, x = r2(g.x), z = r2(g.z), n = p.length; if (!n) { const f = stage.hit(a.x0, a.y0, 0); a.w = WIDTH[T][T0]; a.st = T === 'water' ? 0 : T0; for (const o of w.of(T)) { if (ringed(o.p) || wl && o.st) continue; const l = o.p.length, ends = [Math.hypot(o.p[0] - f.x, o.p[1] - f.z), Math.hypot(o.p[l - 2] - f.x, o.p[l - 1] - f.z)]; if (Math.min(...ends) < Math.max(0.55, o.w * 0.6)) { const q = []; for (let i = 0; i < l; i += 2) q.push([o.p[i], o.p[i + 1]]); if (ends[0] < ends[1]) q.reverse(); p.push(...q.flat()); Object.assign(a, { id: o.id, w: o.w, st: o.st, ext: true }); break; } } if (!a.id) { p.push(r2(f.x), r2(f.z)); a.id = uid(); } } if (Math.hypot(p[p.length - 2] - x, p[p.length - 1] - z) < 0.3) { if (n) return; if (tool !== 'water') return; p.push(x + 0.3, z); } else p.push(x, z);
+    w.put({ id: a.id, k: T, p: p.slice(), w: a.w, st: a.st }); return true;
   },
   trees(a, e) { const g = groundAt(e); if (!g) return; a.id ||= uid(); a.p ||= []; let any = false; for (let i = 0; i < 5; i++) { const q = Math.random() * 6.28, d = Math.sqrt(Math.random()) * 1.1, x = r2(g.x + Math.sin(q) * d), z = r2(g.z + Math.cos(q) * d); let ok = true; for (const t of [a, ...w.of('t')]) for (let j = 0; j < t.p.length && ok; j += 4) if (Math.hypot(t.p[j] - x, t.p[j + 1] - z) < 0.85) ok = false; if (ok) { a.p.push(x, z, r2(0.7 + Math.random() * 0.65), opt.trees ? opt.trees - 1 : +(Math.sin(x * 0.3 + z * 0.2) > 0.15)); any = true; } } ring(g, 1.1); if (any) w.put({ id: a.id, k: 't', p: a.p.slice() }); return any; },
   prop(a, e) {
@@ -484,7 +509,9 @@ const WORK = {
     for (let z = c.z - R; z <= c.z + R; z += q) for (let x = c.x - R; x <= c.x + R; x += q) if (b ? inside(b, x, z, 0.55) : Math.hypot(x - c.x, z - c.z) < R) put(w.fogI(x, z)); if (any) stage.syncMinis(); return any;
   },
   wall(a, e) {
-    const y = a.f * H + FY, g = stage.hit(e.clientX, e.clientY, y); if (!g) return; const old = (a.b.iw || []).length, P = p => [r3(p[0] + a.b.ox), r3(p[1] + a.b.oz), p[2]]; a.A ||= wallEnd(a.b, a.f, toLocal(a.b, a.g.x, a.g.z)); const B = wallEnd(a.b, a.f, toLocal(a.b, g.x, g.z), a.A), n = { ...a.b, iw: [...(a.b.iw || []), { f: a.f, a: P(a.A), b: P(B), d: [] }] };
+    const y = a.f * H + FY, g = stage.hit(e.clientX, e.clientY, y); if (!g) return;
+    if (!a.f && !inside(a.b, a.g.x, a.g.z, -0.35) && !inside(a.b, g.x, g.z, 0.35)) { w.put(a.b); Object.assign(a, { k: 'line', p: [], hit: null, id: null, b: null, none: false }); return WORK.line(a, e); } // pulled away from the house: a garden wall
+    const old = (a.b.iw || []).length, P = p => [r3(p[0] + a.b.ox), r3(p[1] + a.b.oz), p[2]]; a.A ||= wallEnd(a.b, a.f, toLocal(a.b, a.g.x, a.g.z)); const B = wallEnd(a.b, a.f, toLocal(a.b, g.x, g.z), a.A), n = { ...a.b, iw: [...(a.b.iw || []), { f: a.f, a: P(a.A), b: P(B), d: [] }] };
     a.id = a.b.id; const q = old < 40 && innerWalls(n).find(q => q.i === old); a.none = !q; if (old >= 40) toast('This house has all the walls it can hold.'); if (!q && w.o.get(a.id) === a.b) return; w.put(q ? n : a.b); if (q) badge(`${Math.round(q.L * 5)} ft`, e.clientX, e.clientY); else badge(); return true;
   },
   open() {},
@@ -542,7 +569,7 @@ function thin(p, tol = 0.07) { // drop points that a straight line already cover
   const keep = new Set([0, p.length - 1]), go = (i, j) => { let k = -1, m = tol; const [a, b] = [p[i], p[j]], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1e-6; for (let q = i + 1; q < j; q++) { const d = l < 1e-5 ? Math.hypot(p[q][0] - a[0], p[q][1] - a[1]) : Math.abs((b[0] - a[0]) * (a[1] - p[q][1]) - (a[0] - p[q][0]) * (b[1] - a[1])) / l; if (d > m) { m = d; k = q; } } if (k > 0) { keep.add(k); go(i, k); go(k, j); } }; go(0, p.length - 1); return [...keep].sort((a, b) => a - b).flatMap(i => [r2(p[i][0]), r2(p[i][1])]);
 }
 function tapBuild(a, e) {
-  if (a.k === 'pull') return; const h = a.hit, o = h?.o; if (a.k === 'wall' || a.k === 'open' && stage.view.cut) return tapInside(a); if (a.k === 'open') { if (h) tapWall(h); return; } if (tool === 'wall') return toast('Drag across a floor to draw a wall.');
+  if (a.k === 'pull') return; const h = a.hit, o = h?.o; if (a.k === 'wall' || a.k === 'open' && stage.view.cut) return tapInside(a); if (a.k === 'open') { if (h) tapWall(h); return; } if (tool === 'wall' && o?.k !== 'fence') { if (picked) return choose(null); if (o?.k === 'b' && !stage.view.cut) return setLevel(0, true); return toast('Drag to draw a wall, indoors or out.'); }
   if (o && !(tool === 'prop' && o.k !== 'p')) { const same = o.id === picked && (o.k !== 't' || h.i === pi), line = LINES.includes(o.k); if (same && line) return addNode(o, a.x0, a.y0); if (line && !store.get('tipLine')) { store.set('tipLine', 1); toast('Tap it again to add a point. Drag one point onto another to merge them.', 6000); } choose(same ? null : o.id, h.i || 0); return; }
   if (tool === 'prop' && o?.k === 'b' && !stage.view.cut) { choose(null); setLevel(0, true); return; }
   if (picked) { choose(null); return; }
@@ -598,7 +625,7 @@ function placeGrips() {
 }
 
 function placeFace() { // stands out in front of the mini, on the side it is looking to
-  const g = grips.face, m = w.minis.get(selected), r = m && stage.minis.get(m.id); g.hidden = !r || !r.root.visible || aim || skyOpen || !!playTool && playTool !== 'mini' || !!pinch || !!r.walk || (act && act.k !== 'face'); if (g.hidden) return;
+  const g = grips.face, m = w.minis.get(selected), r = m && stage.minis.get(m.id); g.hidden = !r || !can(m) || !r.root.visible || aim || skyOpen || !!playTool && playTool !== 'mini' || !!pinch || !!r.walk || (act && act.k !== 'face'); if (g.hidden) return;
   const p = r.root.position, a = r.tip.rotation.y, c = stage.project(p, 0.05), q = stage.project({ x: p.x + Math.sin(a) * 0.5, y: p.y, z: p.z + Math.cos(a) * 0.5 }, 0.05), dx = q.x - c.x, dy = q.y - c.y, l = Math.hypot(dx, dy) || 1, k = Math.max(l + 24, 54);
   g.style.transform = `translate(${clamp(c.x + dx / l * k, 24, innerWidth - 24) - 22}px,${clamp(c.y + dy / l * k, 90, innerHeight - 30) - 22}px)`;
 }
@@ -617,7 +644,7 @@ function faceMini(e) {
   let a = Math.atan2(g.x - p.x, g.z - p.z), bd = 0.13; for (const o of w.minis.values()) if (o !== m && o.f === m.f && Math.hypot(o.x - m.x, o.z - m.z) < 8 && (isGM || !w.fog[w.fogI(o.x, o.z)])) { const t = Math.atan2(o.x - m.x, o.z - m.z), d = Math.abs(deg(t - a)); if (d < bd) { bd = d; a = t; } } // settles on a mini it is nearly facing
   m.a = r.a = r3(a); r.tip.rotation.y = a; stage.shadow(); stage.dirty = true;
 }
-function dropHeld() { const m = w.minis.get(act.id); stage.held = null; if (m && act.from) { miniChanged(m); drawStrip(); } }
+function dropHeld() { const m = w.minis.get(act.id); stage.held = null; if (m && act.from) { if (!can(m)) return; miniChanged(m); drawStrip(); } }
 
 // Labels follow minis; drawn as text so they stay sharp at any zoom.
 const tags = new Map();
@@ -643,4 +670,4 @@ function boot() {
 addEventListener('hashchange', () => { const l = readLink(); if (l && l.key !== table.key) boot(); });
 boot();
 { const s = $('splash'), t0 = performance.now(), go = () => stage.ready || performance.now() - t0 > 9000 ? (s.classList.add('off'), setTimeout(() => s.remove(), 750)) : setTimeout(go, 60); go(); }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) { window.__solid = solid; window.__lh = { cinema, opening, setMood, sound, rollPool, showRoll, me, lookAt, get flying() { return !!flight; }, SIZE, THEMES, wallAt, innerWalls, faces, inThick, World, edges, setLook, w, stage, route,  get net() { return net; }, setLevel, setMode, people, get picked() { return picked; }, set picked(v) { choose(v); drawStrip(); }, setSky, toggle, attack, putFx, delFx, furnish, refit, contents, setRoom, get isGM() { return isGM; } }; }
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) { window.__solid = solid; window.__lh = { assign, select, cinema, opening, setMood, sound, rollPool, showRoll, me, lookAt, get flying() { return !!flight; }, SIZE, THEMES, wallAt, innerWalls, faces, inThick, World, edges, setLook, w, stage, route,  get net() { return net; }, setLevel, setMode, people, get picked() { return picked; }, set picked(v) { choose(v); drawStrip(); }, setSky, toggle, attack, putFx, delFx, furnish, refit, contents, setRoom, get isGM() { return isGM; } }; }

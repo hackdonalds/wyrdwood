@@ -117,7 +117,6 @@ input{font:inherit;color:inherit;font-size:16px;border:0;border-bottom:2px solid
 .hero .acts{display:flex}
 #strip .hero .sum,#strip .hero input{flex:1 1 60px;width:60px;height:38px;padding:0 8px;font:700 21px/38px var(--disp);color:var(--cream);background:none;border:0;text-shadow:0 1px 1px #000a}
 .hero button{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:7px;filter:drop-shadow(0 1px 0 #0007)}
-.hero .take{width:auto;padding:0 10px;height:34px;font:700 17px/1 var(--disp);color:#331a08;background:linear-gradient(#ffeaa6,#e0ac47 40%,#a87322);box-shadow:0 0 0 1.500px var(--dark)}
 .hero .life{display:flex;flex:1 0 100%;align-items:center}
 .hero .life>button:not(.hp){border-radius:50%;width:38px;height:38px;color:#331a08;background:radial-gradient(circle at 38% 30%,#ffeaa6,#d59d39 55%,#8d5d1b);background-clip:content-box;padding:4px;filter:drop-shadow(0 0 0 var(--dark)) drop-shadow(0 2px 0 var(--dark))}.hero .life svg{width:20px;height:20px}
 .hero .hp{flex:1;height:38px;position:relative;isolation:isolate;display:grid;place-items:center;font:700 19px/1 var(--disp);color:#fff;text-shadow:0 0 3px #000,0 1px 1px #000,0 0 2px #000;filter:none}
@@ -172,6 +171,11 @@ dialog p{color:#5a3d26;margin:4px 0 10px}
 .line{display:flex;gap:9px;align-items:center;margin-bottom:6px;flex-wrap:wrap}.line>.fill{flex:1}
 .relay{height:44px;gap:9px;border-bottom:1px solid var(--line);margin:0;flex-wrap:nowrap}.relay div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.relay small{display:block;color:var(--soft);font-size:13px;overflow:hidden;text-overflow:ellipsis}.relay button{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
 .qr{width:min(56vw,30dvh,220px);display:block;margin:8px auto 14px;padding:9px;background:#fffaf0;box-shadow:0 0 0 2px var(--dark),0 0 0 6px var(--brass),0 0 0 7.500px var(--dark)}.qr svg{width:100%;height:auto}
+.seat{display:flex;align-items:baseline;gap:10px;margin-top:10px}.seat b{font:700 20px/26px var(--disp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seat small{color:var(--soft);font-size:15px}
+.give{display:flex;gap:4px;overflow-x:auto;margin:2px -6px 8px;padding:6px 6px 4px;scrollbar-width:none}.give button{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px;line-height:16px;color:var(--ink);position:relative}
+.give .token{width:54px;height:54px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#f9ebc8,#c79b5e 75%);box-shadow:0 0 0 2px var(--dark),inset 0 0 0 4px var(--c);overflow:hidden;filter:grayscale(.75);opacity:.62}.give .token img{width:100%;height:100%;padding:3px;display:block}
+.give .on .token{filter:none;opacity:1;box-shadow:0 0 0 2px var(--dark),inset 0 0 0 4px var(--c),0 0 0 5px #ffd76a,0 0 0 6.500px var(--dark)}.give .on::after{content:'✓';position:absolute;top:-4px;right:4px;width:22px;height:22px;border-radius:50%;background:#3f7d3a;color:#fff;font:800 14px/22px "Alegreya Sans",sans-serif;text-align:center;box-shadow:0 0 0 1.500px var(--dark)}
+.give b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-top:3px}.give small{color:var(--soft);font-size:13px;line-height:14px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.hero .by{font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;opacity:.85}
 .msg{color:#8c1f12;min-height:20px;font-size:15px;font-weight:800}
 
 @keyframes in{from{transform:translateY(-10px) rotate(-1.500deg);opacity:0}}

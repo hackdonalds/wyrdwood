@@ -18,7 +18,7 @@
 There are no tiles and no grid. Drag out a house, pull its walls and roof, draw a river, then draw a path across it. The bridge, the door, the gates in your fences and the furniture in the rooms work themselves out, and rearrange themselves when you change your mind.
 
 - **Buildings** in five styles, up to four storeys, square or round. They join up when they touch.
-- **Lines** for paths, rivers, walls, fences and hedges. Tap a picked line to add a point, drag one point onto another to merge them, and join the ends to make a ring.
+- **Lines** for paths, rivers, garden walls, fences and hedges. Tap a picked line to add a point, drag one point onto another to merge them, and join the ends to make a ring.
 - **Rooms** furnished as taverns, smithies, libraries, chapels and more, from over 70 props.
 - **Inside view** for every storey, with inner walls and doors you draw yourself.
 
@@ -31,6 +31,7 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 </p>
 
 - **Minis** walk around furniture and through doors. Tap to send them, drag to carry them, turn them with the handle at their feet.
+- **Everyone has their own.** In the Players menu the GM taps the minis each player controls. Nobody can move the rest.
 - **Dice** are real 3D dice that bounce off your walls. A natural 20 gets the slow-motion it deserves.
 - **Spells, fog of war and hit points**, shared live with everyone at the table.
 - **Game master tools:** the GM builds and hides, sets the hour and weather, and opens a scene with a title card on every screen.
@@ -82,7 +83,7 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/net.js` | Nostr client. The default relays are at the top. |
 | `src/main.js` | Interface, touch input and table state. |
 
-**Sync.** Live messages are ephemeral events (kind 21117); the GM's latest scene is a replaceable event (kind 30078), so players can join while the GM is away. Content is NIP-44 encrypted. Scene, time and weather changes only count when signed by the GM's key.
+**Sync.** Live messages are ephemeral events (kind 21117); the GM's latest scene is a replaceable event (kind 30078), so players can join while the GM is away. Content is NIP-44 encrypted. Scene, time and weather changes only count when signed by the GM's key, and so does who controls which mini. Every device ignores moves for a mini the sender does not control.
 
 **Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/scene.js` and `THUMB` in `src/main.js`.
 
