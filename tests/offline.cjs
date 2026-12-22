@@ -11,7 +11,7 @@ let v1,js;
 await new Promise(r=>site.listen(0,r));const root='http://localhost:'+site.address().port+'/wyrdwood/',U=root+'?debug&offline';
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
 const c=await b.newContext({viewport:{width:360,height:640},hasTouch:true,isMobile:true,reducedMotion:'reduce'});await c.addInitScript(()=>{if(!localStorage['lh.relays'])localStorage['lh.relays']='["ws://localhost:1"]'});
-let p;const errs=[],page=async()=>{p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>errs.push(e.message))},up=()=>p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000}),E=(f,a)=>p.evaluate(f,a),cut=async v=>{down=v;if(v)site.closeAllConnections();await c.setOffline(v)};
+let p;const errs=[],page=async()=>{p=await c.newPage();p.setDefaultTimeout(15000),p.setDefaultNavigationTimeout(60000);p.on('pageerror',e=>errs.push(e.message))},up=()=>p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000}),E=(f,a)=>p.evaluate(f,a),cut=async v=>{down=v;if(v)site.closeAllConnections();await c.setOffline(v)};
 const ver=()=>E(()=>document.querySelector('meta[name=version]').content),keys=()=>E(()=>caches.keys()),menu=async()=>{await p.getByRole('button',{name:/Settings|Menu/}).first().tap();await p.locator('#sheet[open]').waitFor()};
 await page();
 await p.goto(root+'?debug');await up();await p.waitForTimeout(500);ck('stays away from automated tests',await E(async()=>!(await navigator.serviceWorker.getRegistrations()).length));

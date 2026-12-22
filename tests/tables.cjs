@@ -3,7 +3,7 @@ const{chromium}=require('playwright'),fs=require('fs');(async()=>{const b=await 
 const R=['ws://localhost:'+(process.env.RELAY||7777)],U='http://localhost:'+(process.env.PORT||4173)+'/?debug';
 const ready=async p=>{await p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:30000});await p.evaluate(()=>{const s=__lh.stage;s.r.setPixelRatio(.2);s.sun.shadow.mapSize.set(256,256);s.sun.shadow.map?.dispose();s.sun.shadow.map=null})};
 const ctx=async(n,vp)=>{const c=await b.newContext({viewport:vp,hasTouch:true,isMobile:true,reducedMotion:'reduce',acceptDownloads:true});await c.addInitScript(r=>{localStorage['lh.relays']=JSON.stringify(r)},R);c.n=n;return c};
-const go=async(c,hash='')=>{const p=await c.newPage();p.setDefaultTimeout(9000);p.on('pageerror',e=>{bad++;console.log('ERR',c.n,e.stack)});await p.goto(U+hash);await ready(p);return p};
+const go=async(c,hash='')=>{const p=await c.newPage();p.setDefaultTimeout(9000),p.setDefaultNavigationTimeout(60000);p.on('pageerror',e=>{bad++;console.log('ERR',c.n,e.stack)});await p.goto(U+hash);await ready(p);return p};
 const tap=(p,t)=>p.locator('button',{hasText:t}).first().tap(),L=(p,l)=>p.getByLabel(l,{exact:true}).tap(),J=JSON.stringify;
 const until=(p,f,a)=>p.waitForFunction(f,a,{timeout:6000}).then(()=>true,()=>false);const pic=async(p,f)=>{await p.evaluate(()=>{__lh.stage.r.setPixelRatio(1);__lh.stage.dirty=true});await p.waitForTimeout(400);await p.screenshot({path:'tests/out/'+f});await p.evaluate(()=>__lh.stage.r.setPixelRatio(.2))};
 const G=await ctx('gm',{width:360,height:640}),A=await ctx('ayla',{width:740,height:360}),B=await ctx('bo',{width:360,height:640}),C=await ctx('late',{width:360,height:640});

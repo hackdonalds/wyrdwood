@@ -1,12 +1,13 @@
 // npm test: builds the game, serves it with a local relay, and plays every suite in a real browser.
 //   node tests/run.cjs [word ...]   only suites whose name holds one of the words, e.g. `npm test -- touch dice`
 //   SHARD=1/4  only the first of four equal parts
+//   SLOW=3     stretch every wait, for slow machines
 //   SLOTS=n  browsers at once    LIMIT=n  seconds one suite may take    KEEP=1  use the site that is already in dist
 // Any tests/*.cjs is picked up by itself. A suite fails on a bad exit code or on a line that starts with FAIL.
 const { spawn, spawnSync } = require('child_process'), fs = require('fs'), http = require('http'), net = require('net'), os = require('os'), path = require('path');
-const root = path.join(__dirname, '..'), out = path.join(__dirname, 'out'), HELPERS = new Set(['run', 'relay']);
+const root = path.join(__dirname, '..'), out = path.join(__dirname, 'out'), HELPERS = new Set(['run', 'relay', 'slow']);
 const PARTS = { touch: ['walls', 'garden', 'dice', 'build', 'lines', 'sky', 'rooms', 'magic', 'play', 'edit', 'shops', 'minis'], nodes: ['lines', 'minis'] };
-const cpus = os.cpus().length, slots = +process.env.SLOTS || (process.env.CI ? 2 : Math.max(1, Math.min(3, cpus - 1))), limit = +process.env.LIMIT || (process.env.CI ? 420 : 300);
+const cpus = os.cpus().length, slots = +process.env.SLOTS || (process.env.CI ? 1 : Math.max(1, Math.min(3, cpus - 1))), limit = +process.env.LIMIT || (process.env.CI ? 900 : 300);
 const words = process.argv.slice(2), kids = new Set(), sec = t => Math.round((Date.now() - t) / 1000) + 's';
 const vite = path.join(root, 'node_modules/vite/bin/vite.js'), flock = spawnSync('flock', ['--version']).status === 0; // slot.sh shares places with other runs on this machine
 
@@ -22,7 +23,7 @@ for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { tidy(); p
 
 function play(job, env, n) {
   return new Promise(done => {
-    const args = ['node', path.join('tests', job.file), ...job.args]; let log = '', late = false, timer; const from = Date.now(), file = path.join(out, `${job.name.replace(' ', '-')}${n ? '.retry' : ''}.log`); fs.writeFileSync(file, '');
+    const args = ['node', '-r', './tests/slow.cjs', path.join('tests', job.file), ...job.args]; let log = '', late = false, timer; const from = Date.now(), file = path.join(out, `${job.name.replace(' ', '-')}${n ? '.retry' : ''}.log`); fs.writeFileSync(file, '');
     const k = flock ? start('bash', ['tests/slot.sh', 'timeout', '-k', '5', String(limit), ...args], env) : start(args[0], args.slice(1), env);
     if (!flock) timer = setTimeout(() => { late = true; stop(k); }, limit * 1000);
     for (const s of [k.stdout, k.stderr]) s.on('data', d => { log += d; fs.appendFileSync(file, d); });
