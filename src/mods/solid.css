@@ -1,0 +1,4 @@
+#lost{position:fixed;inset:0;z-index:80;display:grid;place-content:center;justify-items:center;gap:16px;padding:20px;text-align:center;background:#27150bd9;color:#ffedc9;font:500 20px/1.35 "Alegreya Sans",sans-serif}
+#lost p{margin:0;max-width:26em}
+#sheet .opts{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}#sheet .opts .btn{flex:1 1 90px;padding:0 8px}
+#sheet .privacy p,#sheet .privacy li{user-select:text;-webkit-user-select:text;font-size:17px;line-height:1.35}#sheet .privacy ul{margin:4px 0 10px;padding-left:20px}#sheet .privacy li{margin-bottom:6px}

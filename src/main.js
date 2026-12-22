@@ -19,14 +19,14 @@ const mods = import.meta.glob('./mods/*.js', { eager: true, import: 'default' })
 const THUMB = { knight, mage, goblin, skeleton }, COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'];
 const thumb = k => THUMB[k] || THUMB.knight; // the picture of a kind of mini
 const $ = id => document.getElementById(id);
-const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lh.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lh.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
+const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lh.' + k)) ?? d; } catch { return d; } }, set(k, v) { if (store.off) return; try { localStorage.setItem('lh.' + k, JSON.stringify(v)); } catch { store.bad?.(); store.failed = true; } } };
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k != null)); return e; };
 
 // Identity and table --------------------------------------------------------
 let sk = store.get('sk'); if (!sk) store.set('sk', sk = newKey());
 const me = pubOf(sk); let myName = store.get('name', ''), relays = store.get('relays', DEFAULT_RELAYS);
 const w = new World(); let table, isGM, net = null; const people = new Map();
-const stage = new Stage($('view'), w); const sound = new Sound(stage, store.get('quiet') ? 0 : store.get('vol', 0.8), store.get('music', true)); stage.director.on = store.get('action', true);
+const stage = (() => { try { return new Stage($('view'), w); } catch (e) { let gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch { /* none */ } window.oops?.(gl ? 'start' : 'gl'); throw e; } })(); const sound = new Sound(stage, store.get('quiet') ? 0 : store.get('vol', 0.8), store.get('music', true)); stage.director.on = store.get('action', true);
 let mode = 'play', tool = 'sel', pi = 0, doors = false, rooms = false, shelf = 0, lays = new Map(), skyOpen = false, pics = null, style = 1, round = 0, picked = null, opt = { path: 0, water: 0, fence: 0, trees: 0, prop: 'table' }, playTool = null, fogHide = false, selected = null, pool = {}, mod = 0, undo = [], jitter = null, aim = false, spell = { k: 'fire', s: 0, once: false }, fxPick = null, basing = false;
 const gone = new Map(); // areas already cleared, so an old copy cannot bring them back
 
@@ -685,7 +685,7 @@ let lit = false; stage.onFrame = () => {
 };
 
 // Feature modules --------------------------------------------------------------
-Object.assign(app, { w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, send: m => net?.send(m) });
+Object.assign(app, { saveHere, w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, send: m => net?.send(m) });
 Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, mode: { get: () => mode }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
 for (const f of Object.values(mods)) f(app);
 
@@ -697,6 +697,6 @@ function boot() {
   else { const mine = store.get('mine') || newTable(); openTable({ ...mine, live: !!(last?.live && last.key === mine.key) }); }
 }
 addEventListener('hashchange', () => { const l = readLink(); if (l && l.key !== table.key) boot(); });
-boot();
+boot(); window.booted = true;
 { const s = $('splash'), t0 = performance.now(), go = () => stage.ready || performance.now() - t0 > 9000 ? (s.classList.add('off'), setTimeout(() => s.remove(), 750)) : setTimeout(go, 60); go(); }
 if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) { window.__solid = solid; window.__lh = { app, onLine, fenceH, assign, select, cinema, opening, setMood, sound, rollPool, showRoll, me, lookAt, get flying() { return !!flight; }, SIZE, THEMES, wallAt, innerWalls, faces, inThick, World, edges, setLook, w, stage, route,  get net() { return net; }, setLevel, setMode, people, get picked() { return picked; }, set picked(v) { choose(v); drawStrip(); }, setSky, toggle, attack, putFx, delFx, furnish, refit, contents, setRoom, get isGM() { return isGM; } }; }

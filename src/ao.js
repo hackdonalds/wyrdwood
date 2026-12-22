@@ -7,7 +7,7 @@ const LIN = 'uniform highp sampler2D dep;uniform vec2 nf;float lin(ivec2 p){floa
 
 export class AO {
   constructor(r, u) {
-    this.r = r; this.u = u; this.on = !!(r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float')); this.scale = 0.5; this.key = ''; this.size = new THREE.Vector2(); this.prev = new THREE.Matrix4();
+    this.r = r; this.u = u; this.on = this.can = !!(r.extensions.has('EXT_color_buffer_float') || r.extensions.has('EXT_color_buffer_half_float')); this.scale = 0.5; this.key = ''; this.size = new THREE.Vector2(); this.prev = new THREE.Matrix4();
     const o = { depthBuffer: false, format: THREE.RGFormat, type: THREE.HalfFloatType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false };
     this.d = new THREE.WebGLRenderTarget(4, 4, { minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, generateMipmaps: false }); this.d.depthTexture = new THREE.DepthTexture(4, 4, THREE.UnsignedIntType); this.a = new THREE.WebGLRenderTarget(4, 4, o); this.b = new THREE.WebGLRenderTarget(4, 4, o);
     const mat = (uniforms, fragmentShader) => new THREE.ShaderMaterial({ uniforms, vertexShader: VS, fragmentShader, depthTest: false, depthWrite: false, toneMapped: false });

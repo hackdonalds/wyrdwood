@@ -18,13 +18,13 @@ for (const s of ['SIGINT', 'SIGTERM', 'SIGHUP']) process.on(s, () => { tidy(); p
 
 function play(job, env, n) {
   return new Promise(done => {
-    const args = ['node', path.join('tests', job.file), ...job.args]; let log = '', late = false, timer; const from = Date.now();
+    const args = ['node', path.join('tests', job.file), ...job.args]; let log = '', late = false, timer; const from = Date.now(), file = path.join(out, `${job.name.replace(' ', '-')}${n ? '.retry' : ''}.log`); fs.writeFileSync(file, '');
     const k = flock ? start('bash', ['tests/slot.sh', 'timeout', '-k', '5', String(limit), ...args], env) : start(args[0], args.slice(1), env);
     if (!flock) timer = setTimeout(() => { late = true; stop(k); }, limit * 1000);
-    for (const s of [k.stdout, k.stderr]) s.on('data', d => { log += d; });
+    for (const s of [k.stdout, k.stderr]) s.on('data', d => { log += d; fs.appendFileSync(file, d); });
     k.on('close', code => {
       clearTimeout(timer); stop(k); if (code === 124 || code === 137) late = true; const bad = log.split('\n').filter(l => /^(FAIL|ERR)\b/.test(l) || /\bPAGEERR\b/.test(l)); if (late) bad.push(`took longer than ${limit}s`); else if (code && !bad.length) bad.push(...log.trim().split('\n').slice(-4), `exit code ${code}`);
-      fs.writeFileSync(path.join(out, `${job.name.replace(' ', '-')}${n ? '.retry' : ''}.log`), log); done({ ok: !code && !bad.length, bad, time: sec(from), n: log.split('\n').filter(l => /^ok\b/.test(l)).length });
+      done({ ok: !code && !bad.length, bad, time: sec(from), n: log.split('\n').filter(l => /^ok\b/.test(l)).length });
     });
   });
 }
