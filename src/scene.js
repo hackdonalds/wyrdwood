@@ -19,6 +19,8 @@ import { Spells, Prints, within } from './fx.js';
 import { buildHouse, lowIn, buildDoor, buildProp, propContext, buildFence, buildBridge, buildPath, shoreRocks, treeModel } from './build.js';
 
 export const KINDS = { knight: 'Knight', mage: 'Wizard', goblin: 'Goblin', skeleton: 'Skeleton' };
+export const OWN = new Map(); // kinds the GM made for this table: id → { n, s, c }, see mods/mymini.js
+export const isKind = k => typeof k === 'string' && (Object.hasOwn(KINDS, k) || OWN.has(k)), kindName = k => Object.hasOwn(KINDS, k) ? KINDS[k] : OWN.get(k)?.n || 'Mini';
 const LO = -4, HI = 36, SPAN = HI - LO, CELL = 0.25, GN = SPAN / CELL + 1, calm = matchMedia('(prefers-reduced-motion: reduce)');
 const refs = new WeakMap(); let refN = 0; const ref = o => { let r = refs.get(o); if (!r) refs.set(o, r = ++refN); return r; }; // objects are immutable, so identity means "unchanged"
 const away = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b)); const boxes = new WeakMap(); const bbox = o => { let b = boxes.get(o); if (!b) { b = [1e9, 1e9, -1e9, -1e9]; for (const [x, z] of curve(o)) { b[0] = Math.min(b[0], x); b[1] = Math.min(b[1], z); b[2] = Math.max(b[2], x); b[3] = Math.max(b[3], z); } boxes.set(o, b); } return b; };
@@ -350,6 +352,7 @@ export class Stage {
     const T = (this.stands ||= [])[k] ||= (() => { const g = new Geo(), l = new Geo(true), a = new THREE.Mesh(), b = new THREE.Mesh(); buildBase(k, g, l); g.to(a); l.to(b); return [a.geometry, b.geometry]; })(), a = new THREE.Mesh(T[0], this.mats.base), b = new THREE.Mesh(T[1], this.mats.leaf), o = new THREE.Group();
     a.customDepthMaterial = this.mats.solidD; b.customDepthMaterial = this.mats.leafD; a.castShadow = a.receiveShadow = b.receiveShadow = true; a.layers.enable(2); b.visible = T[1].index.count > 0; o.add(a, b); return o;
   }
+  remodel(k, g) { this.models[k] = g; for (const e of this.minis.values()) if (e.kind === k) this.dress(e); this.syncMinis(); } // a kind got its picture
   dress(e) { if (e.body) e.tip.remove(e.body); const m = this.models[e.kind]; if (m) { e.body = m.clone(); e.body.position.y = 0.07; e.tip.add(e.body); } }
   syncMinis() {
     if (this.w.stale) this.w.derive(); const seen = new Set();

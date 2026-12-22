@@ -5,7 +5,7 @@ import qrcode from 'qrcode-generator';
 import { World, starter, W, F, H, FOG, STYLE, STYLES, thick, FY, innerWalls, inThick, faces,  PROPS, building, edges, inside, storeys, toLocal, toWorld, roofRise, curve, ringed, clamp, r2, r3, uid, strHash, nearCurve, fenceH, FENCE_MAX, onLine, cleanEnv, hourOf, WEATHER, SEASONS, FAIR, THEMES } from './world.js';
 import { slotOf } from './build.js';
 import { furnish, refit, layout, roomFor, SIZE } from './rooms.js';
-import { Stage, KINDS } from './scene.js';
+import { Stage, KINDS, isKind, kindName } from './scene.js';
 import { route } from './walk.js';
 import { SPELLS, SHAPES, cleanFx, within } from './fx.js';
 import { Net, DEFAULT_RELAYS, cleanRelay, newKey, pubOf, randomKey } from './net.js';
@@ -17,7 +17,7 @@ import { app } from './app.js';
 import knight from './thumbs/knight.webp'; import mage from './thumbs/mage.webp'; import goblin from './thumbs/goblin.webp'; import skeleton from './thumbs/skeleton.webp';
 const mods = import.meta.glob('./mods/*.js', { eager: true, import: 'default' });
 const THUMB = { knight, mage, goblin, skeleton }, COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'];
-const thumb = k => THUMB[k] || THUMB.knight; // the picture of a kind of mini
+const thumb = k => Object.hasOwn(THUMB, k) ? THUMB[k] : app.kindThumb?.(k) || THUMB.knight; // the picture of a kind of mini
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lh.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lh.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k != null)); return e; };
@@ -60,7 +60,7 @@ const persist = (() => { let t; return () => { clearTimeout(t); t = setTimeout((
 // Messages ------------------------------------------------------------------
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
 function cleanMini(m) {
-  if (!m || typeof m.id !== 'string' || !KINDS[m.k] || !num(m.x, 0, W) || !num(m.z, 0, W) || !int(m.f, 0, F) || !int(m.hp, 0, 999) || !int(m.mx, 1, 999)) return null;
+  if (!m || typeof m.id !== 'string' || !isKind(m.k) || !num(m.x, 0, W) || !num(m.z, 0, W) || !int(m.f, 0, F) || !int(m.hp, 0, 999) || !int(m.mx, 1, 999)) return null;
   return { id: m.id.slice(0, 12), k: m.k, n: String(m.n ?? '').slice(0, 20), c: /^#[0-9a-f]{6}$/.test(m.c) ? m.c : COLORS[0], x: m.x, z: m.z, f: m.f, a: num(m.a, -50, 50) ? r3(m.a) : undefined, hp: m.hp, mx: m.mx, t: Math.min(+m.t || 0, Date.now() + 5000), ...look(m) };
 }
 // A mini's base and its owner each carry their own time stamp, apart from its position. Only the GM hands out owners.
@@ -103,7 +103,7 @@ function ownerSheet(m) {
 }
 function attack(a, b) { stage.strike(a, b); net?.send({ t: 'act', a, b }); }
 function receive(m, from) {
-  if (m.t === 'open') return hello(true); const gm = from === table.gm;
+  if (m.t === 'open') { hello(true); return app.emit('link'); } const gm = from === table.gm;
   if (Array.isArray(m.o) && m.g && Array.isArray(m.m)) { // whole scene; only the GM's signature counts
     if (from !== table.gm) return; const had = w.v;
     if (applyScene(m)) { stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { stage.sky.set(w.env, true); const a = [...w.minis.values()]; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; stage.moveCam(); } draw(); } }
@@ -131,7 +131,7 @@ addEventListener('pagehide', () => { net?.send({ t: 'bye' }); if (table) saveHer
 
 function sceneChanged() { if (mode === 'build') stage.snd(tool === 'room' || tool === 'wall' || w.o.get(picked)?.k === 'b' ? 'build' : 'place', { v: 0.5, gap: 0.2 }); w.v++; persist(); if (net) { if (JSON.stringify(pack()).length > 60000) return toast('This scene is too detailed to send. Erase some paths or trees.', 6000); net.send(pack()); net.save(pack); } }
 function miniChanged(m) { stage.snd('place', { x: m.x, z: m.z, v: 0.3, rate: 1.25, gap: 0.2 }); m.t = Math.max(Date.now(), (m.t || 0) + 1); persist(); net?.send({ t: 'mm', m: [m] }); if (isGM) net?.save(pack); stage.syncMinis(); }
-function addMini(k, x, z, f, n, hp = 10, i = w.minis.size) { const id = randomKey().slice(0, 8), same = [...w.minis.values()].filter(m => m.k === k).length; w.minis.set(id, { id, k, n: n || KINDS[k] + (same ? ' ' + (same + 1) : ''), c: COLORS[i % COLORS.length], x, z, f, hp, mx: hp, t: Date.now() }); return id; }
+function addMini(k, x, z, f, n, hp = 10, i = w.minis.size) { const id = randomKey().slice(0, 8), same = [...w.minis.values()].filter(m => m.k === k).length; w.minis.set(id, { id, k, n: n || kindName(k).slice(0, 16) + (same ? ' ' + (same + 1) : ''), c: COLORS[i % COLORS.length], x, z, f, hp, mx: hp, t: Date.now() }); return id; }
 
 // Dice ----------------------------------------------------------------------
 function rollPool(aimed) { // aimed: a throw from the hand; otherwise the dice find their own open spot
@@ -206,7 +206,7 @@ function drawStrip() {
   const S = $('strip'); let out = []; if (toolWas !== toolNow()) { toolWas?.off?.(); toolWas = toolNow(); }
   if (S.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   if (skyOpen) out.push(skyPanel());
-  else if (mode === 'build' && tool === 'mini' && !w.minis.has(selected)) out.push(row('mini scroll', ...Object.keys(KINDS).map(k => btn(`<img alt="" draggable="false" src="${thumb(k)}">`, () => dropMini(k), '', 'Add ' + KINDS[k]))));
+  else if (mode === 'build' && tool === 'mini' && !w.minis.has(selected)) out.push(row('mini scroll', ...Object.keys(KINDS).map(k => btn(`<img alt="" draggable="false" src="${thumb(k)}">`, () => dropMini(k), '', 'Add ' + KINDS[k])), ...(app.miniStrip?.() || [])));
   else if (mode === 'build' && tool !== 'mini') {
     const o = w.o.get(picked), end = []; if (o) { out.push(row('scroll', ...editRow(o))); end.push(btn(I.trash, remove, '', 'Delete')); }
     else if (tool === 'room') out.push(row('scroll', ...STYLES.map((n, i) => btn(n, () => { style = i + 1; drawStrip(); }, style === i + 1 ? 'on' : '')), el('hr'), btn(round ? I.round : I.square, () => { round = round ? 0 : 1; drawStrip(); }, '', round ? 'Make it square' : 'Make it round')));
@@ -224,7 +224,7 @@ function drawStrip() {
     out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${thumb(m.k)}">` }), el('div', { className: 'who' }, el('span', { className: 'sum', textContent: m.n }), el('span', { className: 'by', textContent: 'Played by ' + nameOf(m.o) })), ...app.hero.map(f => f(m, false)), el('div', { className: 'life' }, max)));
   } else if (selected && w.minis.has(selected)) {
     const m = w.minis.get(selected), hp = d => () => { m.hp = Math.min(m.mx, Math.max(0, m.hp + d)); miniChanged(m); drawStrip(); };
-    const name = isGM ? el('input', { value: m.n, maxLength: 20, 'aria-label': 'Name', onchange: e => { m.n = e.target.value.trim() || KINDS[m.k]; sceneChanged(); stage.syncMinis(); }, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } }) : el('span', { className: 'sum', textContent: m.n });
+    const name = isGM ? el('input', { value: m.n, maxLength: 20, 'aria-label': 'Name', onchange: e => { m.n = e.target.value.trim() || kindName(m.k); sceneChanged(); stage.syncMinis(); }, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } }) : el('span', { className: 'sum', textContent: m.n });
     const max = isGM ? btn(`${m.hp}/${m.mx}`, () => editMax(m), 'hp', 'Set maximum hit points') : el('span', { className: 'hp', textContent: `${m.hp}/${m.mx}` });
     const k = m.hp / m.mx, life = el('div', { className: 'life' }, btn(I.minus, hp(-1), '', 'Lose 1 hit point'), max, btn(I.plus, hp(1), '', 'Gain 1 hit point')); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
     out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${thumb(m.k)}">` }), el('div', { className: 'who' }, name, btn(I.sword, () => { aim = true; drawStrip(); }, '', 'Attack'), btn(I.base, () => { basing = true; drawStrip(); }, '', isGM ? 'Player and base' : 'Change base'), ...app.hero.map(f => f(m, true)), isGM ? btn(I.trash, () => { w.minis.delete(m.id); select(null); sceneChanged(); stage.syncMinis(); }, '', 'Remove mini') : null), life));
@@ -685,7 +685,7 @@ let lit = false; stage.onFrame = () => {
 };
 
 // Feature modules --------------------------------------------------------------
-Object.assign(app, { w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, send: m => net?.send(m) });
+Object.assign(app, { w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, kindName, dropMini, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, send: m => net?.send(m) });
 Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, mode: { get: () => mode }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
 for (const f of Object.values(mods)) f(app);
 
