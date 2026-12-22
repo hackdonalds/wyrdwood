@@ -331,7 +331,7 @@ function edit(o, del) { snap(); if (del) w.del(del); if (o) w.put(o); tidy(undo[
 function fogAll(v) { snap(); w.fog.fill(v); stage.syncMinis(); sceneChanged(); }
 
 // Sheets --------------------------------------------------------------------
-let refreshSheet = () => {};
+let refreshSheet = () => {}; for (const e of ['online', 'offline']) addEventListener(e, () => { if ($('sheet').open) refreshSheet(); });
 function sheet(title, ...kids) { const d = $('sheet'); refreshSheet = () => {}; seats = null; d.replaceChildren(btn(I.x, () => d.close(), 'x', 'Close'), el('h2', { textContent: title }), ...kids.filter(Boolean)); if (!d.open) d.showModal(); }
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); });
 function editMax(m) { const i = el('input', { type: 'number', inputMode: 'numeric', min: 1, max: 999, value: m.mx, id: 'mx' }); sheet(m.n, el('label', { htmlFor: 'mx', textContent: 'Maximum hit points' }), i, el('p'), btn('Save', () => { m.mx = Math.min(999, Math.max(1, parseInt(i.value) || m.mx)); m.hp = m.mx; m.t = Math.max(Date.now(), m.t + 1); sceneChanged(); stage.syncMinis(); drawStrip(); $('sheet').close(); }, 'btn go')); }
@@ -390,7 +390,7 @@ function openPlayers() {
   if (!net) goLive(); const link = linkOf(), q = qrcode(0, 'M'); q.addData(link); q.make();
   const st = el('p'), who = el('div', { className: 'seats' }), out = el('input', { readOnly: true, value: link, 'aria-label': 'Invite link', className: 'fill', onfocus: e => e.target.select() }), cp = btn('Copy', async () => { try { await navigator.clipboard.writeText(link); cp.textContent = 'Copied'; } catch { out.focus(); out.select(); } }, 'btn go');
   sheet('Players', who, el('h3', { textContent: 'Invite' }), st, el('div', { className: 'qr', html: q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }), el('div', { className: 'line' }, out, cp), navigator.share ? btn('Share link', () => navigator.share({ title: 'Wyrdwood', url: link }).catch(() => {}), 'btn') : null, ...app.invite.flatMap(f => f() || []));
-  refreshSheet = () => { st.textContent = net.up ? 'Scan or send the link. Anyone who has it can join, roll dice and cast spells.' + (isGM ? ' They only move the minis you give them.' : '') : 'No relay connected yet. If this stays, check the relay list in Settings. Embedded previews block relays, so players can only join from the hosted game.'; }; refreshSheet();
+  refreshSheet = () => { st.textContent = !navigator.onLine ? 'You are offline. Inviting players needs an internet connection. You can keep building without one.' : net.up ? 'Scan or send the link. Anyone who has it can join, roll dice and cast spells.' + (isGM ? ' They only move the minis you give them.' : '') : 'No relay connected yet. If this stays, check the relay list in Settings. Embedded previews block relays, so players can only join from the hosted game.'; }; refreshSheet();
   // One row per player with every mini on the board: tap to hand it over, tap again to take it back.
   let was = ''; seats = () => {
     const minis = [...w.minis.values()], ids = [...new Set([...people.keys(), ...minis.map(m => m.o).filter(Boolean)])].filter(k => k !== me && k !== table.gm), sig = JSON.stringify([ids.map(k => [k, nameOf(k), people.has(k)]), minis.map(m => [m.id, m.n, m.k, m.c, m.o]), myName]); if (sig === was) return; was = sig;

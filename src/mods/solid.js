@@ -28,6 +28,7 @@ export default function (app) {
     store.off = true; app.net?.stop(); app.emit('clear'); const mine = /^(lh|wyrd)/i;
     for (const s of [localStorage, sessionStorage]) try { for (const k of Object.keys(s)) if (k.startsWith('lh.')) s.removeItem(k); } catch { /* blocked, so nothing is there */ }
     try { for (const d of await indexedDB.databases()) if (mine.test(d.name)) indexedDB.deleteDatabase(d.name); } catch { /* not in this browser */ }
+    try { const r = await navigator.serviceWorker.getRegistration(); if (r?.scope === new URL('./', location.href).href) await r.unregister(); } catch { /* never kept for offline */ }
     try { for (const k of await caches.keys()) if (mine.test(k)) await caches.delete(k); } catch { /* nothing kept */ }
     history.replaceState(null, '', location.pathname + location.search); location.reload();
   };
