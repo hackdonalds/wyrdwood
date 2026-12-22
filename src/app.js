@@ -7,8 +7,10 @@
 //   app.shared[name] = { pack(), load(data, force) }   state everyone gets with the scene; players see all of it
 //   app.secret[name] = { pack(), load(data) }          state that never leaves this device, except in a file the GM saves
 const heard = {};
+//   app.seat.push((pubkey, name) => node)   GM: a button beside a player in the Players sheet;  app.invite.push(() => nodes)   below the invite link
+//   A tool with open() instead of strip() opens a sheet. Events 'net' (a connection was made), 'rekey' (old key) and 'reset' (board wiped) too.
 export const app = {
-  msg: {}, tools: [], menu: [], hero: [], shared: {}, secret: {},
+  seat: [], invite: [], msg: {}, tools: [], menu: [], hero: [], shared: {}, secret: {},
   on(e, f) { (heard[e] ||= []).push(f); }, emit(e, ...a) { for (const f of heard[e] || []) try { f(...a); } catch (err) { console.error(e, err); } },
   packShared() { const o = {}; for (const [k, s] of Object.entries(app.shared)) { const d = s.pack(); if (d != null) o[k] = d; } return o; },
   loadShared(d, force) { for (const [k, s] of Object.entries(app.shared)) try { s.load(d && typeof d === 'object' ? d[k] : undefined, force); } catch (err) { console.warn('ignored', k, err); } },

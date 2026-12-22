@@ -1,0 +1,6 @@
+.seat .out{margin-left:auto;min-height:40px;padding:0 10px;font-weight:800;color:#8c1f12;text-decoration:underline;flex:none}
+.shelf{display:grid;gap:10px;margin-top:12px}.scene{border-top:1.5px solid #8a642f66;padding-top:10px}.scene.now{background:#ffd76a33;box-shadow:0 0 0 6px #ffd76a33}
+.scene .top{display:flex;gap:10px;align-items:center}.scene img,.scene .nopic{width:92px;height:69px;flex:none;object-fit:cover;border-radius:5px;box-shadow:0 0 0 1.5px var(--dark);background:#8fae72}
+.scene .who{flex:1}.scene b{display:block;font:700 20px/23px var(--disp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.scene small{color:var(--soft);font-size:15px}
+.scene .more{width:44px;height:44px;flex:none;font:700 26px/1 var(--disp)}.scene .acts{display:flex;flex-wrap:wrap;gap:4px 16px;margin-top:4px}.scene .acts button{min-height:42px;font-weight:800;color:#6b2a12;text-decoration:underline}
+.scene input{width:100%;height:44px}

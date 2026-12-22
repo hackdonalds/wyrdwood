@@ -14,6 +14,10 @@ export function cleanRelay(s) { s = s.trim(); if (!s) return null; if (!/^wss?:\
 
 export async function roomTag(key) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', un64(key))); return [...h.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
+// A note only one person can read, and a table's saved event made without being connected to it.
+export const sealTo = (sk, pub, s) => nip44.v2.encrypt(s, nip44.v2.utils.getConversationKey(un64(sk), pub));
+export const openFrom = (sk, pub, s) => nip44.v2.decrypt(s, nip44.v2.utils.getConversationKey(un64(sk), pub));
+
 export class Net {
   constructor({ sk, key, gm, onMsg, onStatus }) { this.sk = un64(sk); this.pub = getPublicKey(this.sk); this.key = un64(key); this.keyStr = key; this.gm = gm; this.onMsg = onMsg; this.onStatus = onStatus; this.links = new Map(); this.seen = new Set(); this.lastSaved = 0; this.pendingSaved = null; }
   async start(relays) { this.tag = await roomTag(this.keyStr); if (!this.stopped) this.setRelays(relays); }
@@ -25,15 +29,15 @@ export class Net {
       clearTimeout(slow); l.state = 'up'; l.tries = 0; l.note = '';
       ws.send(JSON.stringify(['REQ', 'live', { kinds: [LIVE], '#d': [this.tag] }]));
       ws.send(JSON.stringify(['REQ', 'saved', { kinds: [SAVED], authors: [this.gm], '#d': [this.tag], limit: 1 }]));
-      if (this.lastEvt) ws.send(this.lastEvt); this.onStatus(); this.onMsg({ t: 'open' }, this.pub);
+      if (this.lastEvt) ws.send(this.lastEvt); for (const s of this.owed?.(l.url) || []) ws.send(s); this.onStatus(); this.onMsg({ t: 'open' }, this.pub);
     };
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m[0] === 'EVENT') this.recv(m[2]); else if (m[0] === 'OK' && m[2] === false) { l.note = String(m[3] || 'refused').slice(0, 80); this.onStatus(); } else if (m[0] === 'CLOSED') { l.note = String(m[2] || 'closed').slice(0, 80); this.onStatus(); } };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m[0] === 'EVENT') this.recv(m[2]); else if (m[0] === 'OK' && (m[2] === true || /^(duplicate|replaced)/.test(m[3])) && this.taken?.(m[1], l.url)) return; else if (m[0] === 'OK' && m[2] === false) { l.note = String(m[3] || 'refused').slice(0, 80); this.onStatus(); } else if (m[0] === 'CLOSED') { l.note = String(m[2] || 'closed').slice(0, 80); this.onStatus(); } };
     ws.onclose = () => { clearTimeout(slow); if (l.dead || l.ws !== ws) return; l.state = 'down'; this.onStatus(); l.timer = setTimeout(() => this.open(l), Math.min(30000, 1000 * 2 ** l.tries++) * (0.7 + Math.random() * 0.6)); };
   }
   // Phones drop sockets in the background; call this on return.
   wake() { for (const l of this.links.values()) if (l.state === 'down') { clearTimeout(l.timer); l.tries = 0; this.open(l); } }
   recv(ev) {
-    if (!ev || this.seen.has(ev.id)) return;
+    if (this.stopped || !ev || this.seen.has(ev.id)) return;
     if (!ev.tags?.some(t => t[0] === 'd' && t[1] === this.tag) || !verifyEvent(ev)) return;
     this.seen.add(ev.id); if (this.seen.size > 3000) this.seen = new Set([...this.seen].slice(-1000));
     if (ev.kind === LIVE && ev.created_at < Date.now() / 1000 - 600) return;
@@ -42,10 +46,11 @@ export class Net {
   }
   make(kind, m, at) { const ev = finalizeEvent({ kind, created_at: at, tags: [['d', this.tag]], content: nip44.v2.encrypt(JSON.stringify(m), this.key) }, this.sk); this.seen.add(ev.id); return JSON.stringify(['EVENT', ev]); }
   push(s) { for (const l of this.links.values()) if (l.ws?.readyState === 1) l.ws.send(s); }
-  send(m) { if (this.tag) this.push(this.make(LIVE, m, Math.floor(Date.now() / 1000))); }
-  save(get) { // throttled so public relays stay friendly
-    if (this.pendingSaved) return; this.pendingSaved = setTimeout(() => { this.pendingSaved = null; const at = Math.max(Math.floor(Date.now() / 1000), this.lastSaved + 1); this.lastSaved = at; this.lastEvt = this.make(SAVED, get(), at); this.push(this.lastEvt); }, 4000);
+  send(m) { if (this.tag) this.push(this.make(LIVE, { ...this.mark?.(), ...m }, Math.floor(Date.now() / 1000))); }
+  save(get, now) { // throttled so public relays stay friendly
+    if (this.pendingSaved && !now || now && !this.tag) return; clearTimeout(this.pendingSaved); this.pendingSaved = setTimeout(() => { this.pendingSaved = null; const at = Math.max(Math.floor(Date.now() / 1000), this.lastSaved + 1); this.lastSaved = at; this.lastEvt = this.make(SAVED, get(), at); this.push(this.lastEvt); }, now ? 0 : 4000);
   }
+  last(m) { clearTimeout(this.pendingSaved); const s = this.lastEvt = this.make(SAVED, m, Math.max(Math.floor(Date.now() / 1000), this.lastSaved) + 1); this.push(s); return s; } // the final word in this room
   get up() { return [...this.links.values()].filter(l => l.state === 'up').length; }
   stop() { this.stopped = true; clearTimeout(this.pendingSaved); for (const l of this.links.values()) { l.dead = true; clearTimeout(l.timer); l.ws?.close(); } this.links.clear(); }
 }

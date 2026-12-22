@@ -93,7 +93,7 @@ function fenceLine(w, f) {
 }
 
 export class World {
-  constructor() { this.o = new Map(); this.fog = new Uint8Array(FOG * FOG); this.minis = new Map(); this.fx = new Map(); this.sw = new Map(); this.env = { ...FAIR }; this.v = 0; this.derive(); }
+  constructor() { this.o = new Map(); this.fog = new Uint8Array(FOG * FOG); this.minis = new Map(); this.fx = new Map(); this.sw = new Map(); this.env = { ...FAIR }; this.v = 0; this.bd = 0; this.derive(); }
   // Switches: doors (shut unless told otherwise), lamps and whole houses (lit unless told otherwise). Last one to touch it wins.
   open(k) { return this.sw.get(k)?.[0] === 1; }
   lit(k) { return this.sw.get(k)?.[0] !== 0; }
@@ -139,7 +139,7 @@ export class World {
     return best;
   }
   wet(x, z) { return this.of('water').some(q => nearCurve(q, x, z) < q.w / 2); }
-  pack() { return { v: this.v, s: 2, o: [...this.o.values()], g: rle(this.fog), m: [...this.minis.values()], e: this.env, x: [...this.fx.values()], d: [...this.sw].filter(([k]) => this.o.has(k.split(':')[0])).map(([k, v]) => [k, ...v]) }; }
+  pack() { return { v: this.v, bd: this.bd, s: 2, o: [...this.o.values()], g: rle(this.fog), m: [...this.minis.values()], e: this.env, x: [...this.fx.values()], d: [...this.sw].filter(([k]) => this.o.has(k.split(':')[0])).map(([k, v]) => [k, ...v]) }; }
   load(p) { const o = p.o.slice(0, 1500).map(cleanObj).filter(Boolean), g = new Uint8Array(FOG * FOG); unrle(p.g, g); this.o = new Map(o.map(q => [q.id, q])); this.fog.set(g); this.v = p.v; this.stale = true; }
 }
 export const doorKey = (b, e, o) => `${b.id}:${e.i}.${o.f}.${b.rd ? 0 : Math.round((o.u + e.ph) * 1.5)}`;
