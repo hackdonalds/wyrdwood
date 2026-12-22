@@ -33,12 +33,19 @@ const gone = new Map(); // areas already cleared, so an old copy cannot bring th
 function readLink() {
   const q = new URLSearchParams(location.hash.slice(1)), r = q.get('r'), g = q.get('g');
   if (!r || !/^[\w-]{43}$/.test(r) || !/^[0-9a-f]{64}$/.test(g || '')) return null;
-  return { key: r, gm: g, relays: (q.get('w') || '').split(',').map(cleanRelay).filter(Boolean).slice(0, 8), live: true };
+  return { key: nowAt(r, g), gm: g, relays: (q.get('w') || '').split(',').map(cleanRelay).filter(Boolean).slice(0, 8), live: true };
+}
+// A table can go on under a new key (see mods/guard.js). An old link to it then leads on to the new one.
+function nowAt(key, gm) { const w = store.get('went', {}); for (let i = 0; i < 40; i++) { const n = Object.hasOwn(w, key) && w[key]; if (!n || n.gm !== gm || !/^[\w-]{43}$/.test(n.r)) break; key = n.r; } return key; }
+function rekey(key, more) { // same board, same people, new room: everything kept under the old key moves along
+  const old = table.key; saveHere(); for (const k of Object.keys(localStorage)) if (k.startsWith('lh.') && k.endsWith('.' + old)) { const n = k.slice(0, -old.length) + key; if (localStorage[n] === undefined) store.set(n.slice(3), store.get(k.slice(3))); localStorage.removeItem(k); }
+  store.set('went', Object.fromEntries([...Object.entries(store.get('went', {})), [old, { r: key, gm: table.gm }]].slice(-40)));
+  net?.stop(); net = null; if (more) relays = more; table = { ...table, key }; if (isGM) { names = store.get('names.' + key) || {}; if (store.get('mine')?.key === old) store.set('mine', { key, gm: me }); } if (/[#&]r=/.test(location.hash)) history.replaceState(null, '', linkOf()); goLive(); drawTop(); app.emit('rekey', old);
 }
 function linkOf() { const q = new URLSearchParams({ r: table.key, g: table.gm }); if (relays.join() !== DEFAULT_RELAYS.join()) q.set('w', relays.join(',')); return location.href.split('#')[0] + '#' + q; }
 
 function openTable(t) {
-  net?.stop(); net = null; people.clear(); table = t; isGM = t.gm === me; names = isGM && store.get('names.' + t.key) || {}; undo = []; picked = null; selected = stage.selected = null; w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); aim = false; fxPick = null; w.v = 0; w.env = { ...FAIR }; app.loadShared(null, true); app.loadSecret(isGM ? store.get('s.' + t.key) : null); pi = 0; doors = skyOpen = false;
+  net?.stop(); net = null; people.clear(); table = t; isGM = t.gm === me; names = isGM && store.get('names.' + t.key) || {}; undo = []; picked = null; selected = stage.selected = null; w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); aim = false; fxPick = null; w.v = w.bd = 0; w.env = { ...FAIR }; app.loadShared(null, true); app.loadSecret(isGM ? store.get('s.' + t.key) : null); pi = 0; doors = skyOpen = false;
   if (t.relays?.length && !isGM) relays = t.relays;
   const s = store.get('w.' + t.key); let fresh = false;
   if (s) try { applyScene(s, true); } catch { fresh = true; } else fresh = true;
@@ -50,8 +57,7 @@ function openTable(t) {
 }
 function goLive() {
   if (net) return; table.live = true; store.set('last', { key: table.key, gm: table.gm, relays: table.relays, live: true });
-  net = new Net({ sk, key: table.key, gm: table.gm, onMsg: receive, onStatus: () => { drawTop(); if ($('sheet').open) refreshSheet(); } }); net.start(relays);
-  if (isGM) net.save(pack);
+  net = new Net({ sk, key: table.key, gm: table.gm, onMsg: receive, onStatus: () => { drawTop(); if ($('sheet').open) refreshSheet(); } }); net.mark = () => ({ bd: w.bd }); app.emit('net', net); net.start(relays).then(() => isGM && net?.save(pack, 1));
 }
 const pack = () => ({ ...w.pack(), y: app.packShared() }); // the whole scene, as everyone gets it
 function saveHere() { store.set('w.' + table.key, pack()); if (isGM) store.set('s.' + table.key, app.packSecret()); }
@@ -68,7 +74,16 @@ const can = m => !!m && (isGM || m.o === me), stamp = v => Math.min(+v || 0, Dat
 const conds = l => { const q = Array.isArray(l) ? [...new Set(l.slice(0, 24).filter(v => int(v, 0, 11)))].sort((a, b) => a - b) : []; return q.length ? q : undefined; }; // conditions, with a stamp of their own too
 const look = m => ({ cd: conds(m.cd), ct: stamp(m.ct) || undefined, b: int(m.b, 0, BASES.length - 1) ? m.b : undefined, o: /^[0-9a-f]{64}$/.test(m.o) ? m.o : '', bt: stamp(m.bt), ot: stamp(m.ot) });
 function takeEnv(e, force) { e = cleanEnv(e); if (!force && e.at <= w.env.at) return; w.env = e; stage.sky.set(e, force); drawTop(); if (skyOpen) drawStrip(); }
+// Every board put on the table carries a number (when it was opened). A higher one replaces everything; anything about a lower one is old news.
+function clearBoard() { if (act) cancel(); undo = []; picked = fxPick = null; aim = basing = false; select(null); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); stage.syncMinis(); stage.spells.sync(); }
+function showBoard(p) { stage.view.level = 0; stage.view.cut = false; stage.rebuild(true); stage.syncMinis(); stage.spells.sync(); stage.sky.set(w.env, true); w.fog.forEach((v, i) => { stage.fogNow[i] = v ? 1 : 0; stage.fogTex.image.data[i] = v ? 255 : 0; }); stage.fogTex.needsUpdate = true; const l = [...w.minis.values()], own = l.filter(m => m.o === me), a = own.length ? own : l; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; } stage.moveCam(); draw(); }
+function openBoard(p) { applyScene({ ...p, bd: Math.max(Date.now(), w.bd + 1), v: w.v + 1 }); relay(); showBoard(); saveHere(); net?.send(pack()); net?.save(pack, 1); app.emit('scene'); }
+function stray(m) { // is this about another board? Old clients send no number: then only what is newer than this board counts
+  if (!['mm', 'look', 'sw', 'fx', 'act', 'cast'].includes(m.t)) return false; if (Number.isFinite(m.bd)) return m.bd !== w.bd;
+  if (w.bd && m.t === 'fx' && Array.isArray(m.l)) m.l = m.l.filter(e => e?.t > w.bd); if (w.bd && m.t === 'sw' && Array.isArray(m.l)) m.l = m.l.filter(q => q?.[2] > w.bd); return false;
+}
 function applyScene(p, force) {
+  const bd = Number.isSafeInteger(p.bd) && p.bd > 0 ? p.bd : 0; if (bd < w.bd && !force) return false; if (bd > w.bd && !force) { new World().load(p); clearBoard(); force = true; } w.bd = bd;
   if (Array.isArray(p.d)) flips(p.d); if (Array.isArray(p.x)) { const next = new Map(); for (const r of p.x.slice(0, MAXFX)) { const e = cleanFx(r); if (e && !gone.has(e.id)) next.set(e.id, e); } for (const [id, e] of w.fx) if (!next.has(id) && Date.now() - e.t < 6000) next.set(id, e); w.fx = next; if (!w.fx.has(fxPick)) fxPick = null; stage.spells?.sync(); }
   if (p.e) takeEnv(p.e, force); app.loadShared(p.y, force);
   if (p.v > w.v || force) {
@@ -104,10 +119,10 @@ function ownerSheet(m) {
 }
 function attack(a, b) { stage.strike(a, b); net?.send({ t: 'act', a, b }); }
 function receive(m, from) {
-  if (m.t === 'open') { hello(true); return app.emit('link'); } const gm = from === table.gm;
+  if (m.t === 'open') { hello(true); return app.emit('link'); } const gm = from === table.gm; if (stray(m)) return;
   if (Array.isArray(m.o) && m.g && Array.isArray(m.m)) { // whole scene; only the GM's signature counts
-    if (from !== table.gm) return; const had = w.v;
-    if (applyScene(m)) { stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { stage.sky.set(w.env, true); const a = [...w.minis.values()]; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; stage.moveCam(); } draw(); } }
+    if (from !== table.gm) return; const had = w.v, was = w.bd;
+    if (applyScene(m)) { if (had && w.bd !== was) { showBoard(); toast('The GM opened another scene.'); } stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { stage.sky.set(w.env, true); const a = [...w.minis.values()]; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; stage.moveCam(); } draw(); } }
     stage.syncMinis(); drawStrip(); persist(); app.emit('scene'); return;
   }
   if (m.t === 'title') { if (from === table.gm) opening(m); return; }
@@ -240,7 +255,7 @@ function drawStrip() {
     const turn = d => () => { putFx({ ...w.fx.get(fxPick), a: r2(deg(w.fx.get(fxPick).a + d * Math.PI / 12)) }); drawStrip(); }, ft = p ? r2(p.r * 5) : spell.ft[spell.s];
     out.push(el('div', { className: 'col spells' }, l, row('scroll', ...SHAPES.map((n, i) => btn([I.round, I.cone, I.beam, I.square][i], () => p ? (Object.assign(spell, { s: i }), putFx({ ...p, s: i, r: spell.ft[i] / 5 }), drawStrip()) : set({ s: i }), cur.s === i ? 'on' : '', n)), el('hr'), ...(p ? [] : [btn('Stays', () => set({ once: false }), spell.once ? '' : 'on'), btn('Once', () => set({ once: true }), spell.once ? 'on' : '')]), ...(p?.s ? [btn(I.undo, turn(1), '', 'Turn left'), btn(I.undo, turn(-1), 'flip', 'Turn right')] : []), end), row('sizes', ...SIZES[cur.s].map(n => btn(n, () => { spell.ft[cur.s] = n; if (p) putFx({ ...w.fx.get(fxPick), r: n / 5 }); drawStrip(); }, ft === n ? 'on' : '', `${SHAPES[cur.s]} ${n} feet`)), el('span', { className: 'hint', textContent: SIZES[cur.s].includes(ft) ? 'ft' : `ft (${Math.round(ft)} now)` })), el('div', { className: 'row hits', role: 'status', hidden: true }, el('span', { className: 'hint' })))); queueMicrotask(showHits);
   }
-  else if (playTool === 'tools') out.push(row('scroll', ...app.tools.filter(t => isGM || !t.gm).map(t => btn(I[t.icon] + t.name, () => pickTool(t.id)))));
+  else if (playTool === 'tools') out.push(row('scroll', ...app.tools.filter(t => isGM || !t.gm).map(t => btn(I[t.icon] + t.name, () => t.open ? t.open() : pickTool(t.id)))));
   else if (toolNow()) out.push(...[].concat(toolNow().strip?.() || []));
   else if (Object.keys(pool).length) { const sum = Object.entries(pool).map(([s, n]) => (n > 1 ? n : '') + 'd' + s).join(' + ') + (mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}` : ''), md = d => () => { mod = Math.min(99, Math.max(-99, mod + d)); drawStrip(); }; out.push(row('wide', btn(I.x, () => { pool = {}; mod = 0; drawDock(); drawStrip(); }, '', 'Clear dice'), el('span', { className: 'sum', textContent: sum }), btn(I.minus, md(-1), '', 'Modifier down'), btn(I.plus, md(1), '', 'Modifier up'), isGM ? app.rollSide?.() : null, btn('Roll', () => rollPool(), 'go'))); }
   S.replaceChildren(...out); arrive(S, [mode, skyOpen, mode === 'build' ? tool + (picked || '') + doors + rooms : [playTool, selected, aim, basing, !!Object.keys(pool).length]].join());
@@ -370,11 +385,11 @@ function openMenu() {
   const [nodes, refresh] = relayBox(); sheet('Settings', ...kids, ...nodes); refreshSheet = refresh;
 }
 function leave() { history.replaceState(null, '', location.pathname + location.search); relays = store.get('relays', DEFAULT_RELAYS); openTable(store.get('mine') || newTable()); }
-function reset(blank) { snap(); w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); fxPick = null; stage.spells.sync(); if (!blank) { starter(w); furnishAll(); addMini('knight', 12.2, 17.6, 0, 'Brann', 20); addMini('goblin', 23.7, 17.5, 0, 'Snik', 7); } relay(); select(null); setLevel(0, false); stage.rebuild(); stage.syncMinis(); sceneChanged(); $('sheet').close(); if (blank) setMode('build'); }
+function reset(blank) { app.emit('reset'); snap(); w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); fxPick = null; stage.spells.sync(); if (!blank) { starter(w); furnishAll(); addMini('knight', 12.2, 17.6, 0, 'Brann', 20); addMini('goblin', 23.7, 17.5, 0, 'Snik', 7); } relay(); select(null); setLevel(0, false); stage.rebuild(); stage.syncMinis(); sceneChanged(); $('sheet').close(); if (blank) setMode('build'); }
 function openPlayers() {
   if (!net) goLive(); const link = linkOf(), q = qrcode(0, 'M'); q.addData(link); q.make();
   const st = el('p'), who = el('div', { className: 'seats' }), out = el('input', { readOnly: true, value: link, 'aria-label': 'Invite link', className: 'fill', onfocus: e => e.target.select() }), cp = btn('Copy', async () => { try { await navigator.clipboard.writeText(link); cp.textContent = 'Copied'; } catch { out.focus(); out.select(); } }, 'btn go');
-  sheet('Players', who, el('h3', { textContent: 'Invite' }), st, el('div', { className: 'qr', html: q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }), el('div', { className: 'line' }, out, cp), navigator.share ? btn('Share link', () => navigator.share({ title: 'Wyrdwood', url: link }).catch(() => {}), 'btn') : null);
+  sheet('Players', who, el('h3', { textContent: 'Invite' }), st, el('div', { className: 'qr', html: q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }), el('div', { className: 'line' }, out, cp), navigator.share ? btn('Share link', () => navigator.share({ title: 'Wyrdwood', url: link }).catch(() => {}), 'btn') : null, ...app.invite.flatMap(f => f() || []));
   refreshSheet = () => { st.textContent = net.up ? 'Scan or send the link. Anyone who has it can join, roll dice and cast spells.' + (isGM ? ' They only move the minis you give them.' : '') : 'No relay connected yet. If this stays, check the relay list in Settings. Embedded previews block relays, so players can only join from the hosted game.'; }; refreshSheet();
   // One row per player with every mini on the board: tap to hand it over, tap again to take it back.
   let was = ''; seats = () => {
@@ -383,7 +398,7 @@ function openPlayers() {
     if (!isGM) { const plays = k => minis.filter(m => m.o === k).map(m => m.n).join(', ') || 'No mini yet', line = (n, t) => el('div', { className: 'seat' }, el('b', { textContent: n }), el('small', { textContent: t })); return who.replaceChildren(line((myName || 'Player') + ' (you)', plays(me)), line(people.get(table.gm)?.n || 'GM', 'Game master'), ...ids.map(k => line(nameOf(k), plays(k)))); }
     who.replaceChildren(...(ids.length ? [el('p', { textContent: minis.length ? 'Tap a mini to let that player control it. Tap again to take it back. The rest are yours alone.' : 'Add minis in Build, then hand them out here.' })] : [el('p', { textContent: 'Nobody has joined yet. Once they do, choose here which minis they control.' })]), ...ids.flatMap(k => {
       const n = nameOf(k), row = el('div', { className: 'give' }, ...minis.map(m => { const on = m.o === k, b = btn(`<span class="token" style="--c:${m.c}"><img alt="" draggable="false" src="${thumb(m.k)}"></span><b></b><small></small>`, () => assign(m, on ? '' : k), on ? 'on' : '', `${m.n} for ${n}`); b.setAttribute('aria-pressed', on); b.dataset.g = k + m.id; b.querySelector('b').textContent = m.n; b.querySelector('small').textContent = on ? '' : m.o && m.o !== me ? nameOf(m.o).replace('a player who is ', '') : ''; return b; })); row.dataset.k = k;
-      return [el('div', { className: 'seat' }, el('b', { textContent: people.has(k) ? n : names[k] || 'A player' }), people.has(k) ? null : el('small', { textContent: 'Away' })), row];
+      return [el('div', { className: 'seat' }, el('b', { textContent: people.has(k) ? n : names[k] || 'A player' }), people.has(k) ? null : el('small', { textContent: 'Away' }), ...app.seat.map(f => f(k, n))), row];
     })); for (const e of who.querySelectorAll('.give')) e.scrollLeft = at[e.dataset.k] || 0; if (foc) [...who.querySelectorAll('button')].find(b => b.dataset.g === foc)?.focus({ preventScroll: true });
   }; seats();
 }
@@ -691,8 +706,8 @@ let lit = false; stage.onFrame = () => {
 };
 
 // Feature modules --------------------------------------------------------------
-Object.assign(app, { tint, kindName, dropMini, saveHere, w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, look, send: m => net?.send(m) });
-Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, mode: { get: () => mode }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
+Object.assign(app, { cleanMini, openBoard, rekey, openPlayers, hourName, tint, kindName, dropMini, saveHere, w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, look, send: m => net?.send(m) });
+Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, names: { get: () => names }, sk: { get: () => sk }, mode: { get: () => mode }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
 for (const f of Object.values(mods)) f(app);
 
 // Start ---------------------------------------------------------------------
