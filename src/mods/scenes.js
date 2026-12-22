@@ -22,11 +22,11 @@ export default function (app) {
   // Making and checking ---------------------------------------------------------
   function picture() { // the whole board from above, a few KB
     try {
-      const o = stage.orbit, was = { ...o }, c = document.createElement('canvas'), v = stage.r.domElement; c.width = 184; c.height = 138; Object.assign(o, { x: 16, z: 16, yaw: 0.5, tilt: 0.1, dist: v.width < v.height ? 44 : 30 }); stage.moveCam(); stage.dirty = true; stage.frame(performance.now());
+      const o = stage.orbit, was = { ...o }, c = document.createElement('canvas'), v = stage.r.domElement; c.width = 184; c.height = 138; Object.assign(o, { x: 16, z: 16, yaw: 0.5, tilt: 0.1, dist: v.width < v.height ? 58 : 34 }); stage.moveCam(); stage.dirty = true; stage.frame(performance.now());
       const s = Math.min(v.width / 4, v.height / 3), a = s * 4, b = s * 3; c.getContext('2d').drawImage(v, (v.width - a) / 2, (v.height - b) / 2, a, b, 0, 0, 184, 138); Object.assign(o, was); stage.moveCam(); stage.dirty = true; let u = ''; for (const q of [0.7, 0.5, 0.3]) { u = c.toDataURL('image/jpeg', q); if (u.length < 9000) break; } return u;
     } catch { return ''; }
   }
-  const now = (n, id = uid()) => { const s = JSON.parse(JSON.stringify(app.pack())); s.e = { ...s.e, h: hourOf(w.env) }; return { id, n: clip(n, NAME) || 'Board of ' + day(Date.now()), at: Date.now(), s, k: app.packSecret(), pic: picture() }; };
+  const now = (n, id = uid()) => { const s = JSON.parse(JSON.stringify(app.pack())); s.e = { ...s.e, h: hourOf(w.env) }; return { id, n: clip(n, NAME) || 'Board, ' + day(Date.now()), at: Date.now(), s, k: app.packSecret(), pic: picture() }; };
   function check(q) { // nothing is taken from a file that does not pass
     if (!q || typeof q !== 'object' || !q.s || typeof q.s !== 'object') throw 0; const s = q.s, size = v => v === undefined ? 0 : JSON.stringify(v).length;
     if (!Array.isArray(s.o) || !Array.isArray(s.m) || s.o.length > 1500 || s.m.length > 100 || size(s) > 4 * ROOM || size(q.k) > 2e6) throw 0;
@@ -34,7 +34,7 @@ export default function (app) {
     const at = Number.isFinite(q.at) && q.at > 0 && q.at < 4e12 ? q.at : Date.now(), obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
     return { id: uid(), n: clip(typeof q.n === 'string' ? q.n : '', NAME) || 'A scene', at, k: obj(q.k), pic: typeof q.pic === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,20000}$/.test(q.pic) ? q.pic : '', s: { v: 1, s: 2, o: [...t.o.values()], g: s.g, m, e: cleanEnv(s.e), x: (Array.isArray(s.x) ? s.x : []).slice(0, 40).map(cleanFx).filter(Boolean), d: (Array.isArray(s.d) ? s.d : []).slice(0, 400).filter(d => Array.isArray(d) && typeof d[0] === 'string' && d[0].length < 28 && (d[1] === 0 || d[1] === 1)).map(d => [d[0], d[1], 1]), y: obj(s.y) } };
   }
-  const inside = s => { const c = k => s.o.filter(o => o.k === k).length, n = (v, a, b) => v ? `${v} ${v === 1 ? a : b}` : ''; return [n(c('b'), 'house', 'houses'), n(c('p'), 'piece of furniture', 'props'), n(s.m.length, 'mini', 'minis')].filter(Boolean).join(', ') || 'An empty field'; };
+  const inside = s => { const c = k => s.o.filter(o => o.k === k).length, n = (v, a, b) => v ? `${v} ${v === 1 ? a : b}` : ''; return [n(c('b'), 'house', 'houses'), n(c('p'), 'piece of furniture', 'props'), n(s.m.length, 'mini', 'minis')].filter(Boolean).join(', ') || 'No houses or minis'; };
 
   // The shelf ---------------------------------------------------------------------
   const load = async () => { try { list = (await shelf.all() || []).filter(q => q && typeof q.id === 'string' && q.s).sort((a, b) => b.at - a.at); } catch { list = []; } };
