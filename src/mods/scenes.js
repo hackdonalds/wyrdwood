@@ -89,6 +89,6 @@ export default function (app) {
     if (d.wyrdwood === 'library') return app.sheet('Open these scenes?', el('p', { textContent: `${l.length} ${l.length === 1 ? 'scene' : 'scenes'}. They are added to the ones you have; the board stays as it is.` }), ...l.slice(0, 12).map(q => el('p', { textContent: `${q.n}: ${inside(q.s)}` })), add);
     const q = l[0]; app.sheet('Open this scene?', q.pic ? el('div', { className: 'scene' }, el('img', { src: q.pic, alt: '' })) : null, el('h3', { textContent: q.n }), el('p', { textContent: `Saved ${day(q.at)}. ${inside(q.s)}.` }), el('p', { textContent: 'It replaces the board for everyone. The board you have now is kept in your scenes.' }), bring(), el('p'), el('div', { className: 'line' }, btn('Replace the board', () => put(q, ''), 'btn go'), add, btn('Cancel', () => app.$('sheet').close(), 'btn')));
   }
-  app.tools.push({ id: 'scenes', icon: 'scenes', name: 'Scenes', gm: true, open: library });
+  app.tools.push({ id: 'scenes', icon: 'scenes', name: 'Scenes', gm: true, about: 'Save boards and switch between them.', open: library });
   app.menu.push(() => app.isGM ? [el('h3', { textContent: 'Scenes' }), el('p', { textContent: 'Keep boards on this device or in a file, and switch between them during play.' }), el('div', { className: 'line' }, btn('My scenes', library, 'btn go'), btn('Save to a file', () => give('scene', [now(nameNow())], nameNow()), 'btn'), btn('Open a file', pick, 'btn'))] : null);
 }

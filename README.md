@@ -33,8 +33,10 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 - **Minis** walk around furniture and through doors. Tap to send them, drag to carry them, turn them with the handle at their feet.
 - **Everyone has their own.** In the Players menu the GM taps the minis each player controls. Nobody can move the rest.
 - **Dice** are real 3D dice that bounce off your walls. A natural 20 gets the slow-motion it deserves.
-- **Spells, fog of war and hit points**, shared live with everyone at the table.
-- **Game master tools:** the GM builds and hides, sets the hour and weather, and opens a scene with a title card on every screen.
+- **Fights:** turn order with rounds, conditions, hit points, spell areas in exact feet that say who is hit, and a ruler everyone sees.
+- **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file.
+- **Game master tools:** fog of war, hidden rolls, private notes, the hour and weather, a title card on every screen, and a shelf of scenes to switch between or save as files.
+- **Your table, your guests.** Remove a player and the invite link changes; the others follow by themselves.
 
 ## Set the mood in one tap
 
@@ -81,7 +83,10 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/walk.js`, `src/folk.js`, `src/birds.js` | Routes for minis; cats, boats and birds. |
 | `src/sound.js` | Ambient mix and one-shot sounds. |
 | `src/net.js` | Nostr client. The default relays are at the top. |
+| `src/quality.js` | Trades detail for speed on slow phones. |
 | `src/main.js` | Interface, touch input and table state. |
+| `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, conditions, notes, ruler, own minis, tour. |
+| `tests/` | Browser tests. `npm test` runs them all. |
 
 **Sync.** Live messages are ephemeral events (kind 21117); the GM's latest scene is a replaceable event (kind 30078), so players can join while the GM is away. Content is NIP-44 encrypted. Scene, time and weather changes only count when signed by the GM's key, and so does who controls which mini. Every device ignores moves for a mini the sender does not control.
 

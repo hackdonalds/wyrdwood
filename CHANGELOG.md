@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+- Scenes: keep several boards, switch between them during play, and save or open them as files.
+- Remove a player, or change the invite link. The others follow by themselves.
+- Turn order with rounds, and conditions on minis.
+- Hidden rolls and private notes for the game master.
+- A ruler, straight or along the walkable way, that everyone sees. Dragging a mini shows how far it went.
+- Exact spell sizes in feet, a cube, and a list of who is hit.
+- Your own minis, from a picture or a 3D file.
+- A short tour for game masters and players.
+- Play has one Tools button for fog, scenes, turns, notes and the ruler.
 - A clear message when a device cannot show the 3D board, or when the game cannot be loaded.
 - A lost picture comes back by itself, with the scene saved; if it does not, there is a Reload button.
 - Picture quality: Automatic, Best or Light.

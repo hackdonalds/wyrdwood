@@ -13,6 +13,6 @@ export default app => {
     const l = [...by].filter(([id]) => w.minis.has(id)); app.sheet('Notes', only(), el('label', { htmlFor: 'nall', textContent: 'This scene' }), area('nall', all, 20000, 'Plans, secrets, names to remember', v => { all = v; }), el('h3', { textContent: 'Notes on minis' }),
       ...(l.length ? l.map(([id, t]) => { const b = btn('<b></b><span></span>', () => miniNote(id), 'noted'); b.firstChild.textContent = w.minis.get(id).n; b.lastChild.textContent = t; return b; }) : [el('p', { textContent: 'None yet. Pick a mini on the board and tap its notebook to write one.' })]));
   }
-  app.tools.push({ id: 'notes', icon: 'notes', name: 'Notes', gm: true, strip() { queueMicrotask(() => { if (app.playTool === 'notes') { app.pickTool(null); open(); } }); return []; } }); // straight to the book
+  app.tools.push({ id: 'notes', icon: 'notes', name: 'Notes', gm: true, about: 'Private notes that stay on this device.', strip() { queueMicrotask(() => { if (app.playTool === 'notes') { app.pickTool(null); open(); } }); return []; } }); // straight to the book
   app.hero.push(m => app.isGM ? btn(I.notes, () => miniNote(m.id), 'ntb' + (by.has(m.id) ? ' has' : ''), by.has(m.id) ? 'Read your note' : 'Write a note') : null);
 };
