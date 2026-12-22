@@ -18,7 +18,7 @@ export const CONDS = [ // the order is what is stored: only ever add at the end
 export default app => {
   const { w, el, btn, I } = app; I.conds = p('M12 2l8.500 3.200v6.300c0 5-3.500 8.700-8.500 10.500-5-1.800-8.500-5.500-8.500-10.500V5.200zM10.800 6.500v6h2.400v-6zm0 8v2.500h2.400v-2.500z');
   const names = m => (m.cd || []).map(i => CONDS[i][0]).join(', ');
-  app.condBadges = (m, max = 3) => { const l = m.cd || []; if (!l.length) return null; return el('span', { className: 'cds' }, ...l.slice(0, max).map(i => el('i', { html: CONDS[i][1], className: 'cd c' + i, title: CONDS[i][0] })), l.length > max ? el('b', { textContent: '+' + (l.length - max) }) : null); };
+  app.condBadges = (m, max = 3) => { const l = m.cd || []; if (!l.length) return null; return el('div', { className: 'cds' }, ...l.slice(0, max).map(i => el('i', { html: CONDS[i][1], className: 'cd c' + i, title: CONDS[i][0] })), l.length > max ? el('b', { textContent: '+' + (l.length - max) }) : null); };
   function flip(m, i) { if (!app.can(m)) return; const s = new Set(m.cd || []); s.has(i) ? s.delete(i) : s.add(i); m.cd = s.size ? [...s].sort((a, b) => a - b) : undefined; m.ct = Math.max(Date.now(), (m.ct || 0) + 1); app.send({ t: 'look', id: m.id, ...app.look(m) }); app.keep(); app.stage.dirty = true; app.drawStrip(); }
   let show = null; // redraws the open sheet when somebody else changes the mini
   function open(id) {
