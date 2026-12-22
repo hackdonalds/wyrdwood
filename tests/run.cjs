@@ -1,5 +1,6 @@
 // npm test: builds the game, serves it with a local relay, and plays every suite in a real browser.
 //   node tests/run.cjs [word ...]   only suites whose name holds one of the words, e.g. `npm test -- touch dice`
+//   SHARD=1/4  only the first of four equal parts
 //   SLOTS=n  browsers at once    LIMIT=n  seconds one suite may take    KEEP=1  use the site that is already in dist
 // Any tests/*.cjs is picked up by itself. A suite fails on a bad exit code or on a line that starts with FAIL.
 const { spawn, spawnSync } = require('child_process'), fs = require('fs'), http = require('http'), net = require('net'), os = require('os'), path = require('path');
@@ -37,6 +38,7 @@ function play(job, env, n) {
   let jobs = fs.readdirSync(__dirname).filter(f => f.endsWith('.cjs') && !HELPERS.has(f.slice(0, -4))).sort().flatMap(file => { const k = file.slice(0, -4); return (PARTS[k] || [null]).map(a => ({ file, name: a ? `${k} ${a}` : k, args: a ? [a] : [] })); });
   if (words.length) jobs = jobs.filter(j => words.some(w => j.name.includes(w))); if (!jobs.length) throw new Error('no suite is called ' + words.join(', '));
   jobs.sort((a, b) => (b.name === 'e2e') - (a.name === 'e2e')); // the longest one first
+  if (process.env.SHARD) { const [i, n] = process.env.SHARD.split('/').map(Number); jobs = jobs.filter((_, k) => k % n === i - 1); } // this machine's part of the work
   let dir = path.join(root, 'dist'); if (!process.env.KEEP) { dir = tidy.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wyrdwood-')); const b = spawnSync(process.execPath, [vite, 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' }); if (b.status) throw new Error('the build failed'); }
   const PORT = await port(), RELAY = await port(), env = { PORT: String(PORT), RELAY: String(RELAY) };
   serve(dir).listen(PORT); start(process.execPath, ['tests/relay.cjs'], env).stderr.pipe(process.stderr);
