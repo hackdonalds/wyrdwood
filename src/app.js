@@ -8,7 +8,7 @@
 //   app.secret[name] = { pack(), load(data) }          state that never leaves this device, except in a file the GM saves
 const heard = {};
 //   app.seat.push((pubkey, name) => node)   GM: a button beside a player in the Players sheet;  app.invite.push(() => nodes)   below the invite link
-//   A tool with open() instead of strip() opens a sheet. Events 'net' (a connection was made), 'rekey' (old key) and 'reset' (board wiped) too.
+//   A tool with open() instead of strip() opens a sheet. Events 'net' (a connection was made) and 'rekey' (old key) too.
 export const app = {
   seat: [], invite: [], msg: {}, tools: [], menu: [], hero: [], shared: {}, secret: {},
   on(e, f) { (heard[e] ||= []).push(f); }, emit(e, ...a) { for (const f of heard[e] || []) try { f(...a); } catch (err) { console.error(e, err); } },

@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- Ready-made maps: a dungeon, a forest camp, a market town, a harbour, a castle and a roadside inn.
 - Scenes: keep several boards, switch between them during play, and save or open them as files.
 - Remove a player, or change the invite link. The others follow by themselves.
 - Turn order with rounds, and conditions on minis.

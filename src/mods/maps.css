@@ -1,0 +1,5 @@
+.maps{display:grid;grid-template-columns:repeat(auto-fill,minmax(136px,1fr));gap:16px 12px;align-items:start;margin:14px 0 6px}
+#sheet .map{display:block;width:100%;height:auto;min-height:44px;padding:0;text-align:left;background:none;border:0;box-shadow:none;color:inherit}
+.map img{display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:cover;border-radius:5px;box-shadow:0 0 0 1.5px var(--dark);background:#8fae72}
+.map b{display:block;margin-top:6px;font:700 19px/22px var(--disp)}.map small{display:block;color:var(--soft);font-size:15px;line-height:19px}
+.map:active img{filter:brightness(1.08)}.map[aria-busy] img{opacity:.6}

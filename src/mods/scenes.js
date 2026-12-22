@@ -17,7 +17,7 @@ export default function (app) {
   const { el, btn, store, w, stage, clip } = app; let list = [], cur = { id: '', n: '' }, box = null, open = '', note = null, busy = false, asked = false;
   app.I.scenes = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M7 3h14v11H7zM9.200 5.200v5l3-3 2.500 2.500 1.700-1.700 2.400 2.400V5.200zM3 7h2.300v9.700H17V19H3z"/></svg>';
   const setCur = (id, n) => { cur = { id, n }; if (app.table) store.set('cur.' + app.table.key, cur); };
-  app.on('open', () => { const c = store.get('cur.' + app.table.key, {}); cur = { id: String(c?.id || ''), n: clip(c?.n, NAME) }; }); app.on('reset', () => setCur('', ''));
+  app.on('open', () => { const c = store.get('cur.' + app.table.key, {}); cur = { id: String(c?.id || ''), n: clip(c?.n, NAME) }; });
 
   // Making and checking ---------------------------------------------------------
   function picture() { // the whole board from above, a few KB
@@ -51,10 +51,11 @@ export default function (app) {
       const s = JSON.parse(JSON.stringify(q.s)), t = Date.now(), known = o => Object.hasOwn(app.names, o) || app.people.has(o); if (store.get('bring', true)) { carry(s); const here = app.pack().y?.own?.l || [], l = s.y?.own?.l || [], add = here.filter(r => s.m.some(m => m.k === r[0]) && !l.some(o => o[0] === r[0])); if (add.length) s.y = { ...s.y, own: { at: t, l: [...l, ...add] } }; }
       s.m = s.m.map(m => ({ ...m, o: m.o && known(m.o) ? m.o : '', t, bt: t, ot: t })); s.e = { ...s.e, at: t }; s.x = (s.x || []).map(e => ({ ...e, id: uid(), t })); s.d = (s.d || []).map(d => [d[0], d[1], t]);
       if (JSON.stringify(s).length > ROOM && app.net) return app.toast('This scene is too detailed to send to players. Nothing was changed.', 6000);
-      const was = await keepBoard(); if (q.own) await app.minis?.load(q.own); app.openBoard(s); app.loadSecret(q.k); setCur(id, q.n); app.persist(); app.$('sheet').close(); app.toast(`${q.n} is on the table. ${was.n} is kept in your scenes.`, 5000);
+      const was = await keepBoard(); if (q.own) await app.minis?.load(q.own); app.openBoard(s); app.loadSecret(q.k); setCur(id, q.blank ? '' : q.n); app.persist(); app.$('sheet').close(); app.toast(`${q.n} is on the table. ${was.n} is kept in your scenes.`, 5000); return true;
     } catch (e) { console.warn('scene not opened', e); } finally { busy = false; }
   }
   const bring = () => { const i = el('input', { type: 'checkbox', id: 'bring', checked: store.get('bring', true), onchange: () => store.set('bring', i.checked) }); return el('label', { htmlFor: 'bring', className: 'check' }, i, 'Bring the players\' minis'); };
+  app.scenes = { bring, start: async q => { await load(); return put(q, ''); } }; // for mods/maps.js: a scene that is not on the shelf
   function draw() {
     if (!box?.isConnected) return; const undoing = (text, back) => { note = { text, back }; draw(); }, link = (n, f) => btn(n, f);
     const row = q => {
@@ -70,7 +71,7 @@ export default function (app) {
   }
   async function library() {
     open = ''; note = null; await load(); const i = el('input', { id: 'sn', maxLength: NAME, placeholder: 'Name of this board', 'aria-label': 'Name of this board', className: 'fill', autocomplete: 'off' }); box = el('div', { className: 'shelf' });
-    app.sheet('Scenes', el('p', { textContent: 'Open one and everyone at the table sees it. The board you have now is kept first.' }), el('div', { className: 'line' }, i, btn('Save this board', async () => { const q = now(i.value); await keep(q); setCur(q.id, q.n); i.value = ''; draw(); }, 'btn go')), bring(), box, el('h3', { textContent: 'Files' }), el('div', { className: 'line' }, btn('Save everything', () => list.length ? give('library', list, 'All my scenes') : app.toast('There are no scenes to save yet.'), 'btn'), btn('Open a file', pick, 'btn'))); draw();
+    app.sheet('Scenes', el('p', { textContent: 'Open one and everyone at the table sees it. The board you have now is kept first.' }), el('div', { className: 'line' }, i, btn('Save this board', async () => { const q = now(i.value); await keep(q); setCur(q.id, q.n); i.value = ''; draw(); }, 'btn go')), el('div', { className: 'line' }, btn('New scene', () => app.maps(), 'btn')), bring(), box, el('h3', { textContent: 'Files' }), el('div', { className: 'line' }, btn('Save everything', () => list.length ? give('library', list, 'All my scenes') : app.toast('There are no scenes to save yet.'), 'btn'), btn('Open a file', pick, 'btn'))); draw();
   }
 
   // Files ---------------------------------------------------------------------------

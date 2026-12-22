@@ -375,7 +375,6 @@ function titleSheet() {
 function openMenu() {
   const kids = [el('img', { className: 'logo', src: './logo.svg', alt: 'Wyrdwood' }), el('label', { htmlFor: 'nm', textContent: 'Your name' }), nameField()];
   if (!isGM) kids.push(el('p'), btn('Leave for my own table', () => { leave(); $('sheet').close(); }, 'btn'));
-  else kids.push(el('h3', { textContent: 'New scene' }), el('p', { textContent: 'Replaces the current board for everyone. Undo brings the board back, but not the minis.' }), el('div', { className: 'line' }, btn('Empty field', () => reset(true), 'btn'), btn('Example village', () => reset(false), 'btn')));
   kids.push(...app.menu.flatMap(f => f() || []));
   const tick = (id, text, on, f) => { const i = el('input', { type: 'checkbox', id, checked: on, onchange: () => f(i.checked) }); return el('label', { htmlFor: id, className: 'check' }, i, text); };
   const vol = el('input', { type: 'range', id: 'vol', className: 'vol', min: 0, max: 100, value: Math.round(sound.vol * 100), 'aria-label': 'Volume', oninput: () => { sound.volume(vol.value / 100); store.set('vol', sound.vol || 0.8); store.set('quiet', !sound.vol); }, onchange: () => sound.play('dice', { v: 0.7 }) }), by = el('details', {}, el('summary', { textContent: 'Who recorded the sounds' }), el('div'));
@@ -385,7 +384,6 @@ function openMenu() {
   const [nodes, refresh] = relayBox(); sheet('Settings', ...kids, ...nodes); refreshSheet = refresh;
 }
 function leave() { history.replaceState(null, '', location.pathname + location.search); relays = store.get('relays', DEFAULT_RELAYS); openTable(store.get('mine') || newTable()); }
-function reset(blank) { app.emit('reset'); snap(); w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); fxPick = null; stage.spells.sync(); if (!blank) { starter(w); furnishAll(); addMini('knight', 12.2, 17.6, 0, 'Brann', 20); addMini('goblin', 23.7, 17.5, 0, 'Snik', 7); } relay(); select(null); setLevel(0, false); stage.rebuild(); stage.syncMinis(); sceneChanged(); $('sheet').close(); if (blank) setMode('build'); }
 function openPlayers() {
   if (!net) goLive(); const link = linkOf(), q = qrcode(0, 'M'); q.addData(link); q.make();
   const st = el('p'), who = el('div', { className: 'seats' }), out = el('input', { readOnly: true, value: link, 'aria-label': 'Invite link', className: 'fill', onfocus: e => e.target.select() }), cp = btn('Copy', async () => { try { await navigator.clipboard.writeText(link); cp.textContent = 'Copied'; } catch { out.focus(); out.select(); } }, 'btn go');
