@@ -4,5 +4,5 @@
 .own-inks button{width:44px;height:44px;border-radius:50%;box-shadow:0 0 0 2px var(--dark),inset 0 0 0 3px #fff5}.own-inks .on{box-shadow:0 0 0 2px var(--dark),0 0 0 5px #ffd76a,0 0 0 6.500px var(--dark)}
 .own-pick .on{background:linear-gradient(#cf4458,var(--wax));color:#fff6e2}
 .own-list .line{flex-wrap:nowrap}.own-list img{width:52px;height:52px;flex:none}.own-list button{flex:none;width:44px;height:44px;display:grid;place-items:center}.own-list button svg{width:24px;height:24px}
-#strip .mini button.own-new{width:auto;border-radius:9px;padding:0 10px;color:var(--ink);gap:5px}
+#strip .mini button.own-new{border-radius:10px;flex-direction:column;color:var(--ink);gap:0;font-size:13px;line-height:14px}
 @media(orientation:landscape) and (max-height:560px){.own-edit{width:150px}}

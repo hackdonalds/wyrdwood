@@ -88,7 +88,7 @@ export default function (app) {
   // A picture is only taken when it matches its id and really is a small picture.
   async function take(k, q) {
     if (pics.has(k)) return true; if (!q || ![0, 1, 2].includes(q.s) || !HEX.test(q.c) || !cleanCut(q.p) || !(q.b instanceof Uint8Array) || q.b.length > CAP || await idOf(q) !== k) return false;
-    const img = await decode(q.b); if (!img) return false; pics.set(k, { s: q.s, c: q.c, p: q.p, b: q.b, img }); dress(k); return true;
+    const bit = await decode(q.b); if (!bit) return false; const img = canvas(bit.width, bit.height); img.getContext('2d').drawImage(bit, 0, 0); bit.close(); /* a canvas, as bitmaps end up upside down on a card */ pics.set(k, { s: q.s, c: q.c, p: q.p, b: q.b, img }); dress(k); return true;
   }
   const unpack = (d, q) => { if (typeof d?.d !== 'string' || d.d.length > CAP * 4 / 3 + 4 || !/^[\w+/]+=*$/.test(d.d)) return null; try { return { s: q.s, c: q.c, p: d.p, b: un64(d.d) }; } catch { return null; } };
 
@@ -102,7 +102,7 @@ export default function (app) {
       for (const k of was.keys()) if (!OWN.has(k)) forget(k); for (const [k, q] of OWN) if (!was.has(k)) { dress(k); } else if (was.get(k).n !== q.n && !pics.has(k)) dress(k); if (OWN.size) fetchAll(true);
     },
   };
-  function forget(k) { solid.delete(k); const g = stage.models[k]; if (g) { free(k); delete stage.models[k]; } if (!mine.has(k)) { pics.get(k)?.img.close?.(); pics.delete(k); thumbs.delete(k); } }
+  function forget(k) { solid.delete(k); const g = stage.models[k]; if (g) { free(k); delete stage.models[k]; } if (!mine.has(k)) { pics.delete(k); thumbs.delete(k); } }
   function changed() { at = Math.max(Date.now(), at + 1); app.sceneChanged(); app.drawStrip(); }
 
   // Fetching what is missing: this device, then the relays, then the GM, each time after a longer wait -------
@@ -128,7 +128,7 @@ export default function (app) {
   (async () => { for (const k of (await keysOf('mine')).slice(0, MINE)) { const q = await get('mine', k); if (q && ID.test(k)) { mine.set(k, { n: clip(String(q.n), 20) || 'Mini', s: q.s, c: q.c, g: !!q.g }); await take(k, q); } } if (app.isGM) { for (const k of OWN.keys()) solidify(k); app.drawStrip(); } })();
   function register(k) { if (OWN.has(k)) return true; if (OWN.size >= MAX) { toast(`A table holds ${MAX} of your own minis. Delete one first.`); return false; } const q = mine.get(k); OWN.set(k, { n: q.n, s: q.s, c: q.c }); dress(k); return true; }
   function add(k) { const fresh = !OWN.has(k); if (!register(k)) return; if (fresh) at = Math.max(Date.now(), at + 1); app.dropMini(k); if (fresh) publish(); }
-  app.miniStrip = () => [...new Set([...OWN.keys(), ...mine.keys()])].map(k => btn(`<img alt="" draggable="false" src="${app.thumb(k)}">`, () => add(k), '', 'Add ' + info(k).n)).concat(btn(I.own + 'Your own', manage, 'own-new', 'Your own minis'));
+  app.miniStrip = () => [btn(I.own + 'Your own', manage, 'own-new', 'Your own minis')].concat([...new Set([...OWN.keys(), ...mine.keys()])].map(k => btn(`<img alt="" draggable="false" src="${app.thumb(k)}">`, () => add(k), '', 'Add ' + info(k).n)));
   async function keepMine(q, glb) {
     const k = await idOf(q); if (!mine.has(k) && mine.size >= MINE) throw Error(`You can keep ${MINE} of your own minis. Delete one first.`); if (!await take(k, q)) throw Error('This picture could not be used. Try another one.');
     mine.set(k, { n: q.n, s: q.s, c: q.c, g: !!glb }); if (glb) await put('glb', k, glb); await put('mine', k, { n: q.n, s: q.s, c: q.c, p: q.p, b: q.b, g: !!glb }); return k;
@@ -136,10 +136,10 @@ export default function (app) {
   function manage() {
     const say = el('div', { className: 'msg', role: 'status' }), pick = (accept, f) => { const i = el('input', { type: 'file', accept, hidden: true, onchange: async () => { const q = i.files[0]; i.value = ''; if (!q) return; say.textContent = 'One moment…'; try { await f(q); } catch (e) { say.textContent = e.message; } } }); return i; };
     const a = pick('image/*', async f => editor(await openPicture(f), f.name)), b = pick('.glb,model/gltf-binary', async f => { const raw = await openGlb(f); editor(raw.shot, f.name, raw.buf); });
-    const list = el('div', { className: 'own-list' }, ...[...new Set([...OWN.keys(), ...mine.keys()])].map(k => { const n = el('input', { value: info(k).n, maxLength: 20, 'aria-label': 'Name', className: 'fill', onchange: () => rename(k, clip(n.value, 20) || info(k).n) }); return el('div', { className: 'line' }, el('img', { alt: '', src: app.thumb(k) }), n, btn(I.trash, () => ask(k), '', 'Delete ' + info(k).n)); }));
+    const list = el('div', { className: 'own-list' }, ...[...new Set([...OWN.keys(), ...mine.keys()])].map(k => { const n = el('input', { value: info(k).n, maxLength: 20, 'aria-label': 'Name', className: 'fill', onchange: () => { rename(k, n.value = clip(n.value, 20) || info(k).n); manage(); } }); return el('div', { className: 'line' }, el('img', { alt: '', src: app.thumb(k) }), n, btn(I.trash, () => ask(k), '', 'Delete ' + info(k).n)); }));
     sheet('Your own minis', el('p', { textContent: 'Turn a photo or drawing into a standing card. Everyone at the table sees it.' }), el('div', { className: 'line' }, btn('From a picture', () => a.click(), 'btn go'), btn('From a 3D file', () => b.click(), 'btn')), a, b, say, el('p', { textContent: 'A 3D file (.glb) stays on this device, because it is too large to send. You see the 3D mini, the others see a card with a picture of it.' }), list.children.length ? el('h3', { textContent: 'Your collection' }) : null, list);
   }
-  async function rename(k, n) { const q = mine.get(k); if (q) { q.n = n; const r = await get('mine', k); if (r) put('mine', k, { ...r, n }); } if (OWN.has(k)) { OWN.get(k).n = n; changed(); } else app.drawStrip(); if (!pics.has(k)) dress(k); }
+  async function rename(k, n) { const q = mine.get(k); if (OWN.has(k)) { OWN.get(k).n = n; changed(); } if (!pics.has(k)) dress(k); if (q) { q.n = n; const r = await get('mine', k); if (r) put('mine', k, { ...r, n }); } app.drawStrip(); }
   function ask(k) {
     const on = [...w.minis.values()].filter(m => m.k === k), n = info(k).n;
     sheet(`Delete ${n}?`, el('p', { textContent: on.length ? `${on.length === 1 ? 'One mini' : on.length + ' minis'} on the board will go too.` : 'It also leaves your collection on this device.' }), el('div', { className: 'line' }, btn('Delete', async () => {
