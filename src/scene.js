@@ -6,6 +6,7 @@ import { Sky } from './sky.js';
 import { AO } from './ao.js';
 import { paintMaterials } from './materials.js';
 import { Lens } from './lens.js';
+import { TIERS, LIGHT, Governor, firstTier } from './quality.js';
 import { SKYFN, SHADOW, ambience, Halos, glowsOf } from './light.js';
 import { buildBase, baseOf } from './bases.js';
 import { SIZE } from './rooms.js';
@@ -73,7 +74,26 @@ export class Stage {
     this.minis = new Map(); this.models = {}; this.loadModels();
     this.dice = new Dice(this); this.anim = new Set(); this.dirty = true; this.last = this.drawn = 0; this.slow = 0; this.onFrame = () => {};
     addEventListener('resize', () => this.resize()); calm.addEventListener('change', () => { this.calm = calm.matches; this.sky.awake = true; }); this.resize();
-    r.setAnimationLoop(t => this.frame(t));
+    this.tier = 0; this.gov = null; this.onTier = this.onLost = this.onBack = this.onStuck = () => {}; this.bad = 0; document.addEventListener('visibilitychange', () => this.gov?.pause(40));
+    canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); this.lost = true; this.onLost(); }); canvas.addEventListener('webglcontextrestored', () => { this.revive(); this.lost = false; this.onBack(); });
+    r.setAnimationLoop(t => this.step(t));
+  }
+  // One bad frame must not stop the board: tidy up, go on, and only give up when nothing works for a while.
+  step(t) {
+    if (this.lost) { this.last = t; return; } try { this.frame(t); this.bad = 0; } catch (e) {
+      if (!this.bad++) (globalThis.reportError || console.error)(e); this.s.overrideMaterial = null; if (this.bare) this.undress(false); this.cam.layers.mask = 1; try { this.r.setRenderTarget(null); } catch { /* the next frame sets its own */ } this.dirty = true; if (this.bad === 90) this.onStuck(e);
+    }
+  }
+  revive() { // the graphics chip forgot everything. three.js sends shapes and pictures again; what was drawn on the chip itself has to be drawn again
+    this.sun.shadow.map?.dispose(); this.sun.shadow.map = null; this.coverPass(); for (const q of this.lampsh.now) q.stale = true; this.ao.prev.identity(); this.recull = true; this.gov?.pause(60); this.shadow();
+  }
+  // 'auto' watches the frame times, 'best' and 'light' stay put.
+  quality(mode, saved) {
+    this.gov = mode === 'best' || mode === 'light' ? null : new Governor(firstTier({ saved, px: innerWidth * innerHeight * Math.min(devicePixelRatio, 2) ** 2, mem: navigator.deviceMemory, cores: navigator.hardwareConcurrency })); this.setTier(this.gov ? this.gov.tier : mode === 'light' ? LIGHT : 0);
+  }
+  setTier(n) {
+    const was = TIERS[this.tier], q = TIERS[n], cap = v => Math.min(devicePixelRatio, v), sun = this.sun.shadow; this.tier = n; this.lite = q.lite; this.grass = q.grass; this.ao.scale = q.ao || 0.4; this.ao.on = this.ao.can && q.ao > 0; this.u.uSoft.value.x = q.soft; this.lens.plain = q.plain;
+    if (cap(q.ratio) !== this.ratio) { this.ratio = cap(q.ratio); this.r.setPixelRatio(this.ratio); } if (q.sun !== was.sun) { sun.mapSize.set(q.sun, q.sun); sun.map?.dispose(); sun.map = null; } this.sky.awake = true; this.recull = true; this.shadow();
   }
 
   // One set of shader edits for every material: pieces popping into place, wind,
@@ -253,7 +273,7 @@ export class Stage {
     const g = this.geo; g.reset(); if (cut) for (const b of bs) if (level < storeys(b)) { g.frame(b.x, 0, b.z, b.a); const h = (level + 1) * H + 0.6; if (b.rd) g.lathe(0, h, 0, [[b.w / 2 - 0.05, 0], [0, 0.01]], 0, 16); else g.box(0, h, 0, b.w - 0.1, 0.05, b.d - 0.1, 0, { b: 0 }); } g.to(this.proxy);
   }
   undress(on) { // plain depth materials for the contact-shading pass, then the real ones again
-    if (on) { const l = this.bare = []; this.s.traverseVisible(o => { if (o.isMesh && o.layers.mask & 4) { l.push([o, o.material]); o.material = o.customDepthMaterial || o.userData.dm; } }); } else for (const [o, m] of this.bare) o.material = m;
+    if (on) { const l = this.bare = []; this.s.traverseVisible(o => { if (o.isMesh && o.layers.mask & 4) { l.push([o, o.material]); o.material = o.customDepthMaterial || o.userData.dm; } }); } else { for (const [o, m] of this.bare || []) o.material = m; this.bare = null; }
   }
   coverPass() { // height of the topmost surface, seen from above: what rain and snow can reach
     const r = this.r, q = r.shadowMap.needsUpdate, s = this.s; this.coverDirty = false; this.coverAt = performance.now(); r.shadowMap.needsUpdate = false; s.overrideMaterial = this.coverMat; r.setRenderTarget(this.coverRT); r.setClearColor(0, 1); r.clear(); r.render(s, this.coverCam); r.setRenderTarget(null); s.overrideMaterial = null; r.shadowMap.needsUpdate = q;
@@ -327,7 +347,7 @@ export class Stage {
   cull() {
     this.recull = false; const o = this.seat || this.orbit, el = Math.asin(clamp((this.cam.position.y - 0.3) / o.dist, 0, 1)); this.seenAt = [o.x, o.z, o.yaw, o.dist, el]; const q = [[0, 1], [1, 1], [1, 0], [0, 0]].map(([a, b]) => { const v = this.ray(a * innerWidth, b * innerHeight), p = this.cam.position, t = Math.min(v.y < -0.02 ? -p.y / v.y : 1e9, 75 / Math.max(0.01, Math.hypot(v.x, v.z))); return [p.x + v.x * t, p.z + v.z * t]; }), E = q.map((a, i) => { const b = q[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0], a[1], (b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }), sg = Math.sign(E.reduce((s, e) => s + (o.x - e[0]) * e[2] + (o.z - e[1]) * e[3], 0)) || 1, seen = (x, z, m) => E.every(e => ((x - e[0]) * e[2] + (z - e[1]) * e[3]) * sg > -m);
     const up = (o, n) => { o.count = n; const a = o.instanceMatrix, c = o.instanceColor; a.clearUpdateRanges(); a.addUpdateRange(0, n * 16); a.needsUpdate = true; if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, n * 3); c.needsUpdate = true; } }; this.upload = up;
-    const feet = [...this.w.minis.values()], n = this.tufts.map(() => 0), cold = this.sky?.sea[3] > 0.5; for (const s of this.sward) { if (s.k && s.k < 4 && (s.a * 1.7) % 1 > (this.bloom ?? 1) || cold && (s.k === 5 || s.k === 7) || !seen(s.x, s.z, 1.8) || feet.some(m => Math.abs(m.x - s.x) < 0.45 && Math.abs(m.z - s.z) < 0.45 && Math.hypot(m.x - s.x, m.z - s.z) < 0.45)) continue; const o = this.tufts[s.k], i = n[s.k]; if (i >= o.instanceMatrix.count) continue; n[s.k]++; o.instanceMatrix.array.set(s.m, i * 16); o.instanceColor ||= new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3), 3); o.instanceColor.array.set(s.c, i * 3); } this.tufts.forEach((o, k) => up(o, n[k]));
+    const feet = [...this.w.minis.values()], n = this.tufts.map(() => 0), cold = this.sky?.sea[3] > 0.5; for (const s of this.sward) { if (s.k && s.k < 4 && (s.a * 1.7) % 1 > (this.bloom ?? 1) || this.grass < 1 && (!s.k || s.k === 6) && (s.a * 7.3) % 1 > this.grass || cold && (s.k === 5 || s.k === 7) || !seen(s.x, s.z, 1.8) || feet.some(m => Math.abs(m.x - s.x) < 0.45 && Math.abs(m.z - s.z) < 0.45 && Math.hypot(m.x - s.x, m.z - s.z) < 0.45)) continue; const o = this.tufts[s.k], i = n[s.k]; if (i >= o.instanceMatrix.count) continue; n[s.k]++; o.instanceMatrix.array.set(s.m, i * 16); o.instanceColor ||= new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3), 3); o.instanceColor.array.set(s.c, i * 3); } this.tufts.forEach((o, k) => up(o, n[k]));
     const reach = 3.5 + Math.min(9, 2.4 / Math.tan(Math.asin(this.sky.sunDir.y || 1))); this.stand = this.grove.filter(t => seen(t.x, t.z, reach)); this.grow();
   }
   grow() { // write tree matrices; saplings spring up
@@ -436,9 +456,9 @@ export class Stage {
   }
 
   frame(t) {
-    const raw = t - this.last, real = Math.min(0.05, raw / 1000), pace = this.pace = this.director.tick(real), dt = real * pace, ambient = !calm.matches; this.last = t; this.u.uT.value += dt; const now = this.u.uT.value; if (this.sky.tick(Math.min(0.25, raw / 1000), calm.matches)) this.dirty = true;
+    const raw = t - this.last, real = Math.min(0.05, raw / 1000), pace = this.pace = this.director.tick(real), dt = real * pace, ambient = !calm.matches, drew = this.drawn === this.last, built = this.built; this.built = false; this.last = t; this.u.uT.value += dt; const now = this.u.uT.value; if (this.sky.tick(Math.min(0.25, raw / 1000), calm.matches)) this.dirty = true;
     if (Math.abs(this.rise - this.risen) > 0.004) { this.risen += (this.rise - this.risen) * 0.14; this.moveCam(); }
-    if (this.needBuild && !(this.live && performance.now() - this.builtAt < this.cost * 0.8)) { this.needBuild = false; this.rebuild(); this.syncMinis(); }
+    if (this.needBuild && !(this.live && performance.now() - this.builtAt < this.cost * 0.8)) { this.needBuild = false; this.built = true; this.rebuild(); this.syncMinis(); }
     if (now < this.popEnd) { this.shadow(); this.popping = true; } else if (this.popping && !this.live) { this.popping = false; for (const e of this.ents.values()) if (e.pops) { e.pops = false; settle(e.a); settle(e.b); for (const m of [e.ga, e.gb]) for (const k of m.keys()) m.set(k, -9); } this.coverDirty = true; this.shadow(); } if (this.recull && this.grove) { this.cull(); this.shadow(); } if (this.sprouting) { this.grow(); this.shadow(); }
     for (const e of this.anim) { if (!this.stride(e, dt)) this.anim.delete(e); this.shadow(); } if (this.bolts.length) this.fly(dt);
     for (const e of this.doors) { const go = this.w.open(e.d.id) || this.near(e.d) ? 1 : 0; if (e.was !== undefined && e.was !== go) this.snd(go ? 'door1' : 'door2', { x: e.d.cx, z: e.d.cz, v: go ? 0.4 : 0.5, rate: go ? 1.25 : 1, wait: go ? 0 : 0.35 }); e.was = go; if (go !== e.k) { e.k = calm.matches ? go : go > e.k ? Math.min(go, e.k + dt * 2.6) : Math.max(go, e.k - dt * 2); const k = e.k; e.k = k * k * (3 - 2 * k); this.swing(e); e.k = k; this.shadow(); } }
@@ -452,8 +472,8 @@ export class Stage {
     if (!this.dirty && !rolling && !(ambient && t - this.drawn > 30)) return;
     { const q = Math.min(0.1, (t - this.drawn) / 1000) * pace; this.folk.update(q); if (this.lampsh.tick(q, this.lamps)) this.dirty = true; }
     if (ambient || this.air.busy) this.air.update(Math.min(0.1, (t - this.drawn) / 1000) * pace, ambient ? this.smoke : [], ambient ? this.fires : [], this);
-    // Slow device: trade sharpness for smoothness.
-    if (raw < 200) { this.slow = this.slow * 0.95 + raw * 0.05; if (this.slow > 27 && this.ratio > 1 && t > 6000) { this.ratio = Math.max(1, this.ratio - 0.25); this.slow = 0; this.lite = 0.65; this.ao.scale = 0.4; this.u.uSoft.value.x = 0; this.lens.plain = this.ratio <= 1.25; this.r.setPixelRatio(this.ratio); } else if (this.slow > 40 && this.ratio <= 1 && this.ao.on && t > 9000) { this.ao.on = false; this.lens.plain = true; this.dirty = true; } }
+    // Slow device: see quality.js. Only a frame that follows a drawn one says anything, and not while the board is loading or being rebuilt.
+    if (this.gov && this.ready && t > 5000 && drew && !built) { const q = this.gov.feed(raw); if (q !== this.tier) { this.setTier(q); this.onTier(q); } }
     const stale = this.dirty; this.drawn = t; this.dirty = false; const u = this.u; if (this.coverDirty && u.uWet.value + u.uSnow.value + u.uRain.value + this.sky.k[2] > 0.001 && performance.now() - (this.coverAt || 0) > 220) this.coverPass(); this.lampsh.draw(this.r.shadowMap.needsUpdate || this.folk.list.some(e => e.path && e.root.visible && this.lampsh.now.some(q => q.l && Math.hypot(q.l[0] - e.x, q.l[1] - e.z) < q.l[2]))); this.ao.draw(this.s, this.cam, on => this.undress(on), stale); if (this.lens.draw()) this.dirty = true;
     this.onFrame();
   }

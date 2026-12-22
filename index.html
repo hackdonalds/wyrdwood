@@ -13,7 +13,25 @@
 <link rel="icon" href="./icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="./apple-touch-icon.png">
 <link rel="manifest" href="./manifest.webmanifest">
-<style>#splash{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle at 50% 42%,#5a3620,#27150b 70%);pointer-events:none;transition:opacity .7s}#splash.off{opacity:0}#splash img{width:min(78vw,560px)}#splash i{width:min(38vw,200px);height:4px;border-radius:2px;background:linear-gradient(90deg,#0000,#f0c264,#0000) 0/60% 100% no-repeat #0005;animation:splash 1.3s ease-in-out infinite alternate}@keyframes splash{to{background-position:100%}}</style>
+<style>#splash{position:fixed;inset:0;z-index:90;display:grid;place-content:center;justify-items:center;gap:22px;background:radial-gradient(circle at 50% 42%,#5a3620,#27150b 70%);pointer-events:none;transition:opacity .7s}#splash.off{opacity:0}#splash img{width:min(78vw,560px)}#splash i{width:min(38vw,200px);height:4px;border-radius:2px;background:linear-gradient(90deg,#0000,#f0c264,#0000) 0/60% 100% no-repeat #0005;animation:splash 1.3s ease-in-out infinite alternate}@keyframes splash{to{background-position:100%}}#splash.oops{pointer-events:auto;overflow:auto;gap:14px;padding:20px;text-align:center;color:#ffedc9;font:18px/1.45 "Alegreya Sans",system-ui,sans-serif}#splash.oops img{width:min(56vw,240px)}#splash h1{font-size:25px;line-height:1.2;margin:0}#splash p{margin:0;max-width:34em}#splash button{font:700 19px system-ui,sans-serif;min-height:48px;padding:0 26px;border:0;border-radius:8px;background:#a8263a;color:#fff6e2}</style>
+<script>
+/* Plain old script, so it still works when the game itself cannot load. The first message wins. */
+window.oops = function (why) {
+  var s = document.getElementById('splash'), t = {
+    gl: ['This device cannot show the 3D board', 'Wyrdwood needs 3D graphics, and this browser has them switched off or does not have them. Try another browser, such as Chrome, Firefox or Safari, update this one, or restart your device. Your scenes are safe.'],
+    old: ['This browser is too old for Wyrdwood', 'Update your browser or your device, or open the same link in a newer browser, such as Chrome, Firefox or Safari.'],
+    load: ['Wyrdwood could not be loaded', 'Check your internet connection and try again. Your scenes are safe.'],
+    start: ['Wyrdwood could not start', 'Try again. If that does not help, update your browser or open the link in another one. Your scenes are safe.']
+  }[why], h, p, b;
+  if (window.oopsed || !s && document.readyState !== "loading") return; if (!s) { document.addEventListener("DOMContentLoaded", function () { window.oops(why); }); return; } window.oopsed = why;
+  h = document.createElement('h1'); p = document.createElement('p'); b = document.createElement('button'); h.textContent = t[0]; p.textContent = t[1]; b.textContent = 'Try again'; b.onclick = function () { location.reload(); };
+  s.className = 'oops'; s.setAttribute('role', 'alert'); s.removeAttribute('aria-label'); s.removeChild(s.lastElementChild); s.appendChild(h); s.appendChild(p); s.appendChild(b);
+};
+window.addEventListener('error', function (e) {
+  if (window.booted) return; if (e.target && e.target.tagName === 'SCRIPT') return window.oops('load'); if (e.target && e.target !== window) return;
+  window.oops(e.error && e.error.name === 'SyntaxError' || /SyntaxError/.test(e.message) ? 'old' : 'start');
+}, true);
+</script>
 </head>
 <body>
 <div id="splash" role="status" aria-label="Loading Wyrdwood"><img src="./logo.svg" alt="Wyrdwood"><i></i></div>
@@ -27,6 +45,7 @@
 <div id="strip"></div>
 <nav id="dock" aria-label="Tools"></nav>
 <dialog id="sheet"></dialog>
+<script nomodule>window.oops("old")</script>
 <script type="module" src="/src/main.js"></script>
 </body>
 </html>
