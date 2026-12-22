@@ -13,8 +13,11 @@ import { I, dieSvg } from './icons.js';
 import { cleanThrow, solid } from './dice.js';
 import { Sound } from './sound.js';
 import { MOODS } from './moods.js';
+import { app } from './app.js';
 import knight from './thumbs/knight.webp'; import mage from './thumbs/mage.webp'; import goblin from './thumbs/goblin.webp'; import skeleton from './thumbs/skeleton.webp';
+const mods = import.meta.glob('./mods/*.js', { eager: true, import: 'default' });
 const THUMB = { knight, mage, goblin, skeleton }, COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'];
+const thumb = k => THUMB[k] || THUMB.knight; // the picture of a kind of mini
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lh.' + k)) ?? d; } catch { return d; } }, set(k, v) { try { localStorage.setItem('lh.' + k, JSON.stringify(v)); } catch { /* private mode */ } } };
 const el = (tag, props = {}, ...kids) => { const e = document.createElement(tag); for (const [k, v] of Object.entries(props)) k === 'html' ? e.innerHTML = v : k in e ? e[k] = v : e.setAttribute(k, v); e.append(...kids.filter(k => k != null)); return e; };
@@ -35,7 +38,7 @@ function readLink() {
 function linkOf() { const q = new URLSearchParams({ r: table.key, g: table.gm }); if (relays.join() !== DEFAULT_RELAYS.join()) q.set('w', relays.join(',')); return location.href.split('#')[0] + '#' + q; }
 
 function openTable(t) {
-  net?.stop(); net = null; people.clear(); table = t; isGM = t.gm === me; names = isGM && store.get('names.' + t.key) || {}; undo = []; picked = null; selected = stage.selected = null; w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); aim = false; fxPick = null; w.v = 0; w.env = { ...FAIR }; pi = 0; doors = skyOpen = false;
+  net?.stop(); net = null; people.clear(); table = t; isGM = t.gm === me; names = isGM && store.get('names.' + t.key) || {}; undo = []; picked = null; selected = stage.selected = null; w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); aim = false; fxPick = null; w.v = 0; w.env = { ...FAIR }; app.loadShared(null, true); app.loadSecret(isGM ? store.get('s.' + t.key) : null); pi = 0; doors = skyOpen = false;
   if (t.relays?.length && !isGM) relays = t.relays;
   const s = store.get('w.' + t.key); let fresh = false;
   if (s) try { applyScene(s, true); } catch { fresh = true; } else fresh = true;
@@ -43,14 +46,16 @@ function openTable(t) {
   relay(); mode = 'play'; playTool = null; stage.setFogMode(isGM); store.set('last', { key: t.key, gm: t.gm, relays: t.relays, live: t.live });
   Object.assign(stage.orbit, { yaw: 0.5, tilt: 0, dist: innerWidth < innerHeight ? 33 : 22, x: 14.5, z: 15 });
   stage.view = { level: 0, cut: false }; stage.rebuild(true); stage.syncMinis(); stage.spells.sync(); stage.sky.set(w.env, true); stage.moveCam(); draw();
-  if (t.live) goLive(); if (isGM) persist();
+  app.emit('open'); if (t.live) goLive(); if (isGM) persist();
 }
 function goLive() {
   if (net) return; table.live = true; store.set('last', { key: table.key, gm: table.gm, relays: table.relays, live: true });
   net = new Net({ sk, key: table.key, gm: table.gm, onMsg: receive, onStatus: () => { drawTop(); if ($('sheet').open) refreshSheet(); } }); net.start(relays);
-  if (isGM) net.save(() => w.pack());
+  if (isGM) net.save(pack);
 }
-const persist = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => store.set('w.' + table.key, w.pack()), 400); }; })();
+const pack = () => ({ ...w.pack(), y: app.packShared() }); // the whole scene, as everyone gets it
+function saveHere() { store.set('w.' + table.key, pack()); if (isGM) store.set('s.' + table.key, app.packSecret()); }
+const persist = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => saveHere(), 400); }; })();
 
 // Messages ------------------------------------------------------------------
 const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
@@ -64,7 +69,7 @@ const look = m => ({ b: int(m.b, 0, BASES.length - 1) ? m.b : undefined, o: /^[0
 function takeEnv(e, force) { e = cleanEnv(e); if (!force && e.at <= w.env.at) return; w.env = e; stage.sky.set(e, force); drawTop(); if (skyOpen) drawStrip(); }
 function applyScene(p, force) {
   if (Array.isArray(p.d)) flips(p.d); if (Array.isArray(p.x)) { const next = new Map(); for (const r of p.x.slice(0, MAXFX)) { const e = cleanFx(r); if (e && !gone.has(e.id)) next.set(e.id, e); } for (const [id, e] of w.fx) if (!next.has(id) && Date.now() - e.t < 6000) next.set(id, e); w.fx = next; if (!w.fx.has(fxPick)) fxPick = null; stage.spells?.sync(); }
-  if (p.e) takeEnv(p.e, force);
+  if (p.e) takeEnv(p.e, force); app.loadShared(p.y, force);
   if (p.v > w.v || force) {
     w.load(p); if (picked && !w.o.has(picked)) picked = null; const next = new Map(); for (const r of p.m.slice(0, 100)) { const m = cleanMini(r), old = m && w.minis.get(m.id); if (old?.bt > m?.bt) Object.assign(m, { b: old.b, bt: old.bt }); if (old?.ot > m?.ot) Object.assign(m, { o: old.o, ot: old.ot }); if (m) next.set(m.id, old && old.t > m.t ? { ...m, x: old.x, z: old.z, f: old.f, a: old.a, hp: old.hp, t: old.t } : m); }
     w.minis = next; return true;
@@ -76,7 +81,7 @@ function mergeMinis(list, from = table.gm) { // players only move what is theirs
 }
 // Doors, lamps, spells and attacks are for everybody, so each has its own small, checked message.
 const MAXFX = 40; function flips(l) { let any = false; for (const q of l.slice(0, 400)) if (Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 28 && (q[1] === 0 || q[1] === 1) && Number.isFinite(q[2]) && w.flip(q[0], q[1], Math.min(q[2], Date.now() + 5000))) any = true; if (any) stage.queue(); return any; }
-function keep() { persist(); if (isGM) net?.save(() => w.pack()); }
+function keep() { persist(); if (isGM) net?.save(pack); }
 function toggle(s) { const v = s.k === 'door' ? +!w.open(s.id) : +!w.lit(s.id), t = Math.max(Date.now(), (w.sw.get(s.id)?.[1] || 0) + 1); w.flip(s.id, v, t); net?.send({ t: 'sw', l: [[s.id, v, t]] }); stage.queue(); keep(); }
 function takeFx(l, x) { let any = false; if (Array.isArray(l)) for (const r of l.slice(0, MAXFX)) { const e = cleanFx(r), o = e && w.fx.get(e.id); if (!e || gone.has(e.id) || o && o.t >= e.t || !o && w.fx.size >= MAXFX) continue; w.fx.set(e.id, e); any = true; } if (Array.isArray(x)) for (const id of x.slice(0, MAXFX)) if (typeof id === 'string' && id.length <= 12) { gone.set(id, 1); if (w.fx.delete(id)) any = true; } if (!w.fx.has(fxPick)) fxPick = null; if (any) { stage.spells.sync(); if (playTool === 'spell') drawStrip(); } return any; }
 function putFx(e) { if (!w.fx.has(e.id) && w.fx.size >= MAXFX) return toast('Too many spell areas. Clear some first.'); e = cleanFx({ ...e, t: Math.max(Date.now(), (w.fx.get(e.id)?.t || 0) + 1) }); stage.spells.landed = e; w.fx.set(e.id, e); stage.spells.sync(); net?.send({ t: 'fx', l: [e] }); keep(); }
@@ -102,29 +107,30 @@ function receive(m, from) {
   if (Array.isArray(m.o) && m.g && Array.isArray(m.m)) { // whole scene; only the GM's signature counts
     if (from !== table.gm) return; const had = w.v;
     if (applyScene(m)) { stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { stage.sky.set(w.env, true); const a = [...w.minis.values()]; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; stage.moveCam(); } draw(); } }
-    stage.syncMinis(); drawStrip(); persist(); return;
+    stage.syncMinis(); drawStrip(); persist(); app.emit('scene'); return;
   }
   if (m.t === 'title') { if (from === table.gm) opening(m); return; }
   if (m.t === 'env') { if (from === table.gm) { takeEnv(m); persist(); } return; }
   if (m.t === 'hi') {
     const known = people.get(from); people.set(from, { n: String(m.n || 'Player').slice(0, 20), at: Date.now() }); if (!known && m.q && from !== me) toast(`${people.get(from).n} joined`); if (isGM && from !== me && names[from] !== people.get(from).n) { delete names[from]; names[from] = people.get(from).n; names = Object.fromEntries(Object.entries(names).slice(-60)); store.set('names.' + table.key, names); } drawTop(); seats?.();
-    if (m.q) { const wait = isGM ? 100 : 500 + Math.random() * 1200; clearTimeout(jitter); jitter = setTimeout(() => { hello(false); if (!isGM) for (const q of w.minis.values()) if (q.o === me) net?.send({ t: 'look', id: q.id, ...look(q) }); if (isGM) net?.send(w.pack()); else { const own = [...w.minis.values()].filter(can); if (own.length) net?.send({ t: 'mm', m: own }); if (w.fx.size) net?.send({ t: 'fx', l: [...w.fx.values()] }); if (w.sw.size) net?.send({ t: 'sw', l: w.pack().d }); } }, wait); }
+    if (m.q) { const wait = isGM ? 100 : 500 + Math.random() * 1200; clearTimeout(jitter); jitter = setTimeout(() => { hello(false); if (!isGM) for (const q of w.minis.values()) if (q.o === me) net?.send({ t: 'look', id: q.id, ...look(q) }); if (isGM) net?.send(pack()); else { const own = [...w.minis.values()].filter(can); if (own.length) net?.send({ t: 'mm', m: own }); if (w.fx.size) net?.send({ t: 'fx', l: [...w.fx.values()] }); if (w.sw.size) net?.send({ t: 'sw', l: w.pack().d }); } }, wait); }
   } else if (m.t === 'bye') { people.delete(from); drawTop(); seats?.(); }
-  else if (m.t === 'mm') { if (mergeMinis(m.m, from)) { stage.syncMinis(); drawStrip(); persist(); if (isGM) net?.save(() => w.pack()); } }
+  else if (m.t === 'mm') { if (mergeMinis(m.m, from)) { stage.syncMinis(); drawStrip(); persist(); if (isGM) net?.save(pack); } }
   else if (m.t === 'look') takeLook(m, from);
   else if (m.t === 'sw' && Array.isArray(m.l)) { if (flips(m.l)) keep(); }
   else if (m.t === 'fx') { if (takeFx(m.l, m.x)) keep(); }
   else if (m.t === 'cast') { const e = cleanFx(m.e); if (e && stage.spells.live.size < 60) stage.spells.burst(e); }
   else if (m.t === 'act') { if (typeof m.a === 'string' && typeof m.b === 'string' && (gm || w.minis.get(m.a)?.o === from)) stage.strike(m.a, m.b); }
   else if (m.t === 'roll' && Array.isArray(m.d)) { const d = m.d.slice(0, 20).filter(q => q && [4, 6, 8, 10, 12, 20].includes(q.s) && int(q.v, 1, q.s)); if (d.length) showRoll(d, int(m.mod, -99, 99) ? m.mod : 0, String(m.n || 'Player').slice(0, 20), from, cleanThrow(m.h)); }
+  else if (Object.hasOwn(app.msg, m.t)) app.msg[m.t](m, from, gm);
 }
 const hello = q => net?.send({ t: 'hi', n: myName || (isGM ? 'GM' : 'Player'), q: q ? 1 : 0 });
 setInterval(() => { if (!net) return; hello(false); const now = Date.now(); for (const [k, p] of people) if (now - p.at > 110000) people.delete(k); drawTop(); seats?.(); }, 40000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) { net?.wake(); hello(true); } else if (table) store.set('w.' + table.key, w.pack()); });
-addEventListener('pagehide', () => { net?.send({ t: 'bye' }); if (table) store.set('w.' + table.key, w.pack()); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { net?.wake(); hello(true); } else if (table) saveHere(); });
+addEventListener('pagehide', () => { net?.send({ t: 'bye' }); if (table) saveHere(); });
 
-function sceneChanged() { if (mode === 'build') stage.snd(tool === 'room' || tool === 'wall' || w.o.get(picked)?.k === 'b' ? 'build' : 'place', { v: 0.5, gap: 0.2 }); w.v++; persist(); if (net) { if (JSON.stringify(w.pack()).length > 60000) return toast('This scene is too detailed to send. Erase some paths or trees.', 6000); net.send(w.pack()); net.save(() => w.pack()); } }
-function miniChanged(m) { stage.snd('place', { x: m.x, z: m.z, v: 0.3, rate: 1.25, gap: 0.2 }); m.t = Math.max(Date.now(), (m.t || 0) + 1); persist(); net?.send({ t: 'mm', m: [m] }); if (isGM) net?.save(() => w.pack()); stage.syncMinis(); }
+function sceneChanged() { if (mode === 'build') stage.snd(tool === 'room' || tool === 'wall' || w.o.get(picked)?.k === 'b' ? 'build' : 'place', { v: 0.5, gap: 0.2 }); w.v++; persist(); if (net) { if (JSON.stringify(pack()).length > 60000) return toast('This scene is too detailed to send. Erase some paths or trees.', 6000); net.send(pack()); net.save(pack); } }
+function miniChanged(m) { stage.snd('place', { x: m.x, z: m.z, v: 0.3, rate: 1.25, gap: 0.2 }); m.t = Math.max(Date.now(), (m.t || 0) + 1); persist(); net?.send({ t: 'mm', m: [m] }); if (isGM) net?.save(pack); stage.syncMinis(); }
 function addMini(k, x, z, f, n, hp = 10, i = w.minis.size) { const id = randomKey().slice(0, 8), same = [...w.minis.values()].filter(m => m.k === k).length; w.minis.set(id, { id, k, n: n || KINDS[k] + (same ? ' ' + (same + 1) : ''), c: COLORS[i % COLORS.length], x, z, f, hp, mx: hp, t: Date.now() }); return id; }
 
 // Dice ----------------------------------------------------------------------
@@ -150,7 +156,7 @@ function draw() { drawTop(); drawFloors(); drawDock(); drawStrip(); }
 // Things only move when they are new: redrawing the same row must not replay its entrance.
 const arrive = (box, key) => { if (box.dataset.k !== key) { box.dataset.k = key; box.classList.remove('fresh'); void box.offsetWidth; box.classList.add('fresh'); } };
 const dark = h => h < 6 || h > 19.3, clock = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 4) * 15).padStart(2, '0')}`;
-function setSky(o, done = true) { w.env = { ...w.env, h: hourOf(w.env), at: Math.max(Date.now(), w.env.at + 1), ...o }; stage.sky.set(w.env); if (done) { persist(); net?.send({ t: 'env', ...w.env }); net?.save(() => w.pack()); } drawTop(); }
+function setSky(o, done = true) { w.env = { ...w.env, h: hourOf(w.env), at: Math.max(Date.now(), w.env.at + 1), ...o }; stage.sky.set(w.env); if (done) { persist(); net?.send({ t: 'env', ...w.env }); net?.save(pack); } drawTop(); }
 function skyPanel() {
   const t = el('b', { className: 'time', textContent: clock(hourOf(w.env)) }); let last = 0;
   const s = el('input', { type: 'range', min: 0, max: 23.75, step: 0.25, value: hourOf(w.env), className: 'day', 'aria-label': 'Time of day', oninput: () => { const go = Date.now() - last > 250; if (go) last = Date.now(); t.textContent = clock(+s.value); setSky({ h: +s.value, m: 0 }, go); }, onchange: () => { setSky({ h: +s.value, m: 0 }); drawStrip(); } });
@@ -184,17 +190,23 @@ addEventListener('pointermove', e => {
   stage.dice.carry(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 34), e.timeStamp);
 });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId !== hand?.id) return; const h = hand; hand = null; if (!h.up) return; document.body.classList.remove('holding'); eatClick(); const T = k === 'pointercancel' || onTray(e) ? stage.dice.drop() : stage.dice.letGo(e.timeStamp); if (T) rollPool(T); if (h.solo) pool = {}; skyOpen = false; playTool = null; if (selected) { const p = pool; select(null); pool = p; } drawTop(); drawDock(); drawStrip(); });
+// Everything in Play that is not dice, minis or spells sits behind one Tools button.
+app.tools.push({ id: 'fog', icon: 'fog', name: 'Fog', gm: true, strip: () => row('', btn('Reveal', () => { fogHide = false; drawStrip(); }, fogHide ? '' : 'on'), btn('Hide', () => { fogHide = true; drawStrip(); }, fogHide ? 'on' : ''), el('hr'), btn('Hide all', () => fogAll(1)), btn('Show all', () => fogAll(0))) });
+const toolNow = () => app.tools.find(t => t.id === playTool);
+let toolWas; function pickTool(id) { skyOpen = false; playTool = id; fxPick = stage.spells.picked = null; pool = {}; mod = 0; select(null); drawDock(); drawStrip(); }
+const row = (c, ...k) => el('div', { className: 'row ' + c }, ...k);
 function drawDock() {
   const die = s => { const n = pool[s] || 0, add = () => { if (Object.values(pool).reduce((a, q) => a + q, 0) < 20) pool[s] = Math.min(9, (pool[s] || 0) + 1); skyOpen = false; if (playTool || selected) { const p = pool; playTool = null; select(null); pool = p; } drawDock(); drawStrip(); }; const e = btn(`${dieSvg(s)}<b>${s}</b>${n ? `<i>${n}</i>` : ''}`, add, 'die' + (n ? ' has' : ''), `Add a d${s}`); e.addEventListener('pointerdown', q => lift(q, s)); return e; }, dice = [4, 6, 8, 10, 12, 20].map(die);
   const tray = el('div', { className: 'tray' }, ...dice), pt = (id, name, x = '') => btn(I[id] + name, () => { skyOpen = false; playTool = playTool === id ? null : id; fxPick = stage.spells.picked = null; pool = {}; mod = 0; select(null); drawDock(); drawStrip(); }, (playTool === id ? 'on' : '') + x);
-  const items = mode === 'build' ? BUILD.map(([id, name]) => btn(I[id] + name, () => { tool = id; skyOpen = false; choose(null); if (selected) select(null); if (id === 'wall' && !stage.view.cut) setLevel(0, true); drawDock(); drawStrip(); }, tool === id ? 'on' : '')) : isGM ? [pt('mini', 'Minis', ' solo'), tray, pt('spell', 'Spells'), pt('fog', 'Fog')] : [pt('mini', 'Minis', ' solo'), tray, pt('spell', 'Spells', ' solo')];
+  const cur = toolNow(), more = btn(I[cur?.icon || 'tools'] + (cur?.name || 'Tools'), () => pickTool(playTool === 'tools' || cur ? null : 'tools'), playTool === 'tools' || cur ? 'on' : '', 'Tools');
+  const items = mode === 'build' ? BUILD.map(([id, name]) => btn(I[id] + name, () => { tool = id; skyOpen = false; choose(null); if (selected) select(null); if (id === 'wall' && !stage.view.cut) setLevel(0, true); drawDock(); drawStrip(); }, tool === id ? 'on' : '')) : [pt('mini', 'Minis', ' solo'), tray, pt('spell', 'Spells'), more];
   $('dock').replaceChildren(...items); arrive($('dock'), mode + (mode === 'build' ? tool : playTool || ''));
 }
 function drawStrip() {
-  const S = $('strip'), row = (c, ...k) => el('div', { className: 'row ' + c }, ...k); let out = [];
+  const S = $('strip'); let out = []; if (toolWas !== toolNow()) { toolWas?.off?.(); toolWas = toolNow(); }
   if (S.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   if (skyOpen) out.push(skyPanel());
-  else if (mode === 'build' && tool === 'mini' && !w.minis.has(selected)) out.push(row('mini scroll', ...Object.keys(KINDS).map(k => btn(`<img alt="" draggable="false" src="${THUMB[k]}">`, () => dropMini(k), '', 'Add ' + KINDS[k]))));
+  else if (mode === 'build' && tool === 'mini' && !w.minis.has(selected)) out.push(row('mini scroll', ...Object.keys(KINDS).map(k => btn(`<img alt="" draggable="false" src="${thumb(k)}">`, () => dropMini(k), '', 'Add ' + KINDS[k]))));
   else if (mode === 'build' && tool !== 'mini') {
     const o = w.o.get(picked), end = []; if (o) { out.push(row('scroll', ...editRow(o))); end.push(btn(I.trash, remove, '', 'Delete')); }
     else if (tool === 'room') out.push(row('scroll', ...STYLES.map((n, i) => btn(n, () => { style = i + 1; drawStrip(); }, style === i + 1 ? 'on' : '')), el('hr'), btn(round ? I.round : I.square, () => { round = round ? 0 : 1; drawStrip(); }, '', round ? 'Make it square' : 'Make it round')));
@@ -209,15 +221,15 @@ function drawStrip() {
     out.push(el('div', { className: 'col' }, row('', el('span', { className: 'sum', textContent: isGM ? 'Played by' : 'Base' }), isGM ? btn(own, () => ownerSheet(m), 'on', 'Change player') : null, btn(I.x, () => { basing = false; drawStrip(); }, '', 'Close bases')), l));
   } else if (selected && w.minis.has(selected) && !can(w.minis.get(selected))) { // somebody else's: look, but don't touch
     const m = w.minis.get(selected), k = m.hp / m.mx, max = el('span', { className: 'hp', textContent: `${m.hp}/${m.mx}` }); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
-    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${THUMB[m.k]}">` }), el('div', { className: 'who' }, el('span', { className: 'sum', textContent: m.n }), el('span', { className: 'by', textContent: 'Played by ' + nameOf(m.o) })), el('div', { className: 'life' }, max)));
+    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${thumb(m.k)}">` }), el('div', { className: 'who' }, el('span', { className: 'sum', textContent: m.n }), el('span', { className: 'by', textContent: 'Played by ' + nameOf(m.o) })), ...app.hero.map(f => f(m, false)), el('div', { className: 'life' }, max)));
   } else if (selected && w.minis.has(selected)) {
     const m = w.minis.get(selected), hp = d => () => { m.hp = Math.min(m.mx, Math.max(0, m.hp + d)); miniChanged(m); drawStrip(); };
     const name = isGM ? el('input', { value: m.n, maxLength: 20, 'aria-label': 'Name', onchange: e => { m.n = e.target.value.trim() || KINDS[m.k]; sceneChanged(); stage.syncMinis(); }, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } }) : el('span', { className: 'sum', textContent: m.n });
     const max = isGM ? btn(`${m.hp}/${m.mx}`, () => editMax(m), 'hp', 'Set maximum hit points') : el('span', { className: 'hp', textContent: `${m.hp}/${m.mx}` });
     const k = m.hp / m.mx, life = el('div', { className: 'life' }, btn(I.minus, hp(-1), '', 'Lose 1 hit point'), max, btn(I.plus, hp(1), '', 'Gain 1 hit point')); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
-    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${THUMB[m.k]}">` }), el('div', { className: 'who' }, name, btn(I.sword, () => { aim = true; drawStrip(); }, '', 'Attack'), btn(I.base, () => { basing = true; drawStrip(); }, '', isGM ? 'Player and base' : 'Change base'), isGM ? btn(I.trash, () => { w.minis.delete(m.id); select(null); sceneChanged(); stage.syncMinis(); }, '', 'Remove mini') : null), life));
+    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${thumb(m.k)}">` }), el('div', { className: 'who' }, name, btn(I.sword, () => { aim = true; drawStrip(); }, '', 'Attack'), btn(I.base, () => { basing = true; drawStrip(); }, '', isGM ? 'Player and base' : 'Change base'), ...app.hero.map(f => f(m, true)), isGM ? btn(I.trash, () => { w.minis.delete(m.id); select(null); sceneChanged(); stage.syncMinis(); }, '', 'Remove mini') : null), life));
   } else if (playTool === 'mini') {
-    const all = [...w.minis.values()].filter(m => isGM || !w.fog[w.fogI(m.x, m.z)]).sort((a, b) => (b.o === me) - (a.o === me)), l = row('scroll cast', ...all.map(m => { const k = m.hp / m.mx; const b = btn(`<span class="token${m.hp ? '' : ' dead'}" style="--c:${m.c}"><img alt="" draggable="false" src="${THUMB[m.k]}"></span><b></b><u><s style="width:${k * 100}%;background:${k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'}"></s></u>`, () => { const x = l.scrollLeft; seen = m.id; lookAt(m); drawStrip(); const q = document.querySelector('#strip .cast'); if (q) q.scrollLeft = x; }, seen === m.id ? 'on' : '', 'Look at ' + m.n); b.querySelector('b').textContent = m.n; return b; }));
+    const all = [...w.minis.values()].filter(m => isGM || !w.fog[w.fogI(m.x, m.z)]).sort((a, b) => (b.o === me) - (a.o === me)), l = row('scroll cast', ...all.map(m => { const k = m.hp / m.mx; const b = btn(`<span class="token${m.hp ? '' : ' dead'}" style="--c:${m.c}"><img alt="" draggable="false" src="${thumb(m.k)}"></span><b></b><u><s style="width:${k * 100}%;background:${k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'}"></s></u>`, () => { const x = l.scrollLeft; seen = m.id; lookAt(m); drawStrip(); const q = document.querySelector('#strip .cast'); if (q) q.scrollLeft = x; }, seen === m.id ? 'on' : '', 'Look at ' + m.n); b.querySelector('b').textContent = m.n; return b; }));
     if (!isGM && all.length && !all.some(m => m.o === me)) out.push(row('', el('span', { className: 'hint', textContent: 'The GM has not given you a mini yet.' })));
     out.push(all.length ? l : row('', el('span', { className: 'hint', textContent: isGM ? 'No minis yet. Add some in Build.' : 'No minis on the board yet.' })));
   }
@@ -225,7 +237,8 @@ function drawStrip() {
     const p = w.fx.get(fxPick), cur = p || spell, set = o => { Object.assign(spell, o); if (p) putFx({ ...p, ...o }); drawStrip(); }, l = row('scroll', ...Object.entries(SPELLS).map(([k, n]) => btn(I['z_' + k] + n, () => { const x = l.scrollLeft; set({ k }); document.querySelector('#strip .scroll').scrollLeft = x; }, cur.k === k ? 'on' : ''))), end = p ? btn(I.trash, () => delFx([fxPick]), '', 'Clear this area') : w.fx.size ? btn('Clear all', () => delFx([...w.fx.keys()])) : null;
     out.push(el('div', { className: 'col' }, l, row('', ...SHAPES.map((n, i) => btn([I.round, I.cone, I.beam][i], () => set({ s: i }), cur.s === i ? 'on' : '', n)), el('hr'), ...(p ? [] : [btn('Stays', () => set({ once: false }), spell.once ? '' : 'on'), btn('Once', () => set({ once: true }), spell.once ? 'on' : '')]), end)));
   }
-  else if (playTool === 'fog') out.push(row('', btn('Reveal', () => { fogHide = false; drawStrip(); }, fogHide ? '' : 'on'), btn('Hide', () => { fogHide = true; drawStrip(); }, fogHide ? 'on' : ''), el('hr'), btn('Hide all', () => fogAll(1)), btn('Show all', () => fogAll(0))));
+  else if (playTool === 'tools') out.push(row('scroll', ...app.tools.filter(t => isGM || !t.gm).map(t => btn(I[t.icon] + t.name, () => pickTool(t.id)))));
+  else if (toolNow()) out.push(...[].concat(toolNow().strip?.() || []));
   else if (Object.keys(pool).length) { const sum = Object.entries(pool).map(([s, n]) => (n > 1 ? n : '') + 'd' + s).join(' + ') + (mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}` : ''), md = d => () => { mod = Math.min(99, Math.max(-99, mod + d)); drawStrip(); }; out.push(row('wide', btn(I.x, () => { pool = {}; mod = 0; drawDock(); drawStrip(); }, '', 'Clear dice'), el('span', { className: 'sum', textContent: sum }), btn(I.minus, md(-1), '', 'Modifier down'), btn(I.plus, md(1), '', 'Modifier up'), btn('Roll', () => rollPool(), 'go'))); }
   S.replaceChildren(...out); arrive(S, [mode, skyOpen, mode === 'build' ? tool + (picked || '') + doors + rooms : [playTool, selected, aim, basing, !!Object.keys(pool).length]].join());
 }
@@ -345,6 +358,7 @@ function openMenu() {
   const kids = [el('img', { className: 'logo', src: './logo.svg', alt: 'Wyrdwood' }), el('label', { htmlFor: 'nm', textContent: 'Your name' }), nameField()];
   if (!isGM) kids.push(el('p'), btn('Leave for my own table', () => { leave(); $('sheet').close(); }, 'btn'));
   else kids.push(el('h3', { textContent: 'New scene' }), el('p', { textContent: 'Replaces the current board for everyone. Undo brings the board back, but not the minis.' }), el('div', { className: 'line' }, btn('Empty field', () => reset(true), 'btn'), btn('Example village', () => reset(false), 'btn')));
+  kids.push(...app.menu.flatMap(f => f() || []));
   const tick = (id, text, on, f) => { const i = el('input', { type: 'checkbox', id, checked: on, onchange: () => f(i.checked) }); return el('label', { htmlFor: id, className: 'check' }, i, text); };
   const vol = el('input', { type: 'range', id: 'vol', className: 'vol', min: 0, max: 100, value: Math.round(sound.vol * 100), 'aria-label': 'Volume', oninput: () => { sound.volume(vol.value / 100); store.set('vol', sound.vol || 0.8); store.set('quiet', !sound.vol); }, onchange: () => sound.play('dice', { v: 0.7 }) }), by = el('details', {}, el('summary', { textContent: 'Who recorded the sounds' }), el('div'));
   by.ontoggle = async () => { if (!by.open || by.lastChild.childNodes.length) return; try { const l = await (await fetch(import.meta.env.BASE_URL + 'sound/credits.json')).json(); by.lastChild.append(...l.map(c => el('p', { textContent: `${c.title}, ${c.author} (${c.licence})` }))); } catch { by.lastChild.textContent = 'The list could not be loaded.'; } };
@@ -365,7 +379,7 @@ function openPlayers() {
     const at = Object.fromEntries([...who.querySelectorAll('.give')].map(e => [e.dataset.k, e.scrollLeft])), foc = document.activeElement?.dataset?.g;
     if (!isGM) { const plays = k => minis.filter(m => m.o === k).map(m => m.n).join(', ') || 'No mini yet', line = (n, t) => el('div', { className: 'seat' }, el('b', { textContent: n }), el('small', { textContent: t })); return who.replaceChildren(line((myName || 'Player') + ' (you)', plays(me)), line(people.get(table.gm)?.n || 'GM', 'Game master'), ...ids.map(k => line(nameOf(k), plays(k)))); }
     who.replaceChildren(...(ids.length ? [el('p', { textContent: minis.length ? 'Tap a mini to let that player control it. Tap again to take it back. The rest are yours alone.' : 'Add minis in Build, then hand them out here.' })] : [el('p', { textContent: 'Nobody has joined yet. Once they do, choose here which minis they control.' })]), ...ids.flatMap(k => {
-      const n = nameOf(k), row = el('div', { className: 'give' }, ...minis.map(m => { const on = m.o === k, b = btn(`<span class="token" style="--c:${m.c}"><img alt="" draggable="false" src="${THUMB[m.k]}"></span><b></b><small></small>`, () => assign(m, on ? '' : k), on ? 'on' : '', `${m.n} for ${n}`); b.setAttribute('aria-pressed', on); b.dataset.g = k + m.id; b.querySelector('b').textContent = m.n; b.querySelector('small').textContent = on ? '' : m.o && m.o !== me ? nameOf(m.o).replace('a player who is ', '') : ''; return b; })); row.dataset.k = k;
+      const n = nameOf(k), row = el('div', { className: 'give' }, ...minis.map(m => { const on = m.o === k, b = btn(`<span class="token" style="--c:${m.c}"><img alt="" draggable="false" src="${thumb(m.k)}"></span><b></b><small></small>`, () => assign(m, on ? '' : k), on ? 'on' : '', `${m.n} for ${n}`); b.setAttribute('aria-pressed', on); b.dataset.g = k + m.id; b.querySelector('b').textContent = m.n; b.querySelector('small').textContent = on ? '' : m.o && m.o !== me ? nameOf(m.o).replace('a player who is ', '') : ''; return b; })); row.dataset.k = k;
       return [el('div', { className: 'seat' }, el('b', { textContent: people.has(k) ? n : names[k] || 'A player' }), people.has(k) ? null : el('small', { textContent: 'Away' })), row];
     })); for (const e of who.querySelectorAll('.give')) e.scrollLeft = at[e.dataset.k] || 0; if (foc) [...who.querySelectorAll('button')].find(b => b.dataset.g === foc)?.focus({ preventScroll: true });
   }; seats();
@@ -390,6 +404,7 @@ function down(e, handle) {
   if (handle) { act = { ...base, k: 'pull', h: handle, b: w.o.get(picked), fine: true, off: 0 }; return; }
   if (mode === 'build') { act = { ...base, ...startBuild(e) }; return; }
   if (playTool === 'fog') { act = { ...base, k: 'fog' }; return; }
+  if (toolNow()?.down) { act = { ...base, k: 'tool', tool: toolNow() }; if (act.tool.down(e, act) === false) act = { ...base, k: 'pan' }; return; }
   if (playTool === 'spell') { const s = standAt(e.clientX, e.clientY); if (!s) { act = { ...base, k: 'pan' }; return; } const hit = [...w.fx.values()].filter(q => q.f === s.f && within(q, s.x, s.z, 0.1)).sort((a, b) => a.r - b.r)[0]; act = { ...base, k: 'cast', s, hit, old: hit && (hit.id === fxPick || Math.hypot(hit.x - s.x, hit.z - s.z) < 0.45) ? hit : null }; return; }
   const id = stage.pickMini(e.clientX, e.clientY); act = id ? { ...base, k: 'mini', id } : { ...base, k: 'pan', tap: true };
 }
@@ -401,6 +416,7 @@ cv.addEventListener('pointermove', e => {
   if (act.k === 'orbit') { stage.orbit.yaw -= (e.clientX - act.lx) * 0.006; stage.orbit.tilt = Math.min(0.6, Math.max(-0.5, stage.orbit.tilt + (e.clientY - act.ly) * 0.004)); stage.moveCam(); }
   if (act.k === 'pan' && act.moved) panBy(act.lx, act.ly, e.clientX, e.clientY);
   if (WORK[act.k] && act.moved) work(e);
+  if (act.k === 'tool') act.tool.move?.(e, act);
   if (act.k === 'face' && act.moved) faceMini(e); if (act.k === 'mini' && act.moved && !aim) dragMini(e); if (act.k === 'cast' && act.moved) castDrag(e);
   act.lx = e.clientX; act.ly = e.clientY;
 });
@@ -408,6 +424,7 @@ const up = e => {
   if (!pts.delete(e.pointerId)) return; if (pinch) { pinch = null; act = null; return; } if (!act) return; const a = act;
   if (e.type === 'pointercancel') { cancel(); return; }
   stage.live = null; if (WORK[a.k]) { if (a.moved || a.k === 'fog' || (a.k === 'trees' && !a.hit) || a.k === 'erase') { work(e); stage.live = null; } else tapBuild(a, e); if (a.start) { finish(a); if (a.changed && !a.none) { if (a.k !== 'fog') { if (a.fit) refitLive(a, true); tidy(a.start[0], a.fit || a.own ? a.b.id : null); } stage.rebuild(); stage.syncMinis(); sceneChanged(); } else undo.pop(); } drawStrip(); }
+  if (a.k === 'tool') a.tool.up?.(e, a);
   if (a.k === 'face') { const m = w.minis.get(a.id); if (m) { if (!a.moved) m.a = r3(deg(facing(m) + Math.PI / 4)); miniChanged(m); } }
   if (a.k === 'cast') castEnd(a); if (a.k === 'mini') a.from ? dropHeld() : a.moved ? 0 : aim && a.id !== selected ? (attack(selected, a.id), select(can(w.minis.get(a.id)) ? a.id : selected)) : select(a.id === selected ? null : a.id); if (a.k === 'pan' && !a.moved) { if (mode === 'build' && a.build) { tapBuild(a, e); drawStrip(); } else if (a.tap) tapPlay(e); }
   act = null; if (a.k !== 'pan' || a.moved) badge(); stage.cursor.visible = false; stage.dirty = true;
@@ -435,6 +452,7 @@ cv.addEventListener('wheel', e => { e.preventDefault(); land(); stage.orbit.dist
 addEventListener('keydown', e => { if (e.target.tagName === 'INPUT' || $('sheet').open) return; if ((e.ctrlKey || e.metaKey) && e.key === 'z' && isGM) { e.preventDefault(); doUndo(); } if (e.key === 'r' && can(w.minis.get(selected)) && !act) { const m = w.minis.get(selected); m.a = r3(deg(facing(m) + Math.PI / 4)); return miniChanged(m); } if (mode === 'build' && picked) { if (e.key === 'Delete' || e.key === 'Backspace') return remove(); if (e.key === 'Escape') { choose(null); return drawStrip(); } const o = w.o.get(picked); if (e.key === 'r' && (o.k === 'p' || o.k === 'b')) return edit({ ...o, a: r3(o.a + Math.PI / (o.k === 'p' ? 4 : 12)) }); } const r = { q: -0.2, e: 0.2 }[e.key]; if (r) { stage.orbit.yaw += r; stage.moveCam(); } const s = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key]; if (s) { const { yaw } = stage.orbit; stage.orbit.x += s[0] * Math.cos(yaw) + s[1] * Math.sin(yaw); stage.orbit.z += -s[0] * Math.sin(yaw) + s[1] * Math.cos(yaw); stage.moveCam(); } });
 function cancel() { // a second finger means "move the camera", so take back what the first one did
   stage.live = null; if (!act) return; if (act.start) { restore(act.start); undo.pop(); if (act.k === 'new' || act.k === 'line' || act.k === 'trees') choose(null); stage.rebuild(); }
+  if (act.k === 'tool') act.tool.cancel?.(act);
   if (act.k === 'cast') { if (act.old && act.draft) w.fx.set(act.old.id, act.old); stage.spells.draft = null; stage.spells.sync(); stage.syncMinis(); }
   if (act.k === 'face') { const m = w.minis.get(act.id); if (m) { m.a = act.was; stage.syncMinis(); } }
   if (act.k === 'mini' && act.from) { const m = w.minis.get(act.id); if (m) Object.assign(m, act.from); stage.held = null; stage.syncMinis(); } act = null; badge(); stage.cursor.visible = false;
@@ -656,7 +674,7 @@ function dropHeld() { const m = w.minis.get(act.id); stage.held = null; if (m &&
 const tags = new Map();
 let lit = false; stage.onFrame = () => {
   const o = mode === 'build' ? w.o.get(picked) : null; stage.highlight(o); if (!act) { const t = o?.k === 't'; if (t) { const [x, z, s] = treeAt(o), c = stage.cursor; if (!c.visible || c.position.x !== x || c.position.z !== z || c.scale.x !== s * 0.6) { c.scale.setScalar(0.6 * s); ring({ x, z }, 0.6 * s); } } else if (lit) { stage.cursor.visible = false; stage.dirty = true; } lit = t; }
-  placeGrips();
+  placeGrips(); app.emit('frame');
   for (const [id, t] of tags) if (!w.minis.has(id)) { t.e.remove(); tags.delete(id); }
   for (const m of w.minis.values()) {
     const r = stage.minis.get(m.id); if (!r) continue; let t = tags.get(m.id); if (!t) { const s = el('s'), n = el('span'), e = el('div', { className: 'tag' }, n, el('u', {}, s)); $('labels').append(e); e.style.setProperty('--c', m.c); tags.set(m.id, t = { e, n, s }); }
@@ -665,6 +683,11 @@ let lit = false; stage.onFrame = () => {
     const p = stage.project(r.root.position, m.k === 'goblin' ? 0.95 : 1.2); t.e.style.transform = `translate(${p.x}px,${p.y - 24}px)`;
   }
 };
+
+// Feature modules --------------------------------------------------------------
+Object.assign(app, { w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, send: m => net?.send(m) });
+Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, mode: { get: () => mode }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
+for (const f of Object.values(mods)) f(app);
 
 // Start ---------------------------------------------------------------------
 function newTable() { const t = { key: randomKey(), gm: me }; store.set('mine', t); return t; }
@@ -676,4 +699,4 @@ function boot() {
 addEventListener('hashchange', () => { const l = readLink(); if (l && l.key !== table.key) boot(); });
 boot();
 { const s = $('splash'), t0 = performance.now(), go = () => stage.ready || performance.now() - t0 > 9000 ? (s.classList.add('off'), setTimeout(() => s.remove(), 750)) : setTimeout(go, 60); go(); }
-if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) { window.__solid = solid; window.__lh = { onLine, fenceH, assign, select, cinema, opening, setMood, sound, rollPool, showRoll, me, lookAt, get flying() { return !!flight; }, SIZE, THEMES, wallAt, innerWalls, faces, inThick, World, edges, setLook, w, stage, route,  get net() { return net; }, setLevel, setMode, people, get picked() { return picked; }, set picked(v) { choose(v); drawStrip(); }, setSky, toggle, attack, putFx, delFx, furnish, refit, contents, setRoom, get isGM() { return isGM; } }; }
+if (import.meta.env.DEV || new URLSearchParams(location.search).has('debug')) { window.__solid = solid; window.__lh = { app, onLine, fenceH, assign, select, cinema, opening, setMood, sound, rollPool, showRoll, me, lookAt, get flying() { return !!flight; }, SIZE, THEMES, wallAt, innerWalls, faces, inThick, World, edges, setLook, w, stage, route,  get net() { return net; }, setLevel, setMode, people, get picked() { return picked; }, set picked(v) { choose(v); drawStrip(); }, setSky, toggle, attack, putFx, delFx, furnish, refit, contents, setRoom, get isGM() { return isGM; } }; }
