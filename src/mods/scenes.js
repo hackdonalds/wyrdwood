@@ -2,7 +2,7 @@
 import './scenes.css';
 import { World, W, cleanEnv, hourOf } from '../world.js';
 import { cleanFx } from '../fx.js';
-const MAX = 40e6, ROOM = 60000, NAME = 40, uid = () => Math.random().toString(36).slice(2, 11), day = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const OWNED = /^x[0-9a-f]{16}$/, MAX = 40e6, ROOM = 60000, NAME = 40, uid = () => Math.random().toString(36).slice(2, 11), day = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const FULL = 'There is no room left on this device. Delete some scenes, or save them to a file first.';
 
 // IndexedDB; where that is missing, localStorage without the pictures.
@@ -26,13 +26,13 @@ export default function (app) {
       const s = Math.min(v.width / 4, v.height / 3), a = s * 4, b = s * 3; c.getContext('2d').drawImage(v, (v.width - a) / 2, (v.height - b) / 2, a, b, 0, 0, 184, 138); Object.assign(o, was); stage.moveCam(); stage.dirty = true; let u = ''; for (const q of [0.7, 0.5, 0.3]) { u = c.toDataURL('image/jpeg', q); if (u.length < 9000) break; } return u;
     } catch { return ''; }
   }
-  const now = (n, id = uid()) => { const s = JSON.parse(JSON.stringify(app.pack())); s.e = { ...s.e, h: hourOf(w.env) }; return { id, n: clip(n, NAME) || 'Board, ' + day(Date.now()), at: Date.now(), s, k: app.packSecret(), pic: picture() }; };
+  const now = (n, id = uid()) => { const s = JSON.parse(JSON.stringify(app.pack())); s.e = { ...s.e, h: hourOf(w.env) }; return { id, n: clip(n, NAME) || 'Board, ' + day(Date.now()), at: Date.now(), s, own: app.minis?.pack([...new Set(s.m.map(m => m.k))]), k: app.packSecret(), pic: picture() }; };
   function check(q) { // nothing is taken from a file that does not pass
     if (!q || typeof q !== 'object' || !q.s || typeof q.s !== 'object') throw 0; const s = q.s, size = v => v === undefined ? 0 : JSON.stringify(v).length;
     if (!Array.isArray(s.o) || !Array.isArray(s.m) || s.o.length > 1500 || s.m.length > 100 || size(s) > 4 * ROOM || size(q.k) > 2e6) throw 0;
-    const t = new World(); t.load({ o: s.o, g: s.g, v: 1 }); if (t.o.size !== s.o.length) throw 0; const m = s.m.map(app.cleanMini); if (m.some(v => !v) || new Set(m.map(v => v.id)).size !== m.length) throw 0; t.derive();
+    const t = new World(); t.load({ o: s.o, g: s.g, v: 1 }); if (t.o.size !== s.o.length) throw 0; const m = s.m.map(v => { const x = OWNED.test(v?.k), c = app.cleanMini(x ? { ...v, k: 'knight' } : v); return c && x ? { ...c, k: v.k } : c; }); if (m.some(v => !v) || new Set(m.map(v => v.id)).size !== m.length) throw 0; t.derive();
     const at = Number.isFinite(q.at) && q.at > 0 && q.at < 4e12 ? q.at : Date.now(), obj = v => v && typeof v === 'object' && !Array.isArray(v) ? v : {};
-    return { id: uid(), n: clip(typeof q.n === 'string' ? q.n : '', NAME) || 'A scene', at, k: obj(q.k), pic: typeof q.pic === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,20000}$/.test(q.pic) ? q.pic : '', s: { v: 1, s: 2, o: [...t.o.values()], g: s.g, m, e: cleanEnv(s.e), x: (Array.isArray(s.x) ? s.x : []).slice(0, 40).map(cleanFx).filter(Boolean), d: (Array.isArray(s.d) ? s.d : []).slice(0, 400).filter(d => Array.isArray(d) && typeof d[0] === 'string' && d[0].length < 28 && (d[1] === 0 || d[1] === 1)).map(d => [d[0], d[1], 1]), y: obj(s.y) } };
+    return { id: uid(), n: clip(typeof q.n === 'string' ? q.n : '', NAME) || 'A scene', at, k: obj(q.k), own: q.own && size(q.own) < 1.2e6 ? q.own : undefined, pic: typeof q.pic === 'string' && /^data:image\/jpeg;base64,[A-Za-z0-9+/=]{1,20000}$/.test(q.pic) ? q.pic : '', s: { v: 1, s: 2, o: [...t.o.values()], g: s.g, m, e: cleanEnv(s.e), x: (Array.isArray(s.x) ? s.x : []).slice(0, 40).map(cleanFx).filter(Boolean), d: (Array.isArray(s.d) ? s.d : []).slice(0, 400).filter(d => Array.isArray(d) && typeof d[0] === 'string' && d[0].length < 28 && (d[1] === 0 || d[1] === 1)).map(d => [d[0], d[1], 1]), y: obj(s.y) } };
   }
   const inside = s => { const c = k => s.o.filter(o => o.k === k).length, n = (v, a, b) => v ? `${v} ${v === 1 ? a : b}` : ''; return [n(c('b'), 'house', 'houses'), n(c('p'), 'piece of furniture', 'props'), n(s.m.length, 'mini', 'minis')].filter(Boolean).join(', ') || 'No houses or minis'; };
 
@@ -48,10 +48,10 @@ export default function (app) {
   }
   async function put(q, id) { // onto the table, for everyone
     if (busy) return; busy = true; try {
-      const s = JSON.parse(JSON.stringify(q.s)), t = Date.now(), known = o => Object.hasOwn(app.names, o) || app.people.has(o); if (store.get('bring', true)) carry(s);
+      const s = JSON.parse(JSON.stringify(q.s)), t = Date.now(), known = o => Object.hasOwn(app.names, o) || app.people.has(o); if (store.get('bring', true)) { carry(s); const here = app.pack().y?.own?.l || [], l = s.y?.own?.l || [], add = here.filter(r => s.m.some(m => m.k === r[0]) && !l.some(o => o[0] === r[0])); if (add.length) s.y = { ...s.y, own: { at: t, l: [...l, ...add] } }; }
       s.m = s.m.map(m => ({ ...m, o: m.o && known(m.o) ? m.o : '', t, bt: t, ot: t })); s.e = { ...s.e, at: t }; s.x = (s.x || []).map(e => ({ ...e, id: uid(), t })); s.d = (s.d || []).map(d => [d[0], d[1], t]);
       if (JSON.stringify(s).length > ROOM && app.net) return app.toast('This scene is too detailed to send to players. Nothing was changed.', 6000);
-      const was = await keepBoard(); app.openBoard(s); app.loadSecret(q.k); setCur(id, q.n); app.persist(); app.$('sheet').close(); app.toast(`${q.n} is on the table. ${was.n} is kept in your scenes.`, 5000);
+      const was = await keepBoard(); if (q.own) await app.minis?.load(q.own); app.openBoard(s); app.loadSecret(q.k); setCur(id, q.n); app.persist(); app.$('sheet').close(); app.toast(`${q.n} is on the table. ${was.n} is kept in your scenes.`, 5000);
     } catch (e) { console.warn('scene not opened', e); } finally { busy = false; }
   }
   const bring = () => { const i = el('input', { type: 'checkbox', id: 'bring', checked: store.get('bring', true), onchange: () => store.set('bring', i.checked) }); return el('label', { htmlFor: 'bring', className: 'check' }, i, 'Bring the players\' minis'); };
@@ -75,7 +75,7 @@ export default function (app) {
 
   // Files ---------------------------------------------------------------------------
   function give(kind, l, n) {
-    const part = q => ({ n: q.n, at: q.at, s: q.s, k: q.k, pic: q.pic }), text = JSON.stringify(kind === 'scene' ? { wyrdwood: 'scene', v: 1, ...part(l[0]) } : { wyrdwood: 'library', v: 1, at: Date.now(), l: l.map(part) }), name = (n.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '') || 'scene') + '.wyrdwood', f = new File([text], name, { type: 'application/json' });
+    const part = q => ({ n: q.n, at: q.at, s: q.s, k: q.k, own: q.own, pic: q.pic }), text = JSON.stringify(kind === 'scene' ? { wyrdwood: 'scene', v: 1, ...part(l[0]) } : { wyrdwood: 'library', v: 1, at: Date.now(), l: l.map(part) }), name = (n.replace(/[\\/:*?"<>|\x00-\x1f]/g, ' ').replace(/^[.\s]+|[.\s]+$/g, '') || 'scene') + '.wyrdwood', f = new File([text], name, { type: 'application/json' });
     const down = () => { const a = el('a', { href: URL.createObjectURL(f), download: name }); document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000); }; down(); if (!navigator.canShare?.({ files: [f] })) return app.toast(`Saved as ${name}`);
     app.sheet('Saved to a file', el('p', { textContent: `Look for ${name} in your downloads. You can also send it somewhere.` }), el('div', { className: 'line' }, btn('Send the file', () => navigator.share({ files: [f] }).catch(e => { if (e.name !== 'AbortError') app.toast('This browser cannot send the file. It is in your downloads.'); }), 'btn go'), btn('Download again', down, 'btn')));
   }

@@ -112,7 +112,7 @@ export default function (app) {
     const l = missing(); clearTimeout(timer); if (app.isGM) publish(); if (!l.length || !app.net || app.isGM || tries > 6) return;
     app.net.want(l); const n = app.net; timer = setTimeout(() => { if (app.net !== n) return; const m = missing(); if (m.length) app.send({ t: 'kask', l: m }); timer = setTimeout(fetchAll, 6000 * 2 ** tries++); }, 2500);
   }
-  app.on('link', () => fetchAll(true));
+  app.on('link', () => fetchAll(true)); app.on('rekey', () => { store.set('kp.' + app.table.key, {}); fetchAll(true); }); // another room, other tags
   const said = new Map(), queue = []; let busy = false; const message = k => { const q = pics.get(k); return { t: 'kpic', k, p: q.p, d: b64(q.b) }; };
   app.msg.kask = m => { if (!app.isGM || !Array.isArray(m.l)) return; for (const k of m.l.slice(0, MAX)) if (OWN.has(k) && pics.has(k) && !queue.includes(k) && Date.now() - (said.get(k) || 0) > 20000) queue.push(k); if (!busy) answer(); };
   function answer() { const k = queue.shift(); busy = !!k; if (!k) return; if (OWN.has(k) && pics.has(k)) { said.set(k, Date.now()); app.send(message(k)); } setTimeout(answer, 600); }

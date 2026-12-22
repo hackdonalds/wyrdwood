@@ -79,7 +79,7 @@ function clearBoard() { if (act) cancel(); undo = []; picked = fxPick = null; ai
 function showBoard(p) { stage.view.level = 0; stage.view.cut = false; stage.rebuild(true); stage.syncMinis(); stage.spells.sync(); stage.sky.set(w.env, true); w.fog.forEach((v, i) => { stage.fogNow[i] = v ? 1 : 0; stage.fogTex.image.data[i] = v ? 255 : 0; }); stage.fogTex.needsUpdate = true; const l = [...w.minis.values()], own = l.filter(m => m.o === me), a = own.length ? own : l; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; } stage.moveCam(); draw(); }
 function openBoard(p) { applyScene({ ...p, bd: Math.max(Date.now(), w.bd + 1), v: w.v + 1 }); relay(); showBoard(); saveHere(); net?.send(pack()); net?.save(pack, 1); app.emit('scene'); }
 function stray(m) { // is this about another board? Old clients send no number: then only what is newer than this board counts
-  if (!['mm', 'look', 'sw', 'fx', 'act', 'cast'].includes(m.t)) return false; if (Number.isFinite(m.bd)) return m.bd !== w.bd;
+  if (!['mm', 'look', 'sw', 'fx', 'act', 'cast', 'turns', 'troll', 'tdone', 'ruler'].includes(m.t)) return false; if (Number.isFinite(m.bd)) return m.bd !== w.bd;
   if (w.bd && m.t === 'fx' && Array.isArray(m.l)) m.l = m.l.filter(e => e?.t > w.bd); if (w.bd && m.t === 'sw' && Array.isArray(m.l)) m.l = m.l.filter(q => q?.[2] > w.bd); return false;
 }
 function applyScene(p, force) {
