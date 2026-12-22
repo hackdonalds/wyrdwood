@@ -15,7 +15,7 @@ export function cleanRelay(s) { s = s.trim(); if (!s) return null; if (!/^wss?:\
 export async function roomTag(key) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', un64(key))); return [...h.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join(''); }
 
 export class Net {
-  constructor({ sk, key, gm, onMsg, onStatus }) { this.sk = un64(sk); this.pub = getPublicKey(this.sk); this.key = un64(key); this.keyStr = key; this.gm = gm; this.onMsg = onMsg; this.onStatus = onStatus; this.links = new Map(); this.seen = new Set(); this.lastSaved = 0; this.pendingSaved = null; }
+  constructor({ sk, key, gm, onMsg, onStatus }) { this.sk = un64(sk); this.pub = getPublicKey(this.sk); this.key = un64(key); this.keyStr = key; this.gm = gm; this.onMsg = onMsg; this.onStatus = onStatus; this.links = new Map(); this.seen = new Set(); this.lastSaved = 0; this.pendingSaved = null; this.asides = new Map(); this.sent = new Map(); }
   async start(relays) { this.tag = await roomTag(this.keyStr); if (!this.stopped) this.setRelays(relays); }
   setRelays(urls) { for (const [u, l] of this.links) if (!urls.includes(u)) { l.dead = true; clearTimeout(l.timer); l.ws?.close(); this.links.delete(u); } for (const u of urls) if (!this.links.has(u)) { const l = { url: u, tries: 0, state: 'connecting' }; this.links.set(u, l); this.open(l); } this.onStatus(); }
   open(l) {
@@ -27,20 +27,24 @@ export class Net {
       ws.send(JSON.stringify(['REQ', 'saved', { kinds: [SAVED], authors: [this.gm], '#d': [this.tag], limit: 1 }]));
       if (this.lastEvt) ws.send(this.lastEvt); this.onStatus(); this.onMsg({ t: 'open' }, this.pub);
     };
-    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m[0] === 'EVENT') this.recv(m[2]); else if (m[0] === 'OK' && m[2] === false) { l.note = String(m[3] || 'refused').slice(0, 80); this.onStatus(); } else if (m[0] === 'CLOSED') { l.note = String(m[2] || 'closed').slice(0, 80); this.onStatus(); } };
+    ws.onmessage = e => { let m; try { m = JSON.parse(e.data); } catch { return; } if (m[0] === 'EVENT') this.recv(m[2]); else if (m[0] === 'OK' && m[2] === true && this.sent.has(m[1])) this.onAside?.(l.url, this.sent.get(m[1])); else if (m[0] === 'OK' && m[2] === false) { l.note = String(m[3] || 'refused').slice(0, 80); this.onStatus(); } else if (m[0] === 'CLOSED') { l.note = String(m[2] || 'closed').slice(0, 80); this.onStatus(); } };
     ws.onclose = () => { clearTimeout(slow); if (l.dead || l.ws !== ws) return; l.state = 'down'; this.onStatus(); l.timer = setTimeout(() => this.open(l), Math.min(30000, 1000 * 2 ** l.tries++) * (0.7 + Math.random() * 0.6)); };
   }
   // Phones drop sockets in the background; call this on return.
   wake() { for (const l of this.links.values()) if (l.state === 'down') { clearTimeout(l.timer); l.tries = 0; this.open(l); } }
   recv(ev) {
     if (!ev || this.seen.has(ev.id)) return;
-    if (!ev.tags?.some(t => t[0] === 'd' && t[1] === this.tag) || !verifyEvent(ev)) return;
+    const d = ev.tags?.find?.(t => t[0] === 'd')?.[1]; if (d !== this.tag && !(this.asides.has(d) && ev.kind === SAVED && ev.pubkey === this.gm) || !verifyEvent(ev)) return;
     this.seen.add(ev.id); if (this.seen.size > 3000) this.seen = new Set([...this.seen].slice(-1000));
     if (ev.kind === LIVE && ev.created_at < Date.now() / 1000 - 600) return;
     let m; try { m = JSON.parse(nip44.v2.decrypt(ev.content, this.key)); } catch { return; }
     if (m && typeof m === 'object') try { this.onMsg(m, ev.pubkey, ev.kind === SAVED); } catch (e) { console.warn('ignored message', e); }
   }
-  make(kind, m, at) { const ev = finalizeEvent({ kind, created_at: at, tags: [['d', this.tag]], content: nip44.v2.encrypt(JSON.stringify(m), this.key) }, this.sk); this.seen.add(ev.id); return JSON.stringify(['EVENT', ev]); }
+  // Things too big for the scene are saved one by one, each under a tag of its own that only people with the key can work out.
+  async asideTag(id) { const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(this.tag + this.keyStr + id))); return [...h.slice(0, 16)].map(x => x.toString(16).padStart(2, '0')).join(''); }
+  async want(ids) { if (!this.tag || !ids.length) return; const d = await Promise.all(ids.map(i => this.asideTag(i))); for (const t of d) this.asides.set(t, 1); this.push(JSON.stringify(['REQ', 'aside', { kinds: [SAVED], authors: [this.gm], '#d': d, limit: d.length }])); }
+  async aside(id, m) { const s = this.make(SAVED, m, Math.floor(Date.now() / 1000), await this.asideTag(id)); this.sent.set(JSON.parse(s)[1].id, id); return s; }
+  make(kind, m, at, d = this.tag) { const ev = finalizeEvent({ kind, created_at: at, tags: [['d', d]], content: nip44.v2.encrypt(JSON.stringify(m), this.key) }, this.sk); this.seen.add(ev.id); return JSON.stringify(['EVENT', ev]); }
   push(s) { for (const l of this.links.values()) if (l.ws?.readyState === 1) l.ws.send(s); }
   send(m) { if (this.tag) this.push(this.make(LIVE, m, Math.floor(Date.now() / 1000))); }
   save(get) { // throttled so public relays stay friendly
