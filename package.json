@@ -5,6 +5,7 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
+    "test": "node tests/run.cjs",
     "deploy": "vite build && npx wrangler deploy"
   },
   "dependencies": {
@@ -21,6 +22,7 @@
     "@gltf-transform/extensions": "^4.5.1",
     "@gltf-transform/functions": "^4.5.1",
     "meshoptimizer": "^1.3.0",
+    "playwright": "1.63.0",
     "sharp": "^0.35.6"
   },
   "type": "module",
