@@ -1,0 +1,95 @@
+<p align="center">
+  <img src="docs/banner.jpg" alt="Wyrdwood: a village at golden hour, with an inn, a bridge over a river and a castle tower" width="100%">
+</p>
+
+<p align="center">
+  <b>A 3D tabletop you build with a fingertip.</b><br>
+  Raise a village, invite your friends with a link, and play from any phone.
+</p>
+
+<p align="center">
+  <a href="https://hackdonalds.github.io/wyrdwood/"><img src="docs/play.svg" alt="Play in the browser" height="58"></a>
+</p>
+
+## Build by drawing
+
+<p align="center"><img src="docs/build.gif" alt="A house is drawn, pulled taller, then given a river and a path; a bridge and a door appear by themselves" width="800"></p>
+
+There are no tiles and no grid. Drag out a house, pull its walls and roof, draw a river, then draw a path across it. The bridge, the door, the gates in your fences and the furniture in the rooms work themselves out, and rearrange themselves when you change your mind.
+
+- **Buildings** in five styles, up to four storeys, square or round. They join up when they touch.
+- **Lines** for paths, rivers, walls, fences and hedges. Tap a picked line to add a point, drag one point onto another to merge them, and join the ends to make a ring.
+- **Rooms** furnished as taverns, smithies, libraries, chapels and more, from over 70 props.
+- **Inside view** for every storey, with inner walls and doors you draw yourself.
+
+## Play at the same table
+
+<p align="center">
+  <img src="docs/phone-play.jpg" alt="Play mode on a phone" width="32%">
+  <img src="docs/phone-build.jpg" alt="Build mode, with handles around the picked house" width="32%">
+  <img src="docs/phone-inside.jpg" alt="Inside the tavern at night" width="32%">
+</p>
+
+- **Minis** walk around furniture and through doors. Tap to send them, drag to carry them, turn them with the handle at their feet.
+- **Dice** are real 3D dice that bounce off your walls. A natural 20 gets the slow-motion it deserves.
+- **Spells, fog of war and hit points**, shared live with everyone at the table.
+- **Game master tools:** the GM builds and hides, sets the hour and weather, and opens a scene with a title card on every screen.
+
+## Set the mood in one tap
+
+<p align="center"><img src="docs/moods.jpg" alt="The same village in golden hour, moonlight, horror and dark storm" width="100%"></p>
+
+Any hour, six kinds of weather and four seasons, with puddles, settling snow and lightning. The wind, river, fire, rain and tavern you hear are field recordings.
+
+## Start a table
+
+1. Open **[the game](https://hackdonalds.github.io/wyrdwood/)**. You are the GM of your own table, with an example village to take apart.
+2. Tap **Invite** and share the link or QR code.
+3. Players open it on their phones. No accounts, no installs.
+
+Tables sync, encrypted, over public [Nostr](https://nostr.com) relays, so there is no game server. The key is only in the invite link: anyone with the link can join.
+
+> [!NOTE]
+> The GM's key lives in the browser that made the table. Clearing that browser's data gives up GM rights to it. Fog is applied on each player's device, so a player with developer tools could look behind it.
+
+## Run it yourself
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run build    # static files in dist/, for any HTTPS host
+```
+
+Every push to `main` deploys to GitHub Pages.
+
+<details>
+<summary><b>How the code fits together</b></summary>
+
+Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev). Buildings, props, plants and textures are generated in code; only the character minis are model files.
+
+| File | Job |
+|---|---|
+| `src/world.js` | The scene: a list of free-form objects. Works out doors, windows, gates and bridges. |
+| `src/geo.js`, `src/build.js`, `src/wares.js` | Turn each object into stones, timbers, tiles and furniture, fitted around its neighbours. |
+| `src/rooms.js` | Furnishes houses, and refits them when the house changes. |
+| `src/scene.js` | View, camera, surfaces, picking and minis. |
+| `src/sky.js`, `src/moods.js` | Time, weather, seasons and mood presets. |
+| `src/lens.js`, `src/ao.js`, `src/light.js`, `src/lamps.js` | Bloom, depth of field, contact shadows, lamplight and the shadows it throws. |
+| `src/dice.js`, `src/fx.js` | Dice physics and spell areas. |
+| `src/director.js` | The camera moves for dice, attacks and openings. |
+| `src/walk.js`, `src/folk.js`, `src/birds.js` | Routes for minis; cats, boats and birds. |
+| `src/sound.js` | Ambient mix and one-shot sounds. |
+| `src/net.js` | Nostr client. The default relays are at the top. |
+| `src/main.js` | Interface, touch input and table state. |
+
+**Sync.** Live messages are ephemeral events (kind 21117); the GM's latest scene is a replaceable event (kind 30078), so players can join while the GM is away. Content is NIP-44 encrypted. Scene, time and weather changes only count when signed by the GM's key.
+
+**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/scene.js` and `THUMB` in `src/main.js`.
+
+</details>
+
+## Credits
+
+- **Sounds:** CC0 and public-domain recordings. Every recordist is listed in [`credits.json`](public/sound/credits.json) and in the game's settings.
+- **Type:** [Almendra](src/fonts/almendra-OFL.txt) and Alegreya Sans, both under the SIL Open Font License.
+- **Minis:** made with [Meshy](https://www.meshy.ai).
