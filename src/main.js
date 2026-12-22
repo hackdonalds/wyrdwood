@@ -65,13 +65,14 @@ function cleanMini(m) {
 }
 // A mini's base and its owner each carry their own time stamp, apart from its position. Only the GM hands out owners.
 const can = m => !!m && (isGM || m.o === me), stamp = v => Math.min(+v || 0, Date.now() + 5000);
-const look = m => ({ b: int(m.b, 0, BASES.length - 1) ? m.b : undefined, o: /^[0-9a-f]{64}$/.test(m.o) ? m.o : '', bt: stamp(m.bt), ot: stamp(m.ot) });
+const conds = l => { const q = Array.isArray(l) ? [...new Set(l.slice(0, 24).filter(v => int(v, 0, 11)))].sort((a, b) => a - b) : []; return q.length ? q : undefined; }; // conditions, with a stamp of their own too
+const look = m => ({ cd: conds(m.cd), ct: stamp(m.ct) || undefined, b: int(m.b, 0, BASES.length - 1) ? m.b : undefined, o: /^[0-9a-f]{64}$/.test(m.o) ? m.o : '', bt: stamp(m.bt), ot: stamp(m.ot) });
 function takeEnv(e, force) { e = cleanEnv(e); if (!force && e.at <= w.env.at) return; w.env = e; stage.sky.set(e, force); drawTop(); if (skyOpen) drawStrip(); }
 function applyScene(p, force) {
   if (Array.isArray(p.d)) flips(p.d); if (Array.isArray(p.x)) { const next = new Map(); for (const r of p.x.slice(0, MAXFX)) { const e = cleanFx(r); if (e && !gone.has(e.id)) next.set(e.id, e); } for (const [id, e] of w.fx) if (!next.has(id) && Date.now() - e.t < 6000) next.set(id, e); w.fx = next; if (!w.fx.has(fxPick)) fxPick = null; stage.spells?.sync(); }
   if (p.e) takeEnv(p.e, force); app.loadShared(p.y, force);
   if (p.v > w.v || force) {
-    w.load(p); if (picked && !w.o.has(picked)) picked = null; const next = new Map(); for (const r of p.m.slice(0, 100)) { const m = cleanMini(r), old = m && w.minis.get(m.id); if (old?.bt > m?.bt) Object.assign(m, { b: old.b, bt: old.bt }); if (old?.ot > m?.ot) Object.assign(m, { o: old.o, ot: old.ot }); if (m) next.set(m.id, old && old.t > m.t ? { ...m, x: old.x, z: old.z, f: old.f, a: old.a, hp: old.hp, t: old.t } : m); }
+    w.load(p); if (picked && !w.o.has(picked)) picked = null; const next = new Map(); for (const r of p.m.slice(0, 100)) { const m = cleanMini(r), old = m && w.minis.get(m.id); if (old?.bt > m?.bt) Object.assign(m, { b: old.b, bt: old.bt }); if (m && old?.ct > (m.ct || 0)) Object.assign(m, { cd: old.cd, ct: old.ct }); if (old?.ot > m?.ot) Object.assign(m, { o: old.o, ot: old.ot }); if (m) next.set(m.id, old && old.t > m.t ? { ...m, x: old.x, z: old.z, f: old.f, a: old.a, hp: old.hp, t: old.t } : m); }
     w.minis = next; return true;
   }
   mergeMinis(p.m); if (Array.isArray(p.m)) for (const q of p.m.slice(0, 100)) takeLook(q, table.gm); return false;
@@ -90,7 +91,7 @@ function delFx(ids) { takeFx(null, ids); net?.send({ t: 'fx', x: ids }); keep();
 function setLook(m, p) { Object.assign(m, p); m.bt = Math.max(Date.now(), (m.bt || 0) + 1); net?.send({ t: 'look', id: m.id, ...look(m) }); stage.syncMinis(); keep(); drawStrip(); }
 function assign(m, o) { if (!isGM) return; m.o = o === me ? '' : o; m.ot = Math.max(Date.now(), (m.ot || 0) + 1); net?.send({ t: 'look', id: m.id, ...look(m) }); keep(); drawStrip(); seats?.(); }
 function takeLook(q, from) {
-  const m = typeof q?.id === 'string' && w.minis.get(q.id), l = look(q || {}), gm = from === table.gm; if (!m) return; const was = m.o === me, b = (gm || m.o === from) && l.bt > (m.bt || 0), o = gm && l.ot > (m.ot || 0); if (!b && !o) return;
+  const m = typeof q?.id === 'string' && w.minis.get(q.id), l = look(q || {}), gm = from === table.gm; if (!m) return; const was = m.o === me, b = (gm || m.o === from) && l.bt > (m.bt || 0), o = gm && l.ot > (m.ot || 0), c = (gm || m.o === from) && l.ct > (m.ct || 0); if (!b && !o && !c) return; if (c) Object.assign(m, { cd: l.cd, ct: l.ct });
   if (b) Object.assign(m, { b: l.b, bt: l.bt }); if (o) Object.assign(m, { o: l.o, ot: l.ot });
   if (!isGM && was !== (m.o === me)) { if (was) { if (act?.id === m.id) cancel(); if (selected === m.id) aim = basing = false; } toast(was ? `The GM took ${m.n} back.` : `You play ${m.n} now.`); }
   stage.syncMinis(); drawStrip(); persist(); seats?.();
@@ -136,6 +137,7 @@ function addMini(k, x, z, f, n, hp = 10, i = w.minis.size) { const id = randomKe
 // Dice ----------------------------------------------------------------------
 function rollPool(aimed) { // aimed: a throw from the hand; otherwise the dice find their own open spot
   const d = Object.entries(pool).flatMap(([s, n]) => Array.from({ length: n }, () => ({ s: +s, v: fair(+s) }))); if (!d.length) return; const h = aimed?.p ? aimed : stage.dice.aim();
+  if (isGM && app.hideRoll) { net?.send({ t: 'hroll' }); return showRoll(d, mod, 'Hidden roll', me, h); } // no dice, no throw: nothing to read
   net?.send({ t: 'roll', d, mod, h, n: myName || (isGM ? 'GM' : 'Player') }); showRoll(d, mod, 'You', me, h);
 }
 function fair(s) { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % s; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % s + 1; }
@@ -239,7 +241,7 @@ function drawStrip() {
   }
   else if (playTool === 'tools') out.push(row('scroll', ...app.tools.filter(t => isGM || !t.gm).map(t => btn(I[t.icon] + t.name, () => pickTool(t.id)))));
   else if (toolNow()) out.push(...[].concat(toolNow().strip?.() || []));
-  else if (Object.keys(pool).length) { const sum = Object.entries(pool).map(([s, n]) => (n > 1 ? n : '') + 'd' + s).join(' + ') + (mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}` : ''), md = d => () => { mod = Math.min(99, Math.max(-99, mod + d)); drawStrip(); }; out.push(row('wide', btn(I.x, () => { pool = {}; mod = 0; drawDock(); drawStrip(); }, '', 'Clear dice'), el('span', { className: 'sum', textContent: sum }), btn(I.minus, md(-1), '', 'Modifier down'), btn(I.plus, md(1), '', 'Modifier up'), btn('Roll', () => rollPool(), 'go'))); }
+  else if (Object.keys(pool).length) { const sum = Object.entries(pool).map(([s, n]) => (n > 1 ? n : '') + 'd' + s).join(' + ') + (mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}` : ''), md = d => () => { mod = Math.min(99, Math.max(-99, mod + d)); drawStrip(); }; out.push(row('wide', btn(I.x, () => { pool = {}; mod = 0; drawDock(); drawStrip(); }, '', 'Clear dice'), el('span', { className: 'sum', textContent: sum }), btn(I.minus, md(-1), '', 'Modifier down'), btn(I.plus, md(1), '', 'Modifier up'), isGM ? app.rollSide?.() : null, btn('Roll', () => rollPool(), 'go'))); }
   S.replaceChildren(...out); arrive(S, [mode, skyOpen, mode === 'build' ? tool + (picked || '') + doors + rooms : [playTool, selected, aim, basing, !!Object.keys(pool).length]].join());
 }
 // What can be done to the picked thing. Every kind gets copy, delete and undo in the same places.
@@ -685,7 +687,7 @@ let lit = false; stage.onFrame = () => {
 };
 
 // Feature modules --------------------------------------------------------------
-Object.assign(app, { w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, send: m => net?.send(m) });
+Object.assign(app, { w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, look, send: m => net?.send(m) });
 Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, mode: { get: () => mode }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
 for (const f of Object.values(mods)) f(app);
 

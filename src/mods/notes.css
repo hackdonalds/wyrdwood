@@ -1,0 +1,4 @@
+.note{display:block;width:100%;min-height:150px;resize:vertical;font:inherit;font-size:16px;line-height:1.35;color:inherit;padding:9px 11px;border:1.5px solid #8a642f;border-radius:5px;background:#fff7;user-select:text;-webkit-user-select:text}.note:focus-visible{outline:3px solid #8a4a08}
+.note::placeholder{color:#6d4f35}dialog .only{font-weight:800}
+.noted{display:block;width:100%;min-height:48px;text-align:left;padding:6px 2px;border-bottom:1px solid var(--line)}.noted b{display:block;font:700 18px/20px var(--disp)}.noted span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--soft)}
+.hero .ntb.has{color:#ffd66b}

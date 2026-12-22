@@ -1,0 +1,16 @@
+/* The slim bar while a fight runs: under the top row beside the storeys, or in the gap of the top row on its side */
+#turnbar{position:fixed;z-index:1;left:var(--l);right:calc(var(--r) + 54px);top:calc(var(--t) + 60px);max-width:340px;height:44px;display:flex;align-items:center;gap:4px;padding:0 4px;background:linear-gradient(#ffd79a26,#0000 30%,#0004),var(--wood) 0 0/256px 128px;border:2px solid var(--dark);border-radius:9px;color:var(--cream);box-shadow:inset 0 1px 0 #e9b87866,var(--drop)}
+#turnbar.you{box-shadow:0 0 0 2px #ffd66b,var(--drop)}
+#turnbar .who{flex:1;height:40px;display:flex;align-items:center;gap:8px;text-align:left;padding-left:2px}#turnbar .who>span:last-child{flex:1}
+#turnbar b,#turnbar small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 1px #000a}#turnbar b{font:700 18px/20px var(--disp)}#turnbar small{font-size:14px;line-height:15px}
+:is(#turnbar,.one) .token{flex:none;width:34px;height:34px;border-radius:50%;background:radial-gradient(circle at 40% 30%,#f9ebc8,#c79b5e 75%);box-shadow:0 0 0 1.5px var(--dark),inset 0 0 0 3px var(--c);overflow:hidden}:is(#turnbar,.one) .token img{width:100%;height:100%;padding:2px;display:block}:is(#turnbar,.one) .dead img{filter:grayscale(1) brightness(.7)}
+#turnbar .go{flex:none;height:38px;min-width:44px;padding:0 11px;display:flex;align-items:center;gap:4px;border-radius:6px;font:700 18px/1 var(--disp);background:linear-gradient(#cf4458,var(--wax) 55%,var(--wax2));box-shadow:inset 0 0 0 1.5px #4c0d18,inset 0 2px 0 #ffb9b055}#turnbar .go svg{width:18px;height:18px}
+body.fight #toast{top:calc(var(--t) + 114px)}body.film #turnbar{visibility:hidden}
+#strip .turns button{height:88px;position:relative}#strip .turns em{font:700 17px/17px var(--disp)}#strip .turns .token{width:46px;height:46px}#strip .turns .down{opacity:.6}
+#strip .turns .cds{position:absolute;top:32px;left:0;right:0}#strip .col>.row svg{width:18px;height:18px}#strip .col>.row button:disabled{opacity:.35}
+.give.wrap{flex-wrap:wrap}.order .line{margin-top:6px}
+.one{display:flex;align-items:center;gap:5px;min-height:50px;border-bottom:1px solid var(--line)}.one.now{background:#e8bb6366;box-shadow:inset 4px 0 0 var(--wax);padding-left:6px}
+.one>b{flex:1;font:700 18px/20px var(--disp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.one input{width:46px;flex:none;height:42px;padding:0 2px;text-align:center;appearance:textfield;-moz-appearance:textfield}.one input::-webkit-inner-spin-button{display:none}
+.one button{width:38px;height:44px;display:grid;place-items:center;flex:none;color:var(--soft)}.one .ud{display:flex;flex:none}.one .ud button{width:38px}.one button:disabled{opacity:.25}
+.heads{display:flex;justify-content:flex-end;gap:5px;padding-right:124px;font-size:14px;color:var(--soft)}.heads span{width:46px;text-align:center}
+@media(orientation:landscape) and (max-height:560px){#turnbar{left:calc(var(--l) + 184px);right:calc(var(--r) + 146px);top:var(--t);margin-inline:auto}body.fight #toast{top:calc(var(--t) + 62px)}}
