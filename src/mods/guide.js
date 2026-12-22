@@ -8,7 +8,7 @@ export default function guide(app) {
   const cam = { text: matchMedia('(pointer: coarse)').matches ? 'Drag to move around. Use two fingers to zoom and turn.' : 'Drag to move around. Scroll to zoom, and drag with the right button to turn.', start: () => ({ ...stage.orbit }), done: s => { const o = stage.orbit; return Math.hypot(o.x - s.x, o.z - s.z) > 1 || Math.abs(o.yaw - s.yaw) > 0.2 || Math.abs(o.dist / s.dist - 1) > 0.15; } };
   const sizes = () => JSON.stringify(w.of('b').map(b => [b.id, b.w, b.d, b.h])), openTools = id => app.playTool === 'tools' ? named('#strip button', app.tools.find(t => t.id === id)?.name) : seg(0) || dock('Tools');
   const GM = [cam,
-    { text: 'Now build a house. Open Build, tap House, then drag across open ground.', at: () => seg(1) || dock('House'), start: () => count('b'), done: n => count('b') > n },
+    { text: 'Now build a house. Open Build, tap House, then drag across open ground.', at: () => seg(1) || dock('House'), start: () => count('b'), done: n => !app.act && count('b') > n },
     { text: 'Pull an arrow to move a wall. Tap a house first if you see no arrows.', at: () => app.act ? null : q('#grips .grip:not([hidden])'), start: sizes, done: s => !app.act && sizes() !== s },
     { text: 'Tap Path, then draw one with your finger.', at: () => seg(1) || dock('Path'), start: () => count('path'), done: n => !app.act && count('path') > n },
     { text: 'Add a mini: tap Minis, then pick one.', at: () => seg(1) || dock('Minis') || q('#strip .mini button'), start: () => w.minis.size, done: n => w.minis.size > n },
