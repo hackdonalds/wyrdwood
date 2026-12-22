@@ -1,0 +1,12 @@
+/* First steps: a small slip that points at the real control */
+#guide{position:fixed;z-index:40;width:min(300px,calc(100vw - 76px));padding:9px 12px 8px;background:var(--paper) 0 0/192px;border:2px solid var(--dark);border-radius:9px;box-shadow:inset 0 0 0 1px #fff6,var(--drop);transition:top .2s,left .2s}
+#guide p{margin:0 0 6px;font-size:17px;line-height:20px;font-weight:800;color:var(--ink)}
+#guide div{display:flex;align-items:center;gap:6px}#guide small{flex:1;color:var(--soft);font-size:14px;font-weight:800}
+#guide button{min-width:52px;height:44px;padding:0 12px;border-radius:7px;font-weight:800;color:var(--soft)}
+#guide .go{color:#fff6e2;background:linear-gradient(#cf4458,var(--wax) 55%,var(--wax2));box-shadow:0 0 0 1.500px #4c0d18;height:38px;font:700 18px/1 var(--disp)}
+#guidering{position:fixed;z-index:39;pointer-events:none;border:3px solid #ffd66b;border-radius:11px;box-shadow:0 0 0 2px var(--dark),0 0 16px 4px #ffd66b;animation:guide 1.1s ease-in-out infinite alternate}
+#guidering::after{content:'';position:absolute;left:50%;margin-left:-11px;border:11px solid #0000;filter:drop-shadow(0 0 1px #27150b) drop-shadow(0 0 1px #27150b)}
+#guidering.down::after{bottom:calc(100% + 5px);border-top-color:#ffd66b;border-bottom:0}#guidering.up::after{top:calc(100% + 5px);border-bottom-color:#ffd66b;border-top:0}
+@keyframes guide{to{transform:scale(1.05)}}
+body.film :is(#guide,#guidering){visibility:hidden}
+#sheet .also{display:grid;grid-template-columns:32px 1fr;gap:2px 10px;margin:0 0 12px}#sheet .also svg{width:30px;height:30px;grid-row:span 2}#sheet .also b{font:700 19px/22px var(--disp)}#sheet .also span{color:#5a3d26}

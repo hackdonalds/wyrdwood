@@ -389,7 +389,7 @@ export class Stage {
       else if (e.root.position.distanceTo(to) > 0.01 && !(e.to && e.to.equals(to))) this.send(e, m, to, was);
       const hid = !this.gm && this.w.fog[this.w.fogI(m.x, m.z)]; e.root.visible = !hid && (!this.view.cut || sf.f <= this.view.level);
       e.a = m.a; if (e.a !== undefined && !e.walk && this.held !== m.id && Math.abs(away(e.a, e.tip.rotation.y)) > 0.01) { if (calm.matches) e.tip.rotation.y = e.a; else this.anim.add(e); }
-      if (e.body) e.body.rotation.x = m.hp <= 0 ? -1.35 : 0; e.ring.visible = this.selected === m.id || !!this.spells.draft && within(this.spells.draft, m.x, m.z, 0.2) && sf.f === this.spells.draft.f;
+      if (e.body) e.body.rotation.x = m.hp <= 0 ? -1.35 : 0; e.ring.visible = this.selected === m.id || [this.spells.draft || this.w.fx.get(this.spells.picked)].some(q => q && within(q, m.x, m.z) && sf.f === q.f);
     }
     if (this.held === undefined || !this.held) this.recull = true; // grass gives way to bases
     for (const [id, e] of this.minis) if (!seen.has(id)) { this.s.remove(e.root); this.minis.delete(id); this.anim.delete(e); }
