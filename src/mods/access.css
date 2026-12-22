@@ -1,0 +1,25 @@
+/* Only for screen readers */
+.sr{position:fixed;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap;pointer-events:none}
+#view:focus-visible{outline:3px solid #ffd66b;outline-offset:-5px;box-shadow:none}
+dialog h2:focus{outline:0}:is(textarea,select,summary):focus-visible{outline:3px solid #8a4a08;outline-offset:1px}
+dialog{scroll-padding:26px 0 12px}
+/* Zoomed far in, or with very large letters: things wrap instead of falling off */
+dialog p,dialog h2,dialog .fill{overflow-wrap:anywhere}dialog .btn{max-width:100%;white-space:normal;line-height:1.1}
+/* Colour never says it alone: a lost connection is a hollow square, no table yet a hollow ring */
+.dot{background:none;box-shadow:0 0 0 1.5px var(--dark),inset 0 0 0 2.5px #d8c8ab}.dot.up{background:#8ede5b}.dot.down{border-radius:1px;transform:rotate(45deg) scale(.92);background:none;box-shadow:0 0 0 1.5px var(--dark),inset 0 0 0 3px #ff9a3d}
+.hero .ntb.has::after{content:'';position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:9px;background:#ffd66b;box-shadow:0 0 0 1.5px var(--dark)}#strip .hero .ntb{position:relative}
+/* Room for the thumb without looking any bigger */
+#strip .row .go{position:relative;overflow:visible}#strip .row .go::after{content:'';position:absolute;inset:-5px 0}
+#sheet .check{min-height:44px;margin-top:4px}#sheet summary{min-height:44px;padding:11px 0}.own-zoom{height:44px}
+.keys dl{display:grid;grid-template-columns:auto 1fr;gap:7px 14px;margin:6px 0 4px}.keys dt{font-weight:800}.keys dd{color:#5a3d26}
+@media(prefers-contrast:more){
+ :root{--soft:#43290f;--line:#7d5a31}dialog p,#strip .hint,.keys dd,#sheet .also span{color:var(--ink)}
+ #strip .row,#toast>div:not(.roll),#badge,dialog,#guide{background:#fbeccb}.plank,#dock,#turnbar{background:#3a2010}
+ button:disabled{opacity:.55!important}#strip [aria-pressed=true],#dock [aria-pressed=true]{outline:3px solid #fff;outline-offset:-3px}
+}
+@media(forced-colors:active){ /* Windows high contrast: shapes that are only a background get a border, state gets an outline */
+ .plank,#dock,#strip .row,#strip .hero,#turnbar,#floors,#guide,#toast>div,#badge,dialog,.btn,.cdgrid button,.one{border:1px solid CanvasText;background:Canvas}
+ button.on,[aria-pressed=true],.scene.now,.one.now{outline:3px solid Highlight;outline-offset:-3px}#top .seg::after,.rivets::before,#dock::before,dialog::before{display:none}
+ #toast>.roll{clip-path:none}.hp,.tag,.tag *,.cast u,.cast s,.dot,.dial,.sky24,.die,.die *,.seal,.seal *,.own-inks button,.qr,.day{forced-color-adjust:none}
+ :focus-visible{outline:3px solid Highlight!important}
+}

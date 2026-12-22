@@ -11,6 +11,7 @@
 - Exact spell sizes in feet, a cube, and a list of who is hit.
 - Your own minis, from a picture or a 3D file.
 - A short tour for game masters and players.
+- Easier to use for everyone: keyboard control of the board, names for screen readers, better contrast.
 - Works without a connection after the first visit, and installs like an app.
 - Play has one Tools button for fog, scenes, turns, notes and the ruler.
 - A clear message when a device cannot show the 3D board, or when the game cannot be loaded.

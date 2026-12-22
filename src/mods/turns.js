@@ -10,13 +10,14 @@ export default app => {
   const sees = m => !!m && (app.isGM || !w.fog[w.fogI(m.x, m.z)]), mini = i => w.minis.get(i), cur = () => S.r ? mini(S.c) : null, mine = m => !!m && !app.isGM && m.o === app.me, list = () => S.l.map(([i, v]) => ({ m: mini(i), v })).filter(q => sees(q.m));
   app.shared.turns = { pack: () => S.at ? S : null, load(d, force) { const n = clean(d); if (force) { S = n || none(); sig = ''; } else if (n) take(n); } };
   app.secret.turns = { pack() { for (const i of bonus.keys()) if (!w.minis.has(i)) bonus.delete(i); return bonus.size ? [...bonus] : null; }, load(d) { bonus = new Map((Array.isArray(d) ? d.slice(0, 200) : []).filter(q => Array.isArray(q) && id(q[0]) && app.int(q[1], -30, 30))); } };
-  function take(n) { if (n.at <= S.at) return; const was = S; S = n; if (S.r && (S.c !== was.c || S.r !== was.r) && mine(cur())) yours(); draw(); }
+  function take(n) { if (n.at <= S.at) return; const was = S; S = n; if (S.r && (S.c !== was.c || S.r !== was.r)) mine(cur()) ? yours() : spoken(); draw(); }
+  const spoken = () => { const c = cur(); app.emit('say', `Round ${S.r}. ${sees(c) ? c.n + ' is up.' : 'Someone hidden is up.'}`, 'turn'); };
   function yours() { app.toast(`Your turn, ${cur().n}!`, 3500); if (app.store.get('turnSound', true)) app.sound.play('horn', { v: 0.25 }); }
   app.msg.turns = (m, from, gm) => { const n = gm && clean(m.s); if (n) { take(n); app.persist(); } };
   app.msg.troll = (m, from) => { const q = app.isGM && id(m.id) && S.l.find(q => q[0] === m.id), o = mini(m.id); if (!q || q[1] !== null || !o || o.o !== from || !app.int(m.v, 1, 20)) return; place(m.id, m.v + (bonus.get(m.id) || 0)); set({}); };
   app.msg.tdone = (m, from) => { const c = app.isGM && cur(); if (c && m.id === c.id && c.o === from && m.r === S.r) step(1); };
   // Everything below that changes the order runs on the GM's device only.
-  function set(o) { if (!app.isGM) return; S = { ...S, ...o, at: Math.max(Date.now(), S.at + 1) }; app.send({ t: 'turns', s: S }); app.keep(); draw(); }
+  function set(o) { if (!app.isGM) return; if (o.c && (o.c !== S.c || o.r && o.r !== S.r)) queueMicrotask(spoken); S = { ...S, ...o, at: Math.max(Date.now(), S.at + 1) }; app.send({ t: 'turns', s: S }); app.keep(); draw(); }
   const alive = q => mini(q[0])?.hp > 0;
   function step(d) { const n = S.l.length, at = S.l.findIndex(q => q[0] === S.c); let r = S.r, i = at; for (let k = 0; k < n; k++) { i += d; if (i >= n) { i = 0; r++; } if (i < 0) { i = n - 1; r--; } if (r < 1) return; if (alive(S.l[i])) return set({ c: S.l[i][0], r }); } }
   function place(i, v) { const l = S.l.filter(q => q[0] !== i), at = v === null ? -1 : l.findIndex(q => q[1] === null || q[1] < v); l.splice(at < 0 ? l.length : at, 0, [i, v]); S = { ...S, l }; } // after the ones it ties with
@@ -49,7 +50,7 @@ export default app => {
   app.tools.push({ id: 'turns', icon: 'turns', name: 'Turns', about: 'Whose turn it is in a fight.', strip() {
     if (!S.l.length) return row('', el('span', { className: 'hint', textContent: app.isGM ? 'No fight right now.' : 'The GM has not started a fight.' }), app.isGM ? btn('Start a fight', sheet, 'go') : null);
     const back = btn(I.tback + 'Back', () => step(-1), '', 'Back one turn'); back.disabled = S.r === 1 && S.l.slice(0, S.l.findIndex(q => q[0] === S.c)).every(q => !alive(q));
-    const t = app.isGM && !S.r ? null : todo(); return el('div', { className: 'col' }, row('scroll cast turns', ...list().map(({ m, v }) => { const on = S.r && m.id === S.c, b = btn('', () => app.lookAt(m), (on ? 'on' : '') + (m.hp ? '' : ' down'), `${m.n}, ${v ?? 'not rolled'}${on ? ', now' : ''}${m.hp ? '' : ', down'}`), c = app.condBadges?.(m); b.append(token(m), el('b', { textContent: m.n }), el('em', { textContent: v ?? '–' })); if (c) b.append(c); return b; })),
+    const t = app.isGM && !S.r ? null : todo(); return el('div', { className: 'col' }, row('scroll cast turns', ...list().map(({ m, v }) => { const on = S.r && m.id === S.c, b = btn('', () => app.lookAt(m), (on ? ' on' : '') + (m.hp ? '' : ' down'), `${m.n}, ${v ?? 'not rolled'}${on ? ', now' : ''}${m.hp ? '' : ', down'}`), c = app.condBadges?.(m); b.append(token(m), el('b', { textContent: m.n }), el('em', { textContent: v ?? '–' })); if (c) b.append(c); return b; })),
       row('', el('span', { className: 'hint', textContent: S.r ? 'Round ' + S.r : 'Rolling' }), app.isGM && S.r ? back : null, t, app.isGM ? btn('Edit', sheet) : null));
   } });
   app.menu.push(() => { if (app.isGM) return null; const i = el('input', { type: 'checkbox', id: 'turnSound', checked: app.store.get('turnSound', true), onchange: () => app.store.set('turnSound', i.checked) }); return el('label', { htmlFor: 'turnSound', className: 'check' }, i, 'Sound when it is your turn'); });

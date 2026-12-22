@@ -8,4 +8,4 @@
 #strip .flip svg{transform:scaleX(-1)}
 .tag.hit span{outline:2px solid #ffd66b;filter:brightness(1.35)}
 @media(orientation:landscape) and (max-height:560px){#strip .spells{flex-flow:row wrap}#strip .measure{flex-wrap:nowrap}}
-@media(max-width:380px) and (orientation:portrait){#dock>button:last-child.on{font-size:11.500px}}
+@media(max-width:380px) and (orientation:portrait){#dock>button:last-child.on{font-size:12px;letter-spacing:-.04em}}
