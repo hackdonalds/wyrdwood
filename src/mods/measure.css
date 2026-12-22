@@ -4,7 +4,7 @@
 #strip .measure{flex-wrap:wrap;height:auto;gap:0 2px}
 #strip .measure .sum{flex:1 1 88px;min-width:88px}
 #strip .spells{max-width:100%}#strip .spells .row{max-width:100%}
-#strip .sizes button{min-width:40px;padding:0 6px}#strip .hits{height:32px}#strip .hits .hint{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#strip .sizes button{min-width:40px;padding:0 6px}#strip .acts .hits{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0;flex:1}#strip .acts .hits[hidden]{display:none}#strip .acts button{flex:none}
 #strip .flip svg{transform:scaleX(-1)}
 .tag.hit span{outline:2px solid #ffd66b;filter:brightness(1.35)}
 @media(orientation:landscape) and (max-height:560px){#strip .spells{flex-flow:row wrap}#strip .measure{flex-wrap:nowrap}}
