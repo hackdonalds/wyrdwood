@@ -1,6 +1,6 @@
 // Finds a way from here to there: through doors and gates, over bridges, around furniture.
 // Everyone works out the same route, so only the destination is ever sent.
-import { W, H, edges, subtract, curve, innerWalls, solids } from './world.js';
+import { W, H, edges, subtract, curve, innerWalls, solids, onLine } from './world.js';
 import { SIZE } from './rooms.js';
 const C = 0.2, N = Math.ceil((W + 4) / C), at = v => Math.floor((v + 2) / C), mid = i => i * C - 2 + C / 2, WALL = 255, SLOW = 9, grids = new WeakMap(), FLAT = new Set(['rug', 'art', 'banner', 'chair', 'stairs', 'garden', 'darts', 'antlers', 'tools', 'shields', 'herbs']);
 function grid(w, f) {
@@ -11,7 +11,7 @@ function grid(w, f) {
     for (const q of w.of('water')) for (const [x, z] of curve(q)) stamp(x, z, q.w / 2, SLOW);
     for (const b of w.bridges) for (const [x, z] of b.p) { const r = b.w / 2; for (let j = at(z - r); j <= at(z + r); j++) for (let i = at(x - r); i <= at(x + r); i++) if (i >= 0 && j >= 0 && i < N && j < N && Math.hypot(mid(i) - x, mid(j) - z) < r - 0.08) g[j * N + i] = 0; }
     for (const t of w.of('t')) for (let i = 0; i < t.p.length; i += 4) stamp(t.p[i], t.p[i + 1], 0.3, SLOW);
-    for (const q of w.of('fence')) { const c = curve(q), gates = w.gates.get(q.id) || []; c.forEach(([x, z], i) => { if (!gates.some(o => Math.abs(o.at - i) * 0.2 < o.w / 2 + 0.05)) stamp(x, z, 0.18, WALL); }); }
+    for (const q of w.fences.values()) for (const [a, b] of q.runs) { const n = Math.ceil((b - a) / 0.1); for (let i = 0; i <= n; i++) { const [x, z] = onLine(q, a + (b - a) * i / n); stamp(x, z, 0.18, WALL); } }
   }
   for (const p of w.of('p')) if ((p.f || 0) === f && !FLAT.has(p.t)) { const s = SIZE[p.t], c = Math.cos(p.a), n = Math.sin(p.a); stamp(p.x, p.z, Math.hypot(s[0], s[1]), SLOW, (x, z) => { const X = x - p.x, Z = z - p.z; return Math.abs(X * c - Z * n) < s[0] && Math.abs(X * n + Z * c) < s[1]; }); }
   for (const b of w.of('b')) if (b.h > f * H + 0.6) for (const e of edges(b)) { let l = w.free(b, e, f * H + 0.6); for (const o of w.openings.get(b.id) || []) if (o.k === 'door' && o.e === e.i && o.f === f) l = subtract(l, o.u - 0.32, o.u + 0.32); for (const [s, t] of l) { const c = Math.cos(e.a), n = Math.sin(e.a); run(e.x + c * s, e.z - n * s, e.x + c * t, e.z - n * t, 0.15, WALL); } }

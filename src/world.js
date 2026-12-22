@@ -61,6 +61,37 @@ export function curve(o) { // corner-cut, then evenly spaced points
 export const nearCurve = (o, x, z) => { let d = 1e9; for (const [a, b] of curve(o)) { const e = (a - x) ** 2 + (b - z) ** 2; if (e < d) d = e; } return Math.sqrt(d); };
 function cross(a, b, c, d) { const x = b[0] - a[0], y = b[1] - a[1], u = d[0] - c[0], v = d[1] - c[1], k = x * v - y * u; if (Math.abs(k) < 1e-9) return -1; const t = ((c[0] - a[0]) * v - (c[1] - a[1]) * u) / k, s = ((c[0] - a[0]) * y - (c[1] - a[1]) * x) / k; return t >= 0 && t <= 1 && s >= 0 && s <= 1 ? s : -1; }
 
+// Fences, walls and hedges ------------------------------------------------------
+// Everything about one of these is measured along its length: where the gates stand, and the unbroken runs between them. What is
+// built, what minis walk around and what dice bounce off all use the same runs, so nothing can leave a gap the others do not see.
+const FENCE_H = [0.675, 0.72, 0.68]; export const FENCE_MAX = [3, 1.6, 2.4], fenceH = f => f.h ?? FENCE_H[f.st] ?? 0.7;
+export function onLine(q, s) { // point and heading at a distance along; carries on straight past the ends
+  const { P, S, L } = q; if (q.ring) s = ((s % L) + L) % L; let i = 0, j = P.length - 2; while (i < j) { const m = (i + j + 1) >> 1; if (S[m] <= s) i = m; else j = m - 1; }
+  const [x, z] = P[i], [X, Z] = P[i + 1], l = S[i + 1] - S[i], t = (s - S[i]) / l; return [x + (X - x) * t, z + (Z - z) * t, Math.atan2(X - x, Z - z)];
+}
+const nearSeg = (x, z, a, b) => { const X = b[0] - a[0], Z = b[1] - a[1], t = clamp(((x - a[0]) * X + (z - a[1]) * Z) / (X * X + Z * Z || 1), 0, 1), p = [a[0] + X * t, a[1] + Z * t]; return [Math.hypot(p[0] - x, p[1] - z), p]; };
+const lined = new WeakMap(); const whole = f => { // its full course, and the box around it
+  let q = lined.get(f); if (q) return q; const c = curve(f), P = c.map(p => [p[0], p[1]]); if (!c.ring) { const e = [f.p[f.p.length - 2], f.p[f.p.length - 1]], l = P[P.length - 1]; if (Math.hypot(e[0] - l[0], e[1] - l[1]) > 0.02) P.push(e); } q = { P, ring: !!c.ring, X0: 1e9, Z0: 1e9, X1: -1e9, Z1: -1e9 }; for (const [x, z] of P) { q.X0 = Math.min(q.X0, x); q.X1 = Math.max(q.X1, x); q.Z0 = Math.min(q.Z0, z); q.Z1 = Math.max(q.Z1, z); } lined.set(f, q); return q; };
+const apart = (a, b, r) => a.X0 > b.X1 + r || b.X0 > a.X1 + r || a.Z0 > b.Z1 + r || b.Z0 > a.Z1 + r;
+function fenceLine(w, f) {
+  const me = whole(f), ring = me.ring, P = me.P.slice(), homes = w.k.b.filter(b => { const r = (b.w + b.d) / 2 + 1; return !(b.x + r < me.X0 || b.x - r > me.X1 || b.z + r < me.Z0 || b.z - r > me.Z1); }), REACH = 0.6, corner = [false, false];
+  if (!ring) for (const e of [0, 1]) { // an end that stops just short of a house or another fence reaches it
+    const E = e ? P[P.length - 1] : P[0]; let bd = REACH, Q = null, met = false; if (homes.some(b => inside(b, E[0], E[1], -0.05))) continue;
+    for (const b of homes) if (Math.hypot(b.x - E[0], b.z - E[1]) < (b.w + b.d) / 2 + 1) for (const g of edges(b)) { const c = Math.cos(g.a) * g.L / 2, n = Math.sin(g.a) * g.L / 2, [d, p] = nearSeg(E[0], E[1], [g.x - c, g.z + n], [g.x + c, g.z - n]); if (d < bd) { bd = d; Q = [p[0] - Math.sin(g.a) * 0.1, p[1] - Math.cos(g.a) * 0.1]; } }
+    for (const o of w.k.fence) { if (o === f) { const F = [f.p[e ? 0 : f.p.length - 2], f.p[e ? 1 : f.p.length - 1]], d = Math.hypot(F[0] - E[0], F[1] - E[1]); if (P.length > 9 && d < bd) { bd = d; Q = [(F[0] + E[0]) / 2, (F[1] + E[1]) / 2]; met = true; } continue; }
+      const it = whole(o), O = it.P; if (E[0] < it.X0 - 1 || E[0] > it.X1 + 1 || E[1] < it.Z0 - 1 || E[1] > it.Z1 + 1) continue; if (!it.ring) for (const F of [O[0], O[O.length - 1]]) { const d = Math.hypot(F[0] - E[0], F[1] - E[1]); if (d < bd) { bd = d - 0.12; Q = [(F[0] + E[0]) / 2, (F[1] + E[1]) / 2]; met = true; } } // two ends meet halfway
+      for (let i = 0; i < O.length - 1; i++) { const [d, p] = nearSeg(E[0], E[1], O[i], O[i + 1]); if (d < bd) { bd = d; Q = p; met = false; } } }
+    corner[e] = met; if (Q && Math.hypot(Q[0] - E[0], Q[1] - E[1]) > 0.02) e ? P.push(Q) : P.unshift(Q);
+  }
+  const S = [0]; for (let i = 1; i < P.length; i++) S.push(S[i - 1] + (Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]) || 1e-5)); const L = S[S.length - 1], q = { P, S, L, ring, corner, gates: [], runs: [] };
+  let G = []; for (const p of w.k.path) { const it = whole(p); if (apart(it, me, 1)) continue; const c = it.P; for (let i = 0; i < P.length - 1; i++) { if (P[i][0] < it.X0 - 1.3 || P[i][0] > it.X1 + 1.3 || P[i][1] < it.Z0 - 1.3 || P[i][1] > it.Z1 + 1.3) continue; for (let j = 0; j < c.length - 1; j++) { if (Math.abs(P[i][0] - c[j][0]) + Math.abs(P[i][1] - c[j][1]) > 1.2) continue; const t = cross(c[j], c[j + 1], P[i], P[i + 1]); if (t < 0) continue;
+    const dx = P[i + 1][0] - P[i][0], dz = P[i + 1][1] - P[i][1], ex = c[j + 1][0] - c[j][0], ez = c[j + 1][1] - c[j][1], sin = Math.abs(dx * ez - dz * ex) / (Math.hypot(dx, dz) * Math.hypot(ex, ez) || 1), s = S[i] + t * (S[i + 1] - S[i]), [x, z] = onLine(q, s); if (!homes.some(b => inside(b, x, z))) { const h = (p.w * Math.min(1.6, 1 / Math.max(0.1, sin)) + 0.15) / 2 + 0.08; G.push([s - h, s + h]); } } } }
+  G.sort((a, b) => a[0] - b[0]); G = G.reduce((l, g) => { const o = l[l.length - 1]; if (o && g[0] < o[1] + 0.2) o[1] = Math.max(o[1], g[1]); else l.push(g); return l; }, []); q.gates = G; // from post to post
+  let R = [[0, L]]; for (const [a, b] of G) for (const k of ring ? [-L, 0, L] : [0]) R = subtract(R, a + k, b + k);
+  const n = Math.ceil(L / 0.05); let from = -1; if (homes.length) for (let i = 0; i <= n + 1; i++) { const [x, z] = onLine(q, Math.min(L - 1e-4, i * L / n)), on = i <= n && homes.some(b => inside(b, x, z, -0.08)); if (on && from < 0) from = i; else if (!on && from >= 0) { R = subtract(R, from * L / n, (i - 1) * L / n); from = -1; } }
+  R = R.filter(([a, b]) => b - a > 0.05); if (ring && R.length > 1 && R[0][0] < 0.01 && R[R.length - 1][1] > L - 0.01) { const [a] = R.pop(); R[0] = [a, L + R[0][1]]; } q.runs = R; return q;
+}
+
 export class World {
   constructor() { this.o = new Map(); this.fog = new Uint8Array(FOG * FOG); this.minis = new Map(); this.fx = new Map(); this.sw = new Map(); this.env = { ...FAIR }; this.v = 0; this.derive(); }
   // Switches: doors (shut unless told otherwise), lamps and whole houses (lit unless told otherwise). Last one to touch it wins.
@@ -75,8 +106,7 @@ export class World {
     this.stale = false; const k = this.k = { b: [], path: [], water: [], fence: [], t: [], p: [], u: [] }; for (const o of this.o.values()) k[o.u ? 'u' : o.k]?.push(o); // u: furniture put away for lack of room
     // Bridges: every stretch of path that runs over water
     this.bridges = []; for (const p of k.path) { const c = curve(p); let run = null; const wet = c.map(([x, z]) => k.water.some(q => nearCurve(q, x, z) < q.w / 2 + 0.12)); for (let i = 0; i <= c.length; i++) { if (wet[i]) { if (run === null) run = i; } else if (run !== null) { const a = Math.max(0, run - 2), b = Math.min(c.length - 1, i + 1); if (b - a > 1) this.bridges.push({ id: p.id + '~' + this.bridges.length, p: c.slice(a, b + 1), w: Math.max(0.8, p.w * 0.95) }); run = null; } } }
-    // Gates: where a path cuts through a fence
-    this.gates = new Map(); for (const f of k.fence) { const c = curve(f), g = []; for (const p of k.path) { const q = curve(p); for (let i = 0; i < c.length - 1; i++) for (let j = 0; j < q.length - 1; j++) if (Math.abs(c[i][0] - q[j][0]) + Math.abs(c[i][1] - q[j][1]) < 0.7 && cross(q[j], q[j + 1], c[i], c[i + 1]) >= 0) g.push({ at: i, w: p.w + 0.15 }); } this.gates.set(f.id, g.filter((a, i) => !g.slice(0, i).some(b => Math.abs(a.at - b.at) < 5))); }
+    this.fences = new Map(); for (const f of k.fence) this.fences.set(f.id, fenceLine(this, f));
     this.openings = new Map(); const group = new Map(k.b.map(b => [b.id, b.id])), root = i => { while (group.get(i) !== i) i = group.get(i); return i; };
     for (const a of k.b) for (const b of k.b) if (a.id < b.id && edges(a).some(e => clipEdge(e, b))) group.set(root(a.id), root(b.id));
     const doors = new Set();
@@ -121,7 +151,7 @@ function cleanObj(o) { // scenes come over the network
   if (o.k === 'b') return { id, k: 'b', ...xy, a: n(o.a, -50, 50), w: n(o.w, 1, 20, 3), d: n(o.d, 1, 20, 3), h: n(o.h, 1.1, F * H + 0.4, H), st: [1, 2, 3, 4, 5].includes(o.st) ? o.st : 1, rf: ['gable', 'hip', 'flat'].includes(o.rf) ? o.rf : 'gable', rd: o.rd ? 1 : 0, p: n(o.p, 0.4, 2.2, 1), ox: n(o.ox, -50, 50), oz: n(o.oz, -50, 50), o: (Array.isArray(o.o) ? o.o : []).slice(0, 60).map(q => ({ e: n(q?.e, 0, 15) | 0, t: n(q?.t, 0, 1, 0.5), f: n(q?.f, 0, 3) | 0, k: ['door', 'window', 'none'].includes(q?.k) ? q.k : 'window' })), ...(Array.isArray(o.iw) && o.iw.length ? { iw: o.iw.slice(0, 40).map(q => { const e = p => [n(p?.[0], -70, 70), n(p?.[1], -70, 70), n(p?.[2], -1, 3, -1) | 0]; return { f: n(q?.f, 0, F - 1) | 0, a: e(q?.a), b: e(q?.b), d: (Array.isArray(q?.d) ? q.d : []).slice(0, 8).map(p => [n(p?.[0], -70, 70), n(p?.[1], -70, 70), p?.[2] ? 1 : 0]) }; }) } : {}), ...(THEMES.includes(o.i) ? { i: o.i, r: n(o.r, 0, 999) | 0, g: n(o.g, 0, F, storeys(o)) | 0 } : {}) };
   if (o.k === 'p') return { id, k: 'p', ...xy, a: n(o.a, -50, 50), f: n(o.f, 0, F) | 0, t: PROPS.includes(o.t) ? o.t : 'barrels', ...(n(o.s, 0, 9999) | 0 ? { s: o.s | 0 } : {}), ...(typeof o.h === 'string' ? { h: o.h.slice(0, 12) } : {}), ...(o.u === 1 || o.u === 2 ? { u: o.u } : {}) };
   if (o.k === 't') { const p = pts(4); return p && { id, k: 't', p: p.slice(0, p.length - p.length % 4) }; }
-  if (['path', 'water', 'fence'].includes(o.k)) { const p = pts(2); return p && { id, k: o.k, p: p.slice(0, p.length - p.length % 2), w: n(o.w, 0.05, 6, 0.9), st: n(o.st, 0, 2) | 0 }; }
+  if (['path', 'water', 'fence'].includes(o.k)) { const p = pts(2); return p && { id, k: o.k, p: p.slice(0, p.length - p.length % 2), w: n(o.w, 0.05, 6, 0.9), st: n(o.st, 0, 2) | 0, ...(o.k === 'fence' && Number.isFinite(o.h) ? { h: clamp(o.h, 0.3, 3) } : {}) }; }
   return null;
 }
 // Sky and weather, set by the GM. h: hour, wx: weather, run: clock running since `at`.

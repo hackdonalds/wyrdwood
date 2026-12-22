@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { W, F, H, FOG, hash, strHash, inside, nearCurve, curve, edges, storeys, clamp, roofRise, toLocal, innerWalls } from './world.js';
+import { W, F, H, FOG, hash, strHash, inside, nearCurve, curve, edges, storeys, clamp, roofRise, toLocal, innerWalls, fenceH } from './world.js';
 import { Geo, M, settle } from './geo.js';
 import { Sky } from './sky.js';
 import { AO } from './ao.js';
@@ -220,7 +220,7 @@ export class Stage {
       ent('b' + b.id, [ref(b), nb, '/', st, JSON.stringify(w.openings.get(b.id))].join(), (c ? level + edges(b).map(e => +(Math.sin(e.a) * cam[0] + Math.cos(e.a) * cam[1] > 0.2)).join('') + innerWalls(b).filter(q => q.f === level).map(q => +lowIn(q, cam)).join('') : '') + (w.lit(b.id) ? '' : 'x'), (g, l) => buildHouse(w, b, g, l, cut ? { level, cam } : null), 0.13);
     }
     this.doors = []; for (const b of bs) for (const d of this.ents.get('b' + b.id)?.out.doors || []) { const key = 'd' + d.id; ent(key, JSON.stringify(d), '', g => buildDoor(d, g)); const e = this.ents.get(key); if (!e) continue; e.d = d; e.k ??= w.open(d.id) ? 1 : 0; this.doors.push(e); this.swing(e); }
-    for (const f of w.of('fence')) ent('f' + f.id, [ref(f), waters, near(f), JSON.stringify(w.gates.get(f.id))].join(), '', (g, l) => buildFence(w, f, g, l));
+    for (const f of w.of('fence')) ent('f' + f.id, [ref(f), waters, near(f), JSON.stringify([w.fences.get(f.id)].map(q => [q.runs, q.gates, q.corner, q.P[0], q.P[q.P.length - 1]]))].join(), '', (g, l) => buildFence(w, f, g, l));
     for (const p of w.of('path')) ent('s' + p.id, [ref(p), waters, near(p)].join(), '', g => buildPath(w, p, g));
     for (const q of w.of('water')) ent('k' + q.id, [ref(q), waters, paths].join(), '', (g, l) => shoreRocks(w, q, g, l));
     for (const b of w.bridges) ent('g' + b.id, b.w + b.p.map(p => p.map(v => v.toFixed(2))).join(), '', g => buildBridge(b, g));
@@ -418,6 +418,9 @@ export class Stage {
   hit(px, py, y) { const v = this.ray(px, py); if (v.y > -0.01) return null; const t = (y - this.cam.position.y) / v.y, p = this.cam.position; return { x: p.x + v.x * t, z: p.z + v.z * t }; }
   // Walk down the ray until `test` accepts a point
   march(px, py, test, step = 0.05) { const v = this.ray(px, py), p = this.cam.position; if (v.y > -0.01) return null; const t0 = Math.max(0, (13 - p.y) / v.y), t1 = (-0.3 - p.y) / v.y; for (let t = t0; t < t1; t += step) { const r = test(p.x + v.x * t, p.y + v.y * t, p.z + v.z * t); if (r) return r; } return null; }
+  onFence(o, px, py) { // where on a wall, fence or hedge a finger lands, from its top down
+    const h = fenceH(o); for (let y = h; y > 0.4; y -= 0.2) { const q = this.hit(px, py, y); if (q && nearCurve(o, q.x, q.z) < 0.24) return { ...q, y }; } const q = this.hit(px, py, 0.35); return q && nearCurve(o, q.x, q.z) < 0.42 ? { ...q, y: 0.35 } : null;
+  }
   pickBuilding(px, py) {
     const { cut, level } = this.view, bs = this.w.of('b'); return this.march(px, py, (x, y, z) => { if (y < 0) return null; for (const b of bs) { if (!inside(b, x, z, 0.1)) continue; const c = cut && level < storeys(b); let top = c ? level * H + 0.35 : b.h; if (!c && b.rf !== 'flat') { const [u, w] = toLocal(b, x, z), S = Math.min(b.w, b.d) / 2, v = b.rd ? Math.hypot(u, w) : b.rf === 'hip' ? Math.max(b.w >= b.d ? Math.abs(w) : Math.abs(u), Math.max(Math.abs(u) - b.w / 2, Math.abs(w) - b.d / 2) + S) : b.w >= b.d ? Math.abs(w) : Math.abs(u); top += roofRise(b) * clamp(1 - v / S, 0, 1); } if (y < top) return { b, x, y, z }; } return null; });
   }
@@ -428,7 +431,7 @@ export class Stage {
     const hb = this.pickBuilding(px, py), bd = hb ? at.distanceTo(V1.set(hb.x, hb.y, hb.z)) : 1e9; if (hb && want('b')) { offer(hb.b, bd); best.hit = hb; }
     if (want('p')) for (const p of w.of('p')) { const e = this.ents.get('p' + p.id), s = w.surface(p.x, p.z, p.f); if (!e || !e.a.visible) continue; const h = ray.intersectObject(e.a, false)[0]; if (h) { offer(p, h.distance - 1.4); continue; } const c = e.a.geometry.boundingSphere, q = c && this.project(c.center), d = q ? Math.hypot(q.x - px, q.y - py) : 99; if (d < 24) offer(p, at.distanceTo(c.center) - 1 + d * 0.02); }
     if (want('t')) for (const t of w.of('t')) for (let i = 0; i < t.p.length; i += 4) { const x = t.p[i], z = t.p[i + 1], s = t.p[i + 2]; if (this.far(this.wetAt, x, z) < 0.3 || this.far(this.pathAt, x, z) < 0.25) continue; const a = this.project({ x, y: 0, z }), b = this.project({ x, y: 1.8 * s, z }); if (V1.set(x, 1, z).applyMatrix4(this.cam.matrixWorldInverse).z > -1.5) continue; const r = Math.hypot(b.x - a.x, b.y - a.y) * 0.24; if (px2(a, b) < Math.max(13, r)) offer(t, at.distanceTo(V1.set(x, 0.9, z)) - 0.3, i); }
-    const g = this.hit(px, py, 0), f = this.hit(px, py, 0.35); if (g) for (const o of w.k.path.concat(w.k.water, w.k.fence)) { if (!want(o.k)) continue; const fence = o.k === 'fence', q = fence ? f : g; if (nearCurve(o, q.x, q.z) > (fence ? 0.42 : o.w / 2 + 0.12)) continue; const d = at.distanceTo(V1.set(q.x, 0, q.z)); if (d < bd + 0.4) offer(o, d - (fence ? 0.6 : o.k === 'path' ? 0.2 : 0)); }
+    const g = this.hit(px, py, 0); if (g) for (const o of w.k.path.concat(w.k.water, w.k.fence)) { if (!want(o.k)) continue; const fence = o.k === 'fence', q = fence ? this.onFence(o, px, py) : g; if (!q || !fence && nearCurve(o, q.x, q.z) > o.w / 2 + 0.12) continue; const d = at.distanceTo(V1.set(q.x, 0, q.z)); if (d < bd + 0.4) offer(o, d - (fence ? 0.6 : o.k === 'path' ? 0.2 : 0)); }
     return best;
   }
 

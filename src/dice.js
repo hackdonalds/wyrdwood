@@ -2,7 +2,7 @@
 // then worked out in one go against the real scene, and each die is turned so that the face it
 // happens to land on carries its number. Everyone gets the same numbers and nearly the same tumble.
 import * as THREE from 'three';
-import { W, H, FY, clamp, inside, storeys, roofRise, toWorld, toLocal, curve, bridgeY, innerWalls, inThick, solids as spans } from './world.js';
+import { W, H, FY, clamp, inside, storeys, roofRise, toWorld, toLocal, curve, bridgeY, innerWalls, inThick, solids as spans, onLine, fenceH } from './world.js';
 import { SIZE } from './rooms.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, LO = -4, CELL = 0.25, GN = 161, STEP = 1 / 240, G = 15, WATER = -0.15;
@@ -86,7 +86,7 @@ function obstacles(st, T) {
       else { const S = b.rd ? b.w / 2 : Math.min(b.w, b.d) / 2, P = b.p * (b.rd ? 1.25 : 1), k = Math.hypot(P, 1), al = b.w >= b.d; for (const [i, n] of walls(b, 0).entries()) { const cross = b.rd || (al ? i % 2 === 0 : i % 2 === 1); if (!cross && b.rf !== 'hip') continue; const half = b.rd || cross ? S : Math.max(b.w, b.d) / 2, c0 = n[3] - half; l.push([n[0] * P / k, 1 / k, n[2] * P / k, (b.h + 0.16 + half * P + c0 * P) / k]); } }
       prism(l, b.x, b.z, R, b.h + (cut ? 0 : roofRise(b)) + 0.2); }
     for (const t of w.of('t')) for (let i = 0; i < t.p.length; i += 4) if (near(t.p[i], t.p[i + 1])) out.push({ cyl: 1, x: t.p[i], z: t.p[i + 1], r: 0.13 * t.p[i + 2] + 0.03, y1: 1.3 });
-    for (const f of w.of('fence')) { const c = curve(f), gates = w.gates.get(f.id) || []; for (let i = 0; i + 4 < c.length; i += 4) { const [a, b] = c[i], [d, e] = c[i + 4], x = (a + d) / 2, z = (b + e) / 2; if (near(x, z) && !gates.some(q => Math.abs(q.at - i - 2) * 0.2 < q.w / 2 + 0.3)) box(x, z, Math.atan2(-(e - b), d - a), Math.hypot(d - a, e - b) / 2, 0.07, 0.62); } }
+    for (const f of w.of('fence')) { const q = w.fences.get(f.id); for (const [s, t] of q.runs) { const n = Math.max(1, Math.round((t - s) / 0.8)), l = (t - s) / n; for (let i = 0; i < n; i++) { const [a, b] = onLine(q, s + i * l), [d, e] = onLine(q, s + (i + 1) * l), x = (a + d) / 2, z = (b + e) / 2; if (near(x, z)) box(x, z, Math.atan2(-(e - b), d - a), Math.hypot(d - a, e - b) / 2, f.st === 1 ? 0.07 : 0.15, fenceH(f)); } } }
   }
   for (const p of w.of('p')) { if (FLAT.has(p.t) || !near(p.x, p.z)) continue; const s = w.surface(p.x, p.z, p.f); if (house ? s.b !== house || Math.abs(s.y - floor) > 0.2 && p.t !== 'stairs' : s.b) continue; const m = st.ents.get('p' + p.id)?.a, bb = m?.geometry.boundingBox || (m?.geometry.computeBoundingBox(), m?.geometry.boundingBox), [u, v] = SIZE[p.t] || [0.4, 0.4], y1 = bb && Number.isFinite(bb.max.y) ? bb.max.y + m.position.y : s.y + 0.6; if (p.t === 'lamp' && !house) out.push({ cyl: 1, x: p.x, z: p.z, r: 0.08, y1 }); else box(p.x, p.z, p.a, u, v, y1); }
   for (const m of w.minis.values()) { const s = w.surface(m.x, m.z, m.f); if (near(m.x, m.z) && (house ? s.b === house && Math.abs(s.y - floor) < 0.2 : !s.b)) out.push({ cyl: 1, x: m.x, z: m.z, r: 0.42, y1: s.y + 0.95, id: m.id }); }
