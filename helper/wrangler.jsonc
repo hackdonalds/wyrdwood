@@ -1,9 +1,0 @@
-// Secrets: SETUP_CODE (typed once to pair a device) and TOKEN_KEY (encrypts the ChatGPT tokens).
-{
-  "name": "wyrdwood-ai",
-  "main": "worker.js",
-  "compatibility_date": "2026-12-01",
-  "vars": { "ORIGINS": "https://hackdonalds.github.io" },
-  "durable_objects": { "bindings": [{ "name": "OWNER", "class_name": "Owner" }] },
-  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Owner"] }]
-}
