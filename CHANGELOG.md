@@ -2,7 +2,7 @@
 
 ## Unreleased
 
-- Describe a scene and ChatGPT makes the map, with minis and secret notes, on the game master's own ChatGPT plan. Needs a helper of your own, see `helper/`.
+- Describe a scene and ChatGPT makes the map, with minis and secret notes, with any ChatGPT account. With a helper of your own it takes one tap, see `helper/`.
 - A fifth kind of mini: the snow golem, on a frost base.
 
 ## 1.1.1

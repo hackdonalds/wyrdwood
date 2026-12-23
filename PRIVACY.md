@@ -26,6 +26,10 @@ The game master's latest scene is left on the relays, encrypted, so late players
 
 **The key is in the invite link**, after the `#`. Browsers do not send that part to websites. Anyone who has the link can read the table and join it, so share it only with your players. Removing a player makes a new key and a new link; what the removed player already received stays with them.
 
+## Maps made with ChatGPT, if you ask for them
+
+Wyrdwood copies a request with the text you typed about the scene. You paste it in ChatGPT yourself and copy the answer back. Nothing is sent by Wyrdwood, and your board, players and notes are not in the request. OpenAI handles what you paste under its own terms.
+
 ## The AI helper, if you use it
 
 This is off until a game master pairs a helper: a small service that they run themselves on Cloudflare. When you describe a scene, the text you type goes to that helper and on to OpenAI, with the ChatGPT account you signed in with. Your board, your players and your notes are not sent. OpenAI handles the text under its own terms.
