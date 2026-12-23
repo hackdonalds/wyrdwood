@@ -1,7 +1,7 @@
 // Mini bases: little dioramas on a turned wooden plinth. The coloured band stays the player's own.
 import { M } from './geo.js';
 export const BASES = ['Meadow', 'Cobbles', 'Forest', 'Ruins', 'Frost', 'Embers', 'Jetty'];
-export const baseOf = m => m.b ?? { knight: 1, mage: 0, goblin: 2, skeleton: 3 }[m.k] ?? 0; // until somebody chooses
+export const baseOf = m => m.b ?? { knight: 1, mage: 0, goblin: 2, skeleton: 3, golem: 4 }[m.k] ?? 0; // until somebody chooses
 const TAU = Math.PI * 2, at = (a, r) => [Math.sin(a) * r, Math.cos(a) * r];
 // The mini faces +z, so tall things stand behind it.
 export function buildBase(t, g, l) {

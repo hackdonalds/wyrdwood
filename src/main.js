@@ -14,9 +14,9 @@ import { cleanThrow, solid } from './dice.js';
 import { Sound } from './sound.js';
 import { MOODS } from './moods.js';
 import { app } from './app.js';
-import knight from './thumbs/knight.webp'; import mage from './thumbs/mage.webp'; import goblin from './thumbs/goblin.webp'; import skeleton from './thumbs/skeleton.webp';
+import knight from './thumbs/knight.webp'; import mage from './thumbs/mage.webp'; import goblin from './thumbs/goblin.webp'; import skeleton from './thumbs/skeleton.webp'; import golem from './thumbs/golem.webp';
 const mods = import.meta.glob('./mods/*.js', { eager: true, import: 'default' });
-const THUMB = { knight, mage, goblin, skeleton }, COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'];
+const THUMB = { knight, mage, goblin, skeleton, golem }, COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'];
 const thumb = k => Object.hasOwn(THUMB, k) ? THUMB[k] : app.kindThumb?.(k) || THUMB.knight; // the picture of a kind of mini
 const $ = id => document.getElementById(id);
 const store = { get(k, d) { try { return JSON.parse(localStorage.getItem('lh.' + k)) ?? d; } catch { return d; } }, set(k, v) { if (store.off) return; try { localStorage.setItem('lh.' + k, JSON.stringify(v)); } catch { store.bad?.(); store.failed = true; } } };
