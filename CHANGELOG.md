@@ -1,5 +1,9 @@
 # Changelog
 
+## 1.1.1
+
+- Tests no longer fail on slow machines, so 1.1 can go live. The game itself is the same as 1.1.0.
+
 ## 1.1.0
 
 - Ready-made maps: a dungeon, a forest camp, a market town, a harbour, a castle and a roadside inn.
