@@ -1,13 +1,18 @@
 // npm test: builds the game, serves it with a local relay, and plays every suite in a real browser.
 //   node tests/run.cjs [word ...]   only suites whose name holds one of the words, e.g. `npm test -- touch dice`
-//   SHARD=1/4  only the first of four equal parts
+//   SHARD=1/4  only the first of four parts that take about as long
+//   SET=core   only what has to pass before the site is updated; SET=rest is everything else
 //   SLOW=3     stretch every wait, for slow machines
 //   SLOTS=n  browsers at once    LIMIT=n  seconds one suite may take    KEEP=1  use the site that is already in dist
 // Any tests/*.cjs is picked up by itself. A suite fails on a bad exit code or on a line that starts with FAIL.
 const { spawn, spawnSync } = require('child_process'), fs = require('fs'), http = require('http'), net = require('net'), os = require('os'), path = require('path');
 const root = path.join(__dirname, '..'), out = path.join(__dirname, 'out'), HELPERS = new Set(['run', 'relay', 'slow']);
-const PARTS = { touch: ['walls', 'garden', 'dice', 'build', 'lines', 'sky', 'rooms', 'magic', 'play', 'edit', 'shops', 'minis'], nodes: ['lines', 'minis'] };
-const cpus = os.cpus().length, slots = +process.env.SLOTS || (process.env.CI ? 1 : Math.max(1, Math.min(3, cpus - 1))), limit = +process.env.LIMIT || (process.env.CI ? 900 : 300);
+const PARTS = { e2e: ['table', 'late'], access: ['screens', 'keys'], touch: ['walls', 'garden', 'dice', 'build', 'lines', 'sky', 'rooms', 'magic', 'play', 'edit', 'shops', 'minis'], nodes: ['lines', 'minis'] };
+// Seconds each suite takes on GitHub. Only used to share the work out evenly, so near enough is fine; the end of each run lists the real ones.
+const TIMES = { 'e2e late': 232, offline: 172, tables: 170, mymini: 156, 'access screens': 148, solid: 146, combat: 142, measure: 142, guide: 132, maps: 122, 'e2e table': 102, 'touch magic': 94, together: 88, 'nodes lines': 78, 'access keys': 76, 'nodes minis': 74, 'touch rooms': 66, 'touch build': 62, 'touch play': 60, 'touch lines': 56, height: 54, 'touch edit': 54, 'touch garden': 50, 'touch sky': 48, 'touch minis': 48, 'touch dice': 44, 'touch walls': 38, ai: 32, fence: 20, 'touch shops': 18 };
+// Drawing, playing, dice, saved boards and two players at one table: what must never go live broken.
+const CORE = new Set(['e2e table', 'together', 'offline', 'maps', 'ai', 'fence', 'touch walls', 'touch build', 'touch lines', 'touch garden', 'touch rooms', 'touch edit', 'touch dice', 'touch play', 'touch minis', 'touch shops', 'touch sky']);
+const cpus = os.cpus().length, slots = +process.env.SLOTS || (process.env.CI ? 2 : Math.max(1, Math.min(3, cpus - 1))), limit = +process.env.LIMIT || (process.env.CI ? 900 : 300);
 const words = process.argv.slice(2), kids = new Set(), sec = t => Math.round((Date.now() - t) / 1000) + 's';
 const vite = path.join(root, 'node_modules/vite/bin/vite.js'), flock = spawnSync('flock', ['--version']).status === 0; // slot.sh shares places with other runs on this machine
 
@@ -38,8 +43,9 @@ function play(job, env, n) {
   const t0 = Date.now(); fs.mkdirSync(out, { recursive: true });
   let jobs = fs.readdirSync(__dirname).filter(f => f.endsWith('.cjs') && !HELPERS.has(f.slice(0, -4))).sort().flatMap(file => { const k = file.slice(0, -4); return (PARTS[k] || [null]).map(a => ({ file, name: a ? `${k} ${a}` : k, args: a ? [a] : [] })); });
   if (words.length) jobs = jobs.filter(j => words.some(w => j.name.includes(w))); if (!jobs.length) throw new Error('no suite is called ' + words.join(', '));
-  jobs.sort((a, b) => (b.name === 'e2e') - (a.name === 'e2e')); // the longest one first
-  if (process.env.SHARD) { const [i, n] = process.env.SHARD.split('/').map(Number); jobs = jobs.filter((_, k) => k % n === i - 1); } // this machine's part of the work
+  if (process.env.SET) jobs = jobs.filter(j => CORE.has(j.name) === (process.env.SET === 'core'));
+  const long = j => TIMES[j.name] || 90; jobs.sort((a, b) => long(b) - long(a)); // the longest ones first
+  if (process.env.SHARD) { const [i, n] = process.env.SHARD.split('/').map(Number), parts = Array.from({ length: n }, () => ({ t: 0, l: [] })); for (const j of jobs) { const p = parts.reduce((a, b) => b.t < a.t ? b : a); p.t += long(j); p.l.push(j); } jobs = parts[i - 1].l; if (!jobs.length) { console.log('nothing for this machine'); process.exit(0); } } // this machine's part of the work
   let dir = path.join(root, 'dist'); if (!process.env.KEEP) { dir = tidy.dir = fs.mkdtempSync(path.join(os.tmpdir(), 'wyrdwood-')); const b = spawnSync(process.execPath, [vite, 'build', '--outDir', dir, '--emptyOutDir', '--logLevel', 'warn'], { cwd: root, stdio: 'inherit' }); if (b.status) throw new Error('the build failed'); }
   const PORT = await port(), RELAY = await port(), env = { PORT: String(PORT), RELAY: String(RELAY) };
   serve(dir).listen(PORT); start(process.execPath, ['tests/relay.cjs'], env).stderr.pipe(process.stderr);
