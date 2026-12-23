@@ -26,6 +26,12 @@ The game master's latest scene is left on the relays, encrypted, so late players
 
 **The key is in the invite link**, after the `#`. Browsers do not send that part to websites. Anyone who has the link can read the table and join it, so share it only with your players. Removing a player makes a new key and a new link; what the removed player already received stays with them.
 
+## The AI helper, if you use it
+
+This is off until a game master pairs a helper: a small service that they run themselves on Cloudflare. When you describe a scene, the text you type goes to that helper and on to OpenAI, with the ChatGPT account you signed in with. Your board, your players and your notes are not sent. OpenAI handles the text under its own terms.
+
+The helper keeps your ChatGPT sign-in and email address, encrypted. Your phone keeps only the helper's address and a key to it. "Sign out of ChatGPT" removes the sign-in from the helper. Clearing this device does not, so sign out first.
+
 ## The website
 
 The game is hosted on GitHub Pages. Like any web host, GitHub sees normal web requests: your IP address, your browser and the files it asked for. The invite key is not part of them.

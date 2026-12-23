@@ -65,6 +65,19 @@ npm run build    # static files in dist/, for any HTTPS host
 
 Every push to `main` deploys to GitHub Pages.
 
+### AI helper
+
+The game master can describe a scene and let ChatGPT make the map on their own ChatGPT plan. The sign-in may not be kept in a browser, so it lives in a small Cloudflare Worker of your own, in `helper/`. One helper serves one person. Put your site's address in `ORIGINS` in `helper/wrangler.jsonc`, then:
+
+```bash
+cd helper
+npx wrangler deploy
+npx wrangler secret put TOKEN_KEY    # any long random text
+npx wrangler secret put SETUP_CODE   # a long random code, good for pairing one device
+```
+
+In the game, open the menu, choose "Describe a scene" and enter `https://<your helper>#<SETUP_CODE>`. To pair another device, set a new `SETUP_CODE`; the old device is then let go once the new one pairs.
+
 <details>
 <summary><b>How the code fits together</b></summary>
 

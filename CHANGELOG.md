@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- Describe a scene and ChatGPT makes the map, with minis and secret notes, on the game master's own ChatGPT plan. Needs a helper of your own, see `helper/`.
+
 ## 1.1.1
 
 - Tests no longer fail on slow machines, so 1.1 can go live. The game itself is the same as 1.1.0.
