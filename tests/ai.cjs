@@ -62,7 +62,7 @@ const[tab]=await Promise.all([c.waitForEvent('page'),go.tap()]);await tab.waitFo
 await clip(back);await tap('Paste and finish');ck('the right one still works after it',await seen("You're using your ChatGPT plan"));await tap('Got it');await p.evaluate(()=>{for(const m of[...__lh.w.minis.keys()])__lh.w.minis.delete(m)});
 await p.getByLabel('What should it look like?').fill('An abbey in the reeds');await shot('describe');const wide=await p.evaluate(()=>{const s=document.getElementById('sheet');return s.scrollWidth-s.clientWidth});ck('nothing sticks out on a small phone',wide<=0,wide);
 h.ai.fail='subscription_sharing_usage_limit_exceeded';await tap('Make the map');ck('a limit is explained, and the text stays',await p.getByText('You have reached a ChatGPT usage limit.').waitFor().then(()=>true,()=>false)&&await p.getByLabel('What should it look like?').inputValue()==='An abbey in the reeds');h.ai.fail=null;
-await tap('Make the map');ck('the map is on the table',await there());await p.waitForTimeout(2500);await p.evaluate(()=>{const s=__lh.stage;s.r.setPixelRatio(1);s.dirty=true});await p.waitForTimeout(1500);await shot('map');
+await tap('Make the map');ck('the map is on the table',await there());await p.waitForTimeout(2500);await p.evaluate(()=>{const s=__lh.stage;s.r.setPixelRatio(window.small||1);s.dirty=true});await p.waitForTimeout(1500);await shot('map');
 ck('only what was typed is sent',h.ai.asked.at(-1).input[0].content==='An abbey in the reeds');ck('no ChatGPT token on the phone',await p.evaluate(()=>!/"a0"|"r0"/.test(JSON.stringify(localStorage))));
 await b.close();srv.close()};
 (async()=>{await paper();await work();if(process.argv[2]!=='paper')await play();process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.stack);process.exit(1)});

@@ -1,5 +1,5 @@
 // Loaded before every suite. SHARP=1 draws the board in full; without it the board is drawn small, as there is no graphics card and drawing is most of the work.
-// A suite that wants a sharp picture for its screenshots still asks for one with setPixelRatio(1).
+// Screenshots are small too (window.small), as nobody looks at them unless something is wrong: SHARP=1 npm test -- <suite> makes good ones.
 // THROTTLE=4 makes the browser itself that much slower, to see here what a slow machine sees.
 // On slow machines (SLOW=3, or on GitHub) every fixed wait and time limit is stretched by that much.
 const k = +process.env.SLOW || (process.env.CI ? 3 : 1);
@@ -10,6 +10,6 @@ if (k !== 1 || drag !== 1 || small) {
     for (const f of ['waitForTimeout', 'setDefaultTimeout', 'setDefaultNavigationTimeout']) { const was = p[f].bind(p); p[f] = ms => was(ms * k); }
     const wait = p.waitForFunction.bind(p); p.waitForFunction = (f, a, o) => wait(f, a, more(o)); p.setDefaultTimeout(30000); return p;
   };
-  const context = async c => { if (small) await c.addInitScript(() => Object.defineProperty(window, 'devicePixelRatio', { get: () => 0.25 })); const make = c.newPage.bind(c); c.newPage = async () => { const p = await make(); if (drag !== 1) await (await c.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: drag }); return page(p); }; return c; };
+  const context = async c => { if (small) await c.addInitScript(() => { window.small = 0.3; Object.defineProperty(window, 'devicePixelRatio', { get: () => 0.25 }); }); const make = c.newPage.bind(c); c.newPage = async () => { const p = await make(); if (drag !== 1) await (await c.newCDPSession(p)).send('Emulation.setCPUThrottlingRate', { rate: drag }); return page(p); }; return c; };
   chromium.launch = async o => { const b = await launch(o), make = b.newContext.bind(b), one = b.newPage.bind(b); b.newContext = async q => context(await make(q)); b.newPage = async q => page(await one(q)); return b; };
 }
