@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- A fifth kind of mini: the snow golem, on a frost base.
+
 ## 1.1.1
 
 - Tests no longer fail on slow machines, so 1.1 can go live. The game itself is the same as 1.1.0.

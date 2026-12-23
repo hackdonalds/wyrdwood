@@ -90,7 +90,7 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 
 **Sync.** Live messages are ephemeral events (kind 21117); the GM's latest scene is a replaceable event (kind 30078), so players can join while the GM is away. Content is NIP-44 encrypted. Scene, time and weather changes only count when signed by the GM's key, and so does who controls which mini. Every device ignores moves for a mini the sender does not control.
 
-**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/scene.js` and `THUMB` in `src/main.js`.
+**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/scene.js` and `THUMB` in `src/main.js`, with a 112 px picture in `src/thumbs`. Its first base is set in `src/bases.js`.
 
 </details>
 
@@ -98,4 +98,4 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 
 - **Sounds:** CC0 and public-domain recordings. Every recordist is listed in [`credits.json`](public/sound/credits.json) and in the game's settings.
 - **Type:** [Almendra](src/fonts/almendra-OFL.txt) and Alegreya Sans, both under the SIL Open Font License.
-- **Minis:** made with [Meshy](https://www.meshy.ai).
+- **Minis:** made with [Meshy](https://www.meshy.ai), except the snow golem, which was sculpted in code and Blender.

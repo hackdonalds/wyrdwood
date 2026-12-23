@@ -19,7 +19,7 @@ import { Director } from './director.js';
 import { Spells, Prints, within } from './fx.js';
 import { buildHouse, lowIn, buildDoor, buildProp, propContext, buildFence, buildBridge, buildPath, shoreRocks, treeModel } from './build.js';
 
-export const KINDS = { knight: 'Knight', mage: 'Wizard', goblin: 'Goblin', skeleton: 'Skeleton' };
+export const KINDS = { knight: 'Knight', mage: 'Wizard', goblin: 'Goblin', skeleton: 'Skeleton', golem: 'Snow golem' };
 export const OWN = new Map(); // kinds the GM made for this table: id → { n, s, c }, see mods/mymini.js
 export const isKind = k => typeof k === 'string' && (Object.hasOwn(KINDS, k) || OWN.has(k)), kindName = k => Object.hasOwn(KINDS, k) ? KINDS[k] : OWN.get(k)?.n || 'Mini';
 const LO = -4, HI = 36, SPAN = HI - LO, CELL = 0.25, GN = SPAN / CELL + 1, calm = matchMedia('(prefers-reduced-motion: reduce)');
