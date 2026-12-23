@@ -1,5 +1,4 @@
 .aiin{display:block;width:100%;height:46px;font:inherit;font-size:16px;color:inherit;padding:0 11px;border:1.5px solid #8a642f;border-radius:5px;background:#fff7;user-select:text;-webkit-user-select:text}.aiin:focus-visible{outline:3px solid #8a4a08}
-.aisay:empty{display:none}.aisay{font-weight:700}.aisteps{padding-left:22px;margin:12px 0}.aisteps li{margin:6px 0}.aiuse{color:var(--soft);overflow-wrap:anywhere}
-#sheet a.btn{text-decoration:none}
-.aiin+.line,.aiin+div .line,.note+.check{margin-top:14px}#sheet .aiuse a,#sheet .aisteps a,#sheet .aisay a{color:#7a1f2e;font-weight:700}
-.aicopy{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px}#sheet a.btn[aria-disabled]{opacity:.55}
+.aisay:empty{display:none}.aisay{font-weight:700}.aisteps{padding-left:22px;margin:12px 0}.aisteps li{margin:6px 0}
+.aiin+.line,.aiin+div .line,.note+.check{margin-top:14px}#sheet .aisteps a,#sheet .aisay a{color:#7a1f2e;font-weight:700}
+.aicopy{position:fixed;top:0;left:0;width:1px;height:1px;opacity:0;font-size:16px}
