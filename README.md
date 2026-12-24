@@ -84,6 +84,10 @@ Characters and the narrator are read aloud on every player's device, each in the
 - Every language at the table is made and paid for separately. With Eleven v4 Turbo a character of text costs half a credit. Lines typed by players use the voice of the device.
 - Moods go in the text: `[angry] Get out! [whispering] They are listening.`
 
+## Minis of your own
+
+Turn a photo or drawing into a standing card. Crop it, rub parts away or take the background off with one tap. That happens on the device: a plain background goes at once, and for photos a small network ([Silueta](tools/cut/README.md), Apache 2.0) is fetched once, 34 MB.
+
 ## Languages
 
 English, Turkish and Lithuanian. To add one, write `src/i18n/<code>.js` with the same keys as `tr.js` and add a line to `LANGS` in `src/i18n/index.js`. The AI helper picks the new language up by itself. `npm test -- lang` finds texts that were missed or do not fit.

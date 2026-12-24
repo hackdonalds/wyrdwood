@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.6.0
+
+- **Clean up pictures for your own minis.** Crop them, rub parts away, bring them back, or tap a patch of colour to take it off. Two fingers zoom in, and every step can be undone.
+- **Remove the background with one tap.** A plain background goes at once. For photos the game fetches what it needs once (34 MB); it works on your device, so your pictures are sent nowhere for it.
+
 ## 2.5.0
 
 - **Voices from ElevenLabs.** The game master enters a key under **Voices** in the menu, and characters and the narrator speak with lifelike voices, in every language at the table. Players hear them on their own devices and need nothing. Each character keeps one voice, which you can pick.

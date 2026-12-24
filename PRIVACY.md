@@ -26,6 +26,10 @@ The game master's latest scene is left on the relays, encrypted, so late players
 
 **The key is in the invite link**, after the `#`. Browsers do not send that part to websites. Anyone who has the link can read the table and join it, so share it only with your players. Removing a player makes a new key and a new link; what the removed player already received stays with them.
 
+## Pictures for minis of your own
+
+Cropping, erasing and removing the background happen on your device; the picture you chose is sent nowhere for it. The finished card goes to the players at your table, encrypted like the scene.
+
 ## The AI helper, if the game master connects one
 
 It is off until a game master connects an AI service of their own. From then on the game master's device sends that service what is asked, the board, the private notes, and what is told and said at the table, so that it can act and translate. Requests go straight from that device to the service; no server of Wyrdwood is in between. Names of players are taken out before anything is sent. The service handles what it gets under its own terms.

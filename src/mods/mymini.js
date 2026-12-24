@@ -11,6 +11,8 @@ import './mymini.css';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OWN } from '../scene.js';
+import { able, here, plain, figure as findFigure, SIZE as MB } from '../cut/cut.js';
+import { fresh, result, retouch } from '../cut/retouch.js';
 
 const MAX = 40, MINE = 60, CAP = 15000, AIM = 11000, GLB = 8e6, TRIS = 60000; // CAP keeps one encrypted event under 32 KB, which public relays take
 const SIZE = [[208, 260], [208, 260], [240, 240]], TALL = [1.08, 1.08, 0.94], SHAPE = ['Card', 'Arch', 'Round'], INKS = ['#f4ecd8', '#2b2320', '#a5273a', '#2f6d9c', '#3f7d3a', '#d39a2e', '#6d4391'];
@@ -160,9 +162,9 @@ export default function (app) {
     const blob = (c, t, q) => new Promise(ok => c.toBlob(ok, t, q)); let best = null; for (let k = 1; k > 0.4; k *= 0.8) { const c = k === 1 ? cv : canvas(Math.round(cv.width * k), Math.round(cv.height * k)); if (c !== cv) c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
       for (const q of [0.88, 0.8, 0.7, 0.6, 0.5]) { let b = await blob(c, 'image/webp', q); if (b?.type !== 'image/webp') b = await blob(c, 'image/jpeg', q); if (!b) continue; if (b.size <= AIM) return new Uint8Array(await b.arrayBuffer()); if (b.size <= CAP) best = b; } if (best) return new Uint8Array(await best.arrayBuffer()); } throw Error('This picture could not be made small enough. Try a simpler one.');
   }
-  function editor(src, file, glb) {
-    const fig = figure(src), view = el('canvas', { className: 'own-edit', 'aria-label': 'Drag to move, pinch to zoom' }), g = view.getContext('2d'), name = el('input', { id: 'ownn', maxLength: 20, autocomplete: 'off', value: clip(file.replace(/\.\w+$/, '').replace(/[_-]+/g, ' '), 20) }), say = el('div', { className: 'msg', role: 'status' });
-    let s = 0, ink = INKS[0], x, y, k, k0, cut = []; const zoom = el('input', { type: 'range', className: 'own-zoom', min: -1, max: 2, step: 0.01, value: 0, 'aria-label': 'Zoom', oninput: () => scale(k0 * 2 ** +zoom.value) });
+  function editor(src, file, glb, pic = fresh(src), was = null) {
+    const fig = figure(src), view = el('canvas', { className: 'own-edit', 'aria-label': 'Drag to move, pinch to zoom' }), g = view.getContext('2d'), name = el('input', { id: 'ownn', maxLength: 20, autocomplete: 'off', value: was ? was.n : clip(file.replace(/\.\w+$/, '').replace(/[_-]+/g, ' '), 20) }), say = el('div', { className: 'msg', role: 'status' });
+    let s = was?.s || 0, ink = was?.ink || INKS[0], x, y, k, k0, cut = []; const zoom = el('input', { type: 'range', className: 'own-zoom', min: -1, max: 2, step: 0.01, value: 0, 'aria-label': 'Zoom', oninput: () => scale(k0 * 2 ** +zoom.value) });
     function fit() { const [W, H] = SIZE[s], b = fig || [0, 0, src.width, src.height], bw = b[2] - b[0], bh = b[3] - b[1]; k0 = k = fig ? Math.min((W - 28) / bw, (H - 30) / bh) : Math.max(W / bw, H / bh); x = W / 2 - (b[0] + bw / 2) * k; y = fig && s < 2 ? H - 16 - b[3] * k : H / 2 - (b[1] + bh / 2) * k; zoom.value = 0; draw(); }
     function scale(n, cx = SIZE[s][0] / 2, cy = SIZE[s][1] / 2) { n = Math.min(k0 * 4, Math.max(k0 / 2, n)); x = cx - (cx - x) * n / k; y = cy - (cy - y) * n / k; k = n; zoom.value = Math.log2(k / k0); draw(); }
     function print() { const [W, H] = SIZE[s], c = canvas(W, H), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, x, y, src.width * k, src.height * k); cut = fig && !s ? cutOut(c) : []; q.globalCompositeOperation = 'destination-over'; q.fillStyle = ink; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'source-over'; if (!cut.length) { q.strokeStyle = ink; q.lineWidth = 14; trace(q, lineOf(s)); q.stroke(); } return c; }
@@ -172,9 +174,16 @@ export default function (app) {
     view.onpointermove = e => { const a = pts.get(e.pointerId); if (!a) return; const b = pos(e), o = [...pts].find(([i]) => i !== e.pointerId)?.[1]; pts.set(e.pointerId, b); if (o) { const d = Math.hypot(b[0] - o[0], b[1] - o[1]) / (Math.hypot(a[0] - o[0], a[1] - o[1]) || 1); x += (b[0] - a[0]) / 2; y += (b[1] - a[1]) / 2; scale(k * d, (b[0] + o[0]) / 2, (b[1] + o[1]) / 2); } else { x += b[0] - a[0]; y += b[1] - a[1]; draw(); } };
     view.onwheel = e => { e.preventDefault(); scale(k * 2 ** (-e.deltaY / 400), ...pos(e)); };
     const group = (c, l, f, on) => { const r = el('div', { className: c }, ...l.map((q, i) => { const b = q.b; b.onclick = () => { f(i); mark(i); }; return b; })), mark = n => [...r.children].forEach((b, i) => { b.classList.toggle('on', i === n); b.setAttribute('aria-pressed', i === n); }); mark(on); return r; };
-    const shapes = group('line own-pick', SHAPE.map((n, i) => ({ b: btn(i || !fig ? n : 'Cut-out', () => {}, 'btn') })), i => { s = i; fit(); }, 0), inks = group('own-inks', INKS.map((c, i) => { const b = btn('', () => {}, '', ['Paper', 'Black', 'Red', 'Blue', 'Green', 'Gold', 'Purple'][i] + ' edge'); b.style.background = c; return { b }; }), i => { ink = INKS[i]; draw(); }, 0);
+    const shapes = group('line own-pick', SHAPE.map((n, i) => ({ b: btn(i || !fig ? n : 'Cut-out', () => {}, 'btn') })), i => { s = i; fit(); }, s), inks = group('own-inks', INKS.map((c, i) => { const b = btn('', () => {}, '', ['Paper', 'Black', 'Red', 'Blue', 'Green', 'Gold', 'Purple'][i] + ' edge'); b.style.background = c; return { b }; }), i => { ink = INKS[i]; draw(); }, INKS.indexOf(ink));
+    // Cleaning up: by hand, or the background at once
+    const again = q => { let c; try { c = result(q); editor(c, file, glb, q, { s, ink, n: name.value }); } catch (e) { editor(src, file, glb, pic, { s, ink, n: name.value }); toast(e.message); } }, bar = el('progress', { className: 'cutbar', max: 1, value: 0, hidden: true, 'aria-label': 'Fetching…' }), easy = plain(src);
+    const off = !fig && (able || easy) ? btn(easy ? 'Remove background' : `Remove background (${MB} MB once)`, async () => {
+      if (going) return; going = true; off.disabled = true; say.textContent = app.t('One moment…'); try { const [X, Y, W, H] = pic.crop, part = canvas(W, H); part.getContext('2d').drawImage(pic.pic, -Math.round(X), -Math.round(Y)); const m = easy || await findFigure(part, v => { if (!view.isConnected) return; bar.hidden = v >= 1; bar.value = v; }); if (!view.isConnected) return;
+        const mask = canvas(pic.pic.width, pic.pic.height), q = mask.getContext('2d'); q.drawImage(pic.mask, 0, 0); q.globalCompositeOperation = 'destination-in'; const all = canvas(mask.width, mask.height); all.getContext('2d').drawImage(m, Math.round(X), Math.round(Y)); q.drawImage(all, 0, 0); again({ pic: pic.pic, mask, crop: pic.crop }); } catch (e) { say.textContent = app.t(e.message); bar.hidden = true; } going = false; off.disabled = false;
+    }, 'btn') : null; if (off && !easy) here().then(h => { if (h) off.textContent = app.t('Remove background'); });
+    const hand = btn('Crop and erase', () => retouch(app, pic, again, () => again(pic)), 'btn');
     let going = false; const save = btn('Add to the table', async () => { if (going) return; going = true; say.textContent = ''; try { const c = print(), p = cut, q = { n: clip(name.value, 20) || 'Mini', s, c: ink, p, b: await squeeze(c) }, id = await keepMine(q, glb); if (OWN.has(id)) OWN.get(id).n = q.n; $close(); add(id); app.drawStrip(); } catch (e) { say.textContent = app.t(e.message); } going = false; }, 'btn go');
-    sheet(glb ? 'The card others see' : 'Make a mini', glb ? el('p', { textContent: 'You see the 3D mini on this device. Everyone else sees this card.' }) : null, view, zoom, el('label', { textContent: 'Shape' }), shapes, el('label', { textContent: 'Edge' }), inks, el('label', { htmlFor: 'ownn', textContent: 'Name' }), name, say, save); fit();
+    sheet(glb ? 'The card others see' : 'Make a mini', glb ? el('p', { textContent: 'You see the 3D mini on this device. Everyone else sees this card.' }) : null, view, zoom, el('div', { className: 'line' }, off, hand), bar, el('label', { textContent: 'Shape' }), shapes, el('label', { textContent: 'Edge' }), inks, el('label', { htmlFor: 'ownn', textContent: 'Name' }), name, say, save); fit();
   }
   const $close = () => app.$('sheet').close();
 
