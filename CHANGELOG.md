@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.2
+
+- The frame of a house lies at its base, and so do the arrows. Height stands at the top of the wall that faces you and Roof on the ridge, both upright. New pictures show what each one does.
+
 ## 2.7.1
 
 - The handles of a house belong to it now: they lie and stand in the same space, each arrow in the middle of its wall and along the way it pulls, joined by a fine frame along the top of the walls.
