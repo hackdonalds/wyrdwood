@@ -21,19 +21,20 @@ export class Engine {
   }
   T(d, s, t = 'float32') { return new this.ort.Tensor(t, d, s); }
   static mul(M, v, n) { const o = new Float32Array(n * DIM); for (let t = 0; t < n; t++) for (let r = 0; r < DIM; r++) { let a = 0; for (let c = 0; c < Z; c++) a += M[r * Z + c] * v[t * Z + c]; o[t * DIM + r] = a; } return o; }
-  async step(S, emb, noise) { // S: { kv, n } is all that was heard and said so far
-    const t = emb.length / DIM, r = await this.lm.run({ emb: this.T(emb, [t, DIM]), past: this.T(S.kv.subarray(0, S.n * KV), [S.n, 8, 2, 8, 64]), noise: this.T(noise, [1, Z]) }); S.kv.set(r.kv.data, S.n * KV); S.n += t; return r;
+  async step(S, emb, noise, other, push) { // S: { kv, n } is all that was heard and said so far
+    const t = emb.length / DIM, r = await this.lm.run({ emb: this.T(emb, [t, DIM]), past: this.T(S.kv.subarray(0, S.n * KV), [S.n, 8, 2, 8, 64]), noise: this.T(noise, [1, Z]), other: this.T(other || new Float32Array(64), [1, 64]), push: this.T(Float32Array.of(other ? push : 1), [1]) }); S.kv.set(r.kv.data, S.n * KV); S.n += t; return r;
   }
   async voice(name) { // listening to the recording of a voice: once, then it is remembered
     let v = this.known.get(name); if (v) return v; const z = this.get('v_' + name), n = z.length / Z, e = new Float32Array((n + 1) * DIM); e.set(this.get('bosv')); e.set(Engine.mul(this.get('spk'), z, n), DIM); v = { kv: new Float32Array((n + 1) * KV), n: 0 }; await this.step(v, e, new Float32Array(Z)); if (this.known.size > 5) this.known.delete(this.known.keys().next().value); this.known.set(name, v); return v;
   }
-  /** Says a text; on(sound) gets pieces of 24 kHz sound as they are ready. mark: one of the marks the model knows, or ''. */
-  async say(text, { voice = 'bill', mark = '', seed = 1, heat = 0.3 } = {}, on = () => {}, stopped = () => false) {
+  /** Says a text; on(sound) gets pieces of 24 kHz sound as they are ready. mark: marks the model knows, or ''. push: how much is made of them.
+   *  On its own a mark is hardly heard: a calm recording wins. So every moment is thought twice, with the mark and without, and the difference is made larger. */
+  async say(text, { voice = 'bill', mark = '', push = 3, seed = 1, heat = 0.3 } = {}, on = () => {}, stopped = () => false) {
     const V = await this.voice(voice); let r = seed >>> 0 || 1; const rnd = () => { r = r + 0x6D2B79F5 | 0; let t = Math.imul(r ^ r >>> 15, 1 | r); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }, sd = Math.sqrt(heat), noise = () => Float32Array.from({ length: Z }, () => Math.sqrt(-2 * Math.log(1 - rnd())) * Math.cos(6.283185 * rnd()) * sd);
     for (const p of pieces(text, s => this.encode(s).length)) {
-      if (stopped()) return; const ids = this.encode(mark ? mark + ' ' + p : p), most = Math.ceil((ids.length / 3 + 2) * 12.5), S = { kv: new Float32Array((V.n + ids.length + most) * KV), n: V.n }; S.kv.set(V.kv); const e = new Float32Array(ids.length * DIM); ids.forEach((k, i) => e.set(this.embed.subarray(k * DIM, (k + 1) * DIM), i * DIM)); await this.step(S, e, noise());
+      if (stopped()) return; const begin = async s => { const ids = this.encode(s), S = { kv: new Float32Array((V.n + ids.length + most) * KV), n: V.n }, e = new Float32Array(ids.length * DIM); S.kv.set(V.kv); ids.forEach((k, i) => e.set(this.embed.subarray(k * DIM, (k + 1) * DIM), i * DIM)); await this.step(S, e, new Float32Array(Z)); return S; }, most = Math.ceil((this.encode(p).length / 3 + 2) * 12.5), S = await begin(mark ? mark + ' ' + p : p), P = mark && push > 1 ? await begin(p) : null;
       let last = this.bos, end = -1, D = null, wait = [], first = true; const after = p.split(' ').length < 5 ? 4 : 2, flush = async () => { if (!wait.length) return; const l = new Float32Array(wait.length * Z); wait.forEach((q, i) => l.set(q, i * Z)); wait = []; D ||= this.fresh(); const w = await this.decode(D, l); if (first) { for (let i = 0; i < 120; i++) w[i] *= i / 120; first = false; } on(w); };
-      for (let i = 0; i < most && !stopped(); i++) { const q = await this.step(S, Engine.mul(this.inp, last, 1), noise()); if (end < 0 && i >= 6 && q.eos.data[0] > -1) end = i; if (end >= 0 && i >= end + after) break; last = Float32Array.from(q.latent.data); wait.push(last); if (wait.length >= (first ? 4 : 8)) await flush(); }
+      for (let i = 0; i < most && !stopped(); i++) { const e = Engine.mul(this.inp, last, 1), o = P && (await this.step(P, e, new Float32Array(Z))).cond.data, q = await this.step(S, e, noise(), o, push); if (end < 0 && i >= 6 && q.eos.data[0] > -1) end = i; if (end >= 0 && i >= end + after) break; last = Float32Array.from(q.latent.data); wait.push(last); if (wait.length >= (first ? 4 : 8)) await flush(); }
       await flush();
     }
   }

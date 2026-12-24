@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.4.0
+
+- **Moods you can hear.** Anger, fear, joy, surprise, shouting and the others are several times stronger in the English voices. If you have the voices already, tap **Update the voices** (13 MB).
+
 ## 2.3.1
 
 - The AI helper keeps the voice you gave a character, unless you ask for another one.

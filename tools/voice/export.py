@@ -9,11 +9,11 @@ def attn(L,x,past,pos,H,D,ctx,first=None): # past: [2,P,H,D]
     m=kv.shape[1];pk=torch.arange(m)-m+n;pq=torch.arange(n);d=pq[:,None]-pk[None];ok=(d>=0)&(d<ctx);ok=ok if first is None else ok&((pk+first)>=0)[None];a=(q.transpose(0,1)@K.transpose(1,2))/math.sqrt(D);a=a.masked_fill(~ok[None],-1e9).softmax(-1);return L.self_attn.out_proj((a@V).transpose(0,1).reshape(n,H*D)),kv
 class LM(nn.Module):
     def __init__(s): super().__init__();s.l=lm
-    def forward(s,emb,past,noise):
+    def forward(s,emb,past,noise,other,push):
         x=emb;pos=torch.arange(emb.shape[0])+past.shape[0];out=[]
         for i,L in enumerate(s.l.transformer.layers):
             a,kv=attn(L,L.norm1(x),past[:,i].transpose(0,1),pos,8,64,10**6);x=x+a;x=x+L.linear2(F.gelu(L.linear1(L.norm2(x)),approximate='tanh'));out.append(kv[:,-emb.shape[0]:])
-        z=s.l.z_proj(s.l.out_norm(x)[-1:]);return s.l.flow_net(z,noise),s.l.out_eos(z),torch.stack(out).permute(2,0,1,3,4)
+        z=s.l.z_proj(s.l.out_norm(x)[-1:]);return s.l.flow_net(other+push*(z-other),noise),s.l.out_eos(z),torch.stack(out).permute(2,0,1,3,4),z
 C=49 # what the decoder remembers of each of its layers
 class Dec(nn.Module):
     def __init__(s): super().__init__();s.q=mi.quantizer;s.up=mi.upsample.convtr;s.t=mi.decoder_transformer;s.d=mi.decoder;s.std=nn.Parameter(lm.emb_std);s.mean=nn.Parameter(lm.emb_mean)
@@ -59,6 +59,6 @@ if __name__=='__main__':
     kv=torch.zeros(12,2,C,4,32);o=[];pos=0;s2=st
     for c in(1,3,5): y,kv,*s2=D(lat[pos:pos+c],torch.tensor(pos*16),kv,*s2);o.append(y);pos+=c
     print('decoder differs by',float((torch.cat(o)-ref).abs().max()),'of',float(ref.abs().max()))
-    emb=torch.randn(7,512)*.3;S=init_states(lm,1,7);n=torch.randn(1,32);x=lm.transformer(emb[None],S);z=lm.z_proj(lm.out_norm(x)[:,-1]);r=lm.flow_net(z,n);p=torch.zeros(0,8,2,8,64);a,e,k=A(emb[:4],p,n);a,e,k=A(emb[4:],k,n);print('language model differs by',float((a-r).abs().max()))
-    torch.onnx.export(A,(emb[:4],torch.zeros(5,8,2,8,64),n),'mo/lm.onnx',input_names=['emb','past','noise'],output_names=['latent','eos','kv'],dynamic_axes={'emb':{0:'t'},'past':{0:'p'},'kv':{0:'t'}},opset_version=17,dynamo=False)
+    emb=torch.randn(7,512)*.3;S=init_states(lm,1,7);n=torch.randn(1,32);x=lm.transformer(emb[None],S);z=lm.z_proj(lm.out_norm(x)[:,-1]);r=lm.flow_net(z,n);p=torch.zeros(0,8,2,8,64);O=torch.zeros(1,64);o=torch.ones(1);a,e,k,_=A(emb[:4],p,n,O,o);a,e,k,_=A(emb[4:],k,n,O,o);print('language model differs by',float((a-r).abs().max()))
+    torch.onnx.export(A,(emb[:4],torch.zeros(5,8,2,8,64),n,O,o),'mo/lm.onnx',input_names=['emb','past','noise','other','push'],output_names=['latent','eos','kv','cond'],dynamic_axes={'emb':{0:'t'},'past':{0:'p'},'kv':{0:'t'}},opset_version=17,dynamo=False)
     nm=['s%d'%i for i in range(len(st))];torch.onnx.export(D,(lat[:3],torch.tensor(0),torch.zeros(12,2,C,4,32),*st),'mo/dec.onnx',input_names=['lat','pos','kv']+nm,output_names=['wav','kv_']+[x+'_' for x in nm],dynamic_axes={'lat':{0:'n'},'wav':{0:'w'}},opset_version=17,dynamo=False)
