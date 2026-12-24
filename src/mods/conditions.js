@@ -20,6 +20,7 @@ export default app => {
   const names = m => (m.cd || []).map(i => CONDS[i][0]).join(', ');
   app.condBadges = (m, max = 3) => { const l = m.cd || []; if (!l.length) return null; return el('div', { className: 'cds' }, ...l.slice(0, max).map(i => el('i', { html: CONDS[i][1], className: 'cd c' + i, title: CONDS[i][0] })), l.length > max ? el('b', { textContent: '+' + (l.length - max) }) : null); };
   function flip(m, i) { if (!app.can(m)) return; const s = new Set(m.cd || []); s.has(i) ? s.delete(i) : s.add(i); m.cd = s.size ? [...s].sort((a, b) => a - b) : undefined; m.ct = Math.max(Date.now(), (m.ct || 0) + 1); app.send({ t: 'look', id: m.id, ...app.look(m) }); app.keep(); app.stage.dirty = true; app.drawStrip(); }
+  app.setConds = (m, l) => { m.cd = l.length ? [...new Set(l)].sort((a, b) => a - b) : undefined; m.ct = Math.max(Date.now(), (m.ct || 0) + 1); app.send({ t: 'look', id: m.id, ...app.look(m) }); app.keep(); app.stage.dirty = true; app.drawStrip(); };
   let show = null; // redraws the open sheet when somebody else changes the mini
   function open(id) {
     const box = el('div', { className: 'cdgrid' }); let was;

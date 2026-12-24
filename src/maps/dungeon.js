@@ -25,7 +25,7 @@ export function make() {
   k.wall([24, 27.4, 26.5, 26.8, 30.6, 27.4], 0.5); k.wall([12.8, 31.6, 13, 29.6], 0.7); k.wall([19.6, 29.4, 21.8, 29.8], 0.6);
   for (const [x, z, a] of [[25.2, 28.6, 0.1], [27.2, 28.4, -0.08], [29, 28.9, 0.2], [26, 30.6, -0.1], [28.3, 30.8, 0.05]]) p('grave', x, z, a);
   p('brazier', 14.2, 27.7); p('brazier', 17.8, 27.7); p('rock', 21.6, 27.2, 0.4); p('rock', 1.2, 20, 1); p('rock', 3, 2.6, 2); p('cart', 10.6, 30.2, 1.9); p('rock', 31, 14, 0.7);
-  k.mini('knight', 'Brann', 15.4, 29.6, 20, 'red', N); k.mini('mage', 'Odo', 16.7, 30.3, 14, 'blue', N); k.mini('goblin', 'Snik', 14.2, 15.8, 7, 'green', S); k.mini('goblin', 'Grub', 8.6, 14.8, 7, 'green', WEST); k.mini('skeleton', 'Rattle', 25.4, 20.2, 13, 'grey', N); k.mini('skeleton', 'The Warden', 16.5, 7.3, 26, 'gold', S);
+  k.mini('knight', 'Brann', 15.4, 29.6, 20, 'red', N); k.mini('mage', 'Odo', 16.7, 30.3, 14, 'blue', N); k.mini('goblin', 'Snik', 14.2, 15.8, 7, 'green', S); k.mini('spider', 'Grub', 8.6, 14.8, 11, 'green', WEST); k.mini('skeleton', 'Rattle', 25.4, 20.2, 13, 'grey', N); k.mini('skeleton', 'The Warden', 16.5, 7.3, 26, 'gold', S);
   k.trees((x, z) => !box(1.5, 3.5, 31, 27)(x, z) && !box(10, 26, 22, 33)(x, z), { max: 110, pine: () => 0.75, gap: 1.3 });
   k.hide(() => true); k.hide(box(13, 23.2, 19, 26.6), 0); k.hide((x, z) => z > 26.5 && Math.hypot((x - 16) / 1.5, z - 30) < 5.4, 0);
   k.env = { h: 20.4, wx: 'clear', s: 2, m: 2 }; return k.done();

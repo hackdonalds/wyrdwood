@@ -1,9 +1,18 @@
 # Changelog
 
-## Unreleased
+## 2.0.0
 
-- Describe a scene and ChatGPT makes the map, with minis and secret notes, with any ChatGPT account.
-- A fifth kind of mini: the snow golem, on a frost base.
+Wyrdwood has an AI helper of its own, and speaks your language.
+
+- **A helper that works in the background.** Tap the ember, say or type what should happen, and go on playing. The ember shows how far it is; a tap on it shows every step. It builds and changes the board, moves and plays the monsters, rolls real dice, keeps the turns, sets the sky, tells the story, writes letters and clues, keeps your notes and looks things up in what happened so far. Everything it did can be taken back with one tap. It only asks first before it replaces the board, deletes a scene, takes a player off the table or changes the link.
+- **New maps draw themselves** on a small sketch while you play on. A photo or a sketch of yours can become a map too.
+- **Everyone in their own language.** English, Turkish and Lithuanian: buttons and menus follow the phone, and what is told, said, written or named at the table appears for each player in their own language. Nobody translates by hand.
+- **Minis speak.** You decide who they are, how they talk and how they sound; they speak over their heads with the voices of the device, each in the language of the listener. If you like, they answer by themselves when a player talks to them.
+- **Story:** narration, letters and clues (also for one player only), and a book of everything told so far. Players can talk to each other and to the minis, by typing or by voice.
+- **Players may have a helper as well**, if the GM allows it. It can do no more than the player could.
+- Works with OpenRouter (one tap to connect) or any service that speaks OpenAI's chat format. No server of ours is in between; the key stays on your device, encrypted. Without an AI everything else works as before, and a new map can still be made with ChatGPT by copy and paste.
+- **Nineteen new minis:** ranger, rogue, dwarf, priest, bard, farmer, villager, innkeeper, merchant, guard, queen, orc, ghost, wolf, giant spider, bear, troll, dragon and a snow golem. They live in the ready-made maps too, and the AI casts them.
+- Safer: only the game's own code can run in the page, and names of players are never treated as markup.
 
 ## 1.1.1
 

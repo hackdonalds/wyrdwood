@@ -65,9 +65,17 @@ npm run build    # static files in dist/, for any HTTPS host
 
 Every push to `main` deploys to GitHub Pages.
 
-### Maps made with ChatGPT
+## The AI helper
 
-In the menu, tap "Describe a scene". The request is copied for you: paste it in ChatGPT, copy the answer, come back and tap "Use the answer". Any ChatGPT account will do.
+Open the menu and tap **Connect an AI** (game master only). OpenRouter connects with one tap; any other service that speaks OpenAI's chat format and allows web pages works with its address, key and model. The default model is a quick and cheap one: most requests take one to five seconds and cost a fraction of a cent.
+
+Then tap the ember and say what should happen: *"Two goblins ambush them at the bridge"*, *"Add a smithy next to the tavern"*, *"Let the innkeeper refuse, but nervously"*, *"What happened so far?"*. It runs in the background while everyone plays on.
+
+A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answers. With the plan you can still make new maps by copy and paste.
+
+## Languages
+
+English, Turkish and Lithuanian. To add one, write `src/i18n/<code>.js` with the same keys as `tr.js` and add a line to `LANGS` in `src/i18n/index.js`. The AI helper picks the new language up by itself. `npm test -- lang` finds texts that were missed or do not fit.
 
 <details>
 <summary><b>How the code fits together</b></summary>
@@ -90,11 +98,14 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/quality.js` | Trades detail for speed on slow phones. |
 | `src/main.js` | Interface, touch input and table state. |
 | `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, conditions, notes, ruler, own minis, tour. |
+| `src/ai/` | The AI helper: the connection (`link`, `wire`), the agent (`agent`, on [pi-agent-core](https://github.com/earendil-works/pi)), what it can see and do (`tools`), translation (`words`), voices (`voice`). |
+| `src/i18n/` | The languages. |
+| `src/maps/plan.js` | Turns a written plan into a map, or adds it to the board. |
 | `tests/` | Browser tests. `npm test` runs them all. |
 
 **Sync.** Live messages are ephemeral events (kind 21117); the GM's latest scene is a replaceable event (kind 30078), so players can join while the GM is away. Content is NIP-44 encrypted. Scene, time and weather changes only count when signed by the GM's key, and so does who controls which mini. Every device ignores moves for a mini the sender does not control.
 
-**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/scene.js` and `THUMB` in `src/main.js`, with a 112 px picture in `src/thumbs`. Its first base is set in `src/bases.js`.
+**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/scene.js` and `KIND` in `src/maps/plan.js` (so the AI knows it), with a 112 px picture in `src/thumbs`. Its first base is set in `src/bases.js`, its voice in `src/mods/cast.js`.
 
 </details>
 

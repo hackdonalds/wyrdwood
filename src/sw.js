@@ -21,6 +21,8 @@ async function fresh(q, key, ms) {
   try { const r = await soon(net, ms); return r.ok || r.type === 'opaqueredirect' ? r : kept; } catch { net.catch(() => {}); return kept; }
 }
 async function asset(q) { return await caches.match(q.url, any).catch(() => null) || fetch(q); }
+// Minis that do not come with the first visit are kept once they were on a board.
+async function later(e) { const c = await caches.open(SOUND).catch(() => null), k = await c?.match(e.request.url, any); if (k) return k; const r = await fetch(e.request); if (r.ok && c) e.waitUntil(c.put(e.request.url, r.clone()).catch(() => { /* no room */ })); return r; }
 // Sounds are kept whole when first asked for; players that ask for a part get that part.
 async function sound(e) {
   const u = e.request.url, c = await caches.open(SOUND).catch(() => null); let r = await c?.match(u, any);
@@ -33,5 +35,5 @@ async function sound(e) {
 self.addEventListener('fetch', e => {
   const q = e.request, u = new URL(q.url); if (q.method !== 'GET' || u.origin !== base.origin || !u.pathname.startsWith(base.pathname)) return; u.search = u.hash = '';
   if (q.mode === 'navigate') { if (u.href === HOME || u.href === HOME + 'index.html') e.respondWith(fresh(q, HOME, 2500)); return; }
-  if (u.href.startsWith(HOME + 'assets/')) e.respondWith(asset(q)); else if (/\.mp3$/.test(u.pathname)) e.respondWith(sound(e)); else if (list.has(u.href)) e.respondWith(fresh(q, u.href, 2000));
+  if (u.href.startsWith(HOME + 'assets/')) e.respondWith(asset(q)); else if (/\.mp3$/.test(u.pathname)) e.respondWith(sound(e)); else if (/\/minis\/\w+\.glb$/.test(u.pathname) && !list.has(u.href)) e.respondWith(later(e)); else if (list.has(u.href)) e.respondWith(fresh(q, u.href, 2000));
 });

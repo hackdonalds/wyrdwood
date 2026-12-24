@@ -57,6 +57,7 @@ export default app => {
   // The slim bar in Play, and the ring under whoever is up. The ring hangs on the mini itself, so fog and floors hide both together.
   const bar = el('div', { id: 'turnbar', hidden: true, role: 'group', 'aria-label': 'Turn order' }); document.body.append(bar);
   const mark = new THREE.Group(), gold = new THREE.MeshBasicMaterial({ color: 0xffc23d }), flat = (g, x = 0, z = 0, a = 0) => { const m = new THREE.Mesh(g, gold); m.rotation.set(-Math.PI / 2, 0, a); m.position.set(x, 0.035, z); mark.add(m); }; flat(new THREE.RingGeometry(0.56, 0.61, 48)); { const g = new THREE.CircleGeometry(0.1, 3); for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2; flat(g, Math.sin(a) * 0.68, Math.cos(a) * 0.68, a + Math.PI / 2); } }
+  app.turns = { get now() { return S; }, start(ids) { const l = ids.map(i => mini(i)).filter(m => m?.hp > 0).slice(0, 60); if (!l.length) return false; S = { ...S, l: l.map(m => [m.id, null]), r: 0, c: '' }; rollAll(); begin(); return true; }, step, end: () => set({ l: [], r: 0, c: '' }), join: i => { if (!S.l.some(q => q[0] === i)) { place(i, app.fair(20)); set({}); } } }; // for the AI helper
   let sig = '';
   function draw() {
     const on = S.l.length > 0 && app.mode === 'play'; bar.hidden = !on; document.body.classList.toggle('fight', on); re?.();

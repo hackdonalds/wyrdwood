@@ -36,7 +36,7 @@ export default function measure(app) {
   let own = null, reach = null, step = null, reachKey = ''; const others = new Map(); app.rulers = { get own() { return own; }, others, get P() { return P; }, get reach() { return reach; } };
   function show() {
     if (P.length < 2) { own?.gone(); own = null; total = null; } else { own ||= new Band(true); const l = legs(w, P, walk); total = l.len; own.draw(l.line, app.tint(app.me), false); const last = l.len - l.ends.at(-2); own.say(feet(l.len) + (P.length > 2 ? ` (+${Math.round(last * 5)})` : '')); }
-    const s = document.querySelector('#strip .measure .sum'); if (s) s.textContent = sum();
+    const s = document.querySelector('#strip .measure .sum'); if (s) s.textContent = app.t(sum());
   }
   const sum = () => total === null ? 'Drag to measure' : feet(total);
   // At most one message every 300 ms, and always the last one.

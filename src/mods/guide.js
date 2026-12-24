@@ -12,6 +12,7 @@ export default function guide(app) {
     { text: 'Pull an arrow to move a wall. Tap a house first if you see no arrows.', at: () => app.act ? null : q('#grips .grip:not([hidden])'), start: sizes, done: s => !app.act && sizes() !== s },
     { text: 'Tap Path, then draw one with your finger.', at: () => seg(1) || dock('Path'), start: () => count('path'), done: n => !app.act && count('path') > n },
     { text: 'Add a mini: tap Minis, then pick one.', at: () => seg(1) || dock('Minis') || q('#strip .mini button'), start: () => w.minis.size, done: n => w.minis.size > n },
+    { text: 'Tap the ember: your AI helper builds, plays the monsters and tells the story while you play on.', at: () => q('#spark:not([hidden])'), done: () => !!q('#agent:not([hidden])') },
     { text: 'Invite players here. Once they join, the same page lets you hand out minis.', at: () => q('#top .pod:not(.seg) button:last-child'), done: () => $('sheet').open && $('sheet').querySelector('h2')?.textContent === 'Players' },
     { text: 'In Play, Fog under Tools hides the board. Reveal it with a finger as the party explores.', at: () => openTools('fog'), done: () => app.playTool === 'fog' }];
   const PLAYER = [cam,
@@ -23,11 +24,11 @@ export default function guide(app) {
   function stop(end) { if (!run) return; clearInterval(run.t); run.box.remove(); run.ring.remove(); store.set(run.key, 1); run = null; if (end) last(); }
   function go(i) {
     const S = run.steps; while (S[i]?.skip?.()) i++; if (i >= S.length) return stop(true); run.i = i; run.s = S[i]; run.from = S[i].start?.(); 
-    run.n.textContent = `${i + 1} of ${S.length}`; run.next.textContent = i === S.length - 1 ? 'Done' : 'Next'; tick();
+    run.n.textContent = app.t(`${i + 1} of ${S.length}`); run.next.textContent = app.t(i === S.length - 1 ? 'Done' : 'Next'); tick();
   }
   function tick() {
     if (!run) return; const s = run.s; let done = false, r = null; try { done = s.done(run.from); } catch { /* the control is not there */ } if (done) return go(run.i + 1);
-    const text = typeof s.text === 'function' ? s.text() : s.text; if (run.p.textContent !== text) run.p.textContent = text; const busy = $('sheet').open || document.body.classList.contains('film'); run.box.hidden = busy; if (busy) { run.ring.hidden = true; return; }
+    const text = typeof s.text === 'function' ? s.text() : s.text; if (run.p.textContent !== text) run.p.textContent = app.t(text); const busy = $('sheet').open || document.body.classList.contains('film'); run.box.hidden = busy; if (busy) { run.ring.hidden = true; return; }
     try { const e = s.at?.(); r = e?.getBoundingClientRect ? e.getBoundingClientRect() : e; } catch { /* point at nothing */ } if (r && (!r.width || r.left + r.width < 0 || r.top + r.height < 0 || r.left > innerWidth || r.top > innerHeight)) r = null;
     const box = run.box, bw = box.offsetWidth, bh = box.offsetHeight, wide = innerWidth > innerHeight && innerHeight <= 560, right = wide ? 130 : 60; run.ring.hidden = !r; let top = wide ? 62 : 76, left = wide ? 62 : 10;
     if (r) { const up = r.top + r.height / 2 < innerHeight / 2; run.ring.className = up ? 'up' : 'down'; Object.assign(run.ring.style, { left: r.left - 4 + 'px', top: r.top - 4 + 'px', width: r.width + 8 + 'px', height: r.height + 8 + 'px' });

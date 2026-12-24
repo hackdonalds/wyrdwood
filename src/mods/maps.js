@@ -10,9 +10,9 @@ export default function (app) {
   const indoors = () => w.of('b').reduce((a, b) => a + (b.rf === 'flat' && b.h < 2 ? b.w * b.d : 0), 0) > 300; // a dungeon: nothing to see until its roofs are off
   const look = () => { if (w.bd === seen) return; seen = w.bd; if (indoors()) app.setLevel(0, true); }; app.on('scene', look); app.on('open', () => { seen = -1; look(); });
   async function open(m, card) {
-    if (busy) return; busy = true; const about = card.querySelector('small'); about.textContent = 'Opening…'; card.setAttribute('aria-busy', 'true');
+    if (busy) return; busy = true; const about = card.querySelector('small'); about.textContent = app.t('Opening…'); card.setAttribute('aria-busy', 'true');
     try { await new Promise(r => setTimeout(r, 30)); const ok = await app.scenes.start({ n: m.name, blank: m.blank, s: m.make() }); if (ok && m.blank) app.setMode('build'); }
-    catch (e) { console.warn('map not opened', e); app.toast('This map could not be opened. Nothing was changed.'); } finally { busy = false; about.textContent = m.about; card.removeAttribute('aria-busy'); }
+    catch (e) { console.warn('map not opened', e); app.toast('This map could not be opened. Nothing was changed.'); } finally { busy = false; about.textContent = app.t(m.about); card.removeAttribute('aria-busy'); }
   }
   app.maps = () => app.sheet('New scene', el('p', { textContent: 'Pick a map and everyone at the table sees it. The board you have now is kept in your scenes first.' }), app.scenes.bring(), el('div', { className: 'maps' }, ...[...MAPS, blank].map(m => { const b = btn('', () => open(m, b), 'map'); b.append(el('img', { src: pic(m.id), alt: '', width: 184, height: 138 }), el('b', { textContent: m.name }), el('small', { textContent: m.about })); return b; })));
   app.menu.push(() => app.isGM ? [el('h3', { textContent: 'New scene' }), el('p', { textContent: 'Start from a dungeon, a town, a castle and more, or from an empty field.' }), el('div', { className: 'line' }, btn('Choose a map', app.maps, 'btn go'))] : null);

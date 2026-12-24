@@ -30,6 +30,16 @@ The game master's latest scene is left on the relays, encrypted, so late players
 
 Wyrdwood copies a request with the text you typed about the scene. You paste it in ChatGPT yourself and copy the answer back. Nothing is sent by Wyrdwood, and your board, players and notes are not in the request. OpenAI handles what you paste under its own terms.
 
+## The AI helper, if the game master connects one
+
+It is off until a game master connects an AI service of their own. From then on the game master's device sends that service what is asked, the board, the private notes, and what is told and said at the table, so that it can act and translate. Requests go straight from that device to the service; no server of Wyrdwood is in between. Names of players are taken out before anything is sent. The service handles what it gets under its own terms.
+
+The key to the service is kept on the game master's device, encrypted. It is not part of the table, of scene files or of invite links. "Disconnect" removes it.
+
+Players: what you say with "Say something" or to a mini goes through the game master's AI in the same way, so it can appear in everybody's language.
+
+The microphone uses the speech recognition of your browser. Some browsers send the sound to their maker for that. Reading aloud uses the voices of your device; some of those work online.
+
 ## The website
 
 The game is hosted on GitHub Pages. Like any web host, GitHub sees normal web requests: your IP address, your browser and the files it asked for. The invite key is not part of them.

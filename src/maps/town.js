@@ -14,7 +14,7 @@ export function make() {
   p('well', 23.8, 19.4, 0.3); p('trough', 5, 19.2); p('hay', 4.6, 22.4, 0.3); p('woodpile', 11.5, 22.4, E); p('grindstone', 10.7, 19.6, 0.4); p('garden', 28, 25.2, 0.1); p('garden', 29.4, 24, E); p('laundry', 24.2, 26, 0.3); p('barrels', 25.2, 10.2); p('crates', 18, 23, 1.5); p('garden', 11, 30.2); p('hive', 6.6, 28.6, 0.6); p('scarecrow', 5.8, 26, 0.4);
   for (const [x, z, a] of [[9.8, 4, 0.1], [9.6, 6, -0.1], [18, 3.4, 0.05], [17.8, 5.4, -0.08]]) p('grave', x, z, a);
   k.fence([8, 2, 7.8, 5, 9, 7.2, 11, 7.4]); k.fence([24.4, 29, 25, 26.8, 28, 27, 31, 26.4, 31, 21]); k.hedge([1.6, 14.6, 1.4, 11, 3, 9.6], 0.6); k.fence([8, 30.6, 8, 32, 13.4, 32, 13.8, 29.6]); k.wall([18.6, 1.6, 20, 2, 27, 2.4, 31, 5, 31.4, 13], 0.7);
-  k.mini('knight', 'Brann', 14, 17.4, 20, 'red', E); k.mini('mage', 'Odo', 17.9, 17.6, 14, 'violet', WEST); k.mini('knight', 'Captain Hale', 9, 17.7, 22, 'blue', E); k.mini('mage', 'Mira', 18.6, 11.9, 10, 'gold', S); k.mini('goblin', 'Snik', 24.4, 24.2, 7, 'green', WEST);
+  k.mini('knight', 'Brann', 14, 17.4, 20, 'red', E); k.mini('mage', 'Odo', 17.9, 17.6, 14, 'violet', WEST); k.mini('guard', 'Captain Hale', 9, 17.7, 22, 'blue', E); k.mini('villager', 'Mira', 18.6, 11.9, 10, 'gold', S); k.mini('goblin', 'Snik', 24.4, 24.2, 7, 'green', WEST);
   k.trees((x, z) => Math.hypot(x - 16, z - 16) > 14.6 || Math.sin(x * 1.7) + Math.cos(z * 1.4) > 1.35 && Math.hypot(x - 16, z - 16) > 6.4, { max: 120, gap: 1.5, pine: () => 0.1 });
   k.furnish(); k.env = { h: 11, wx: 'clear', s: 1 }; return k.done();
 }

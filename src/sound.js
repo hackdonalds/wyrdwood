@@ -21,6 +21,7 @@ export class Sound {
     } catch { this.vol = 0; /* no sound on this device */ }
   }
   volume(v) { this.vol = v; if (v) this.wake(); if (this.out) { this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.05); if (!v) this.c.suspend(); } }
+  duck(on) { if (this.out) this.out.gain.setTargetAtTime(on ? this.vol * 0.35 : this.vol, this.c.currentTime, 0.15); } // while somebody speaks
   load(n) {
     let q = this.bufs.get(n); if (!q) this.bufs.set(n, q = fetch(URL0 + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => this.c.decodeAudioData(b, ok, no)?.catch?.(() => {}))).catch(() => null)); return q;
   }

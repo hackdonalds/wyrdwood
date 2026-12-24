@@ -11,7 +11,7 @@ export function make() {
   for (const [x, z] of [[9.4, 14.4], [10.8, 10.9], [14.7, 10.1], [17.5, 13]]) p('tent', x, z, Math.atan2(13.2 - x, 14.6 - z));
   p('woodpile', 12.8, 11.3, 0.2); p('cauldron', 15.6, 16.8); p('barrels', 16.8, 10.9, 0.4); p('crates', 9, 12.5, 1.1); p('sacks', 12.7, 9.8, 0.2); p('chest', 8.9, 16.2, WEST); p('weapons', 16.2, 9, 2.7); p('laundry', 17.6, 15.6, 1.2);
   p('cart', 5.4, 17.2, 1.3); p('hay', 3.6, 18.8, 0.4); p('trough', 6.4, 21.6, 0.2); p('target', 14.6, 23.4, -0.6); p('dummy', 12.4, 24.2, 0.3); p('sign', 12.9, 20.5, 0.4); p('rock', 18.6, 22.2, 1); p('rock', 17.8, 5.6, 0.3); p('rock', 3.6, 27, 2); p('boat', 21.9, 21.4, 0.25);
-  k.mini('knight', 'Brann', 12, 17.2, 20, 'red', N); k.mini('mage', 'Odo', 15.4, 13.6, 14, 'blue', WEST); k.mini('goblin', 'Snik', 24.6, 16.6, 7, 'green', WEST); k.mini('goblin', 'Grub', 28.2, 12.6, 7, 'green', WEST); k.mini('goblin', 'Moss', 25.8, 21.6, 9, 'gold', WEST);
+  k.mini('knight', 'Brann', 12, 17.2, 20, 'red', N); k.mini('mage', 'Odo', 15.4, 13.6, 14, 'blue', WEST); k.mini('goblin', 'Snik', 24.6, 16.6, 7, 'green', WEST); k.mini('goblin', 'Grub', 28.2, 12.6, 7, 'green', WEST); k.mini('troll', 'Moss', 25.8, 21.6, 30, 'gold', WEST);
   k.trees((x, z) => Math.hypot((x - 13) / 1.25, z - 15.4) > 7.6 + Math.sin(x * 1.3) * 0.7 && Math.hypot(x - 26.8, z - 9.4) > 4.2 && !(z > 21 && Math.hypot(x - 13.4, z - 23) < 2.8), { max: 235, gap: 1.15, pine: (x, z) => 0.2 + (z < 12) * 0.5 });
   k.furnish(); k.hide((x, z) => x > 23.4 && z < 13 + Math.sin(x) && Math.hypot(x - 26.8, z - 8.4) < 6); k.env = { h: 18.4, wx: 'clear', s: 2, m: 1 }; return k.done();
 }

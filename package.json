@@ -1,6 +1,6 @@
 {
   "name": "wyrdwood",
-  "version": "1.1.1",
+  "version": "2.0.0",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
@@ -9,6 +9,8 @@
     "deploy": "vite build && npx wrangler deploy"
   },
   "dependencies": {
+    "@earendil-works/pi-agent-core": "^1.11.0",
+    "@earendil-works/pi-ai": "^1.11.0",
     "@fontsource/alegreya-sans": "^5.3.1",
     "nostr-tools": "^2.26.1",
     "qrcode-generator": "^2.0.4",

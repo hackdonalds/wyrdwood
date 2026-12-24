@@ -1,38 +1,127 @@
-// Describe a scene and get a map, made by ChatGPT. Nothing is sent from here: the request is copied, the GM pastes it in ChatGPT, and the answer comes back the same way.
+// The helper on screen: a small ember that works in the background and shows how far it is, and a panel above the tools with the details.
+// Neither ever takes the table away: the board, the dice and the minis go on working. The agent itself is in ai/agent.js.
 import './ai.css';
-import { RULES, readPlan, fromPlan } from '../maps/plan.js';
-const BAD = 'That is not a complete map. Copy the whole answer from ChatGPT and try again, or ask again.';
+import { Helper } from '../ai/agent.js';
+import words from '../ai/words.js';
+import * as L from '../ai/link.js';
+import { veil } from '../ai/wire.js';
+import { W } from '../world.js';
+import { sketch, soFar } from '../ai/sketch.js';
+const SAY = {
+  no_link: 'Connect an AI first.', offline: 'The AI cannot be reached. Check your connection.', busy: 'The AI is busy right now. Try again in a moment.', cut_short: 'The answer was cut short. Try again.', refused: 'The AI did not accept this key or sign-in. Connect again.', not_eligible: 'This account cannot be used here. The plan, workspace or region may not allow it.',
+  usage_limit: 'You have reached a usage limit of your AI.', no_credit: 'There is no credit left on this account.', too_fast: 'Too many requests in a short time. Wait a moment.', bad_model: 'This model does not work here. Pick another one in the AI settings.', no_model: 'Fill in the name of a model.', bad_url: 'That is not a web address. It starts with https://', sign_in_old: 'That address is too old or from another try. Sign in again.', sign_in_failed: 'The sign-in did not finish. Try again.', aborted: 'Stopped.',
+}, svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
 
-export default function (app) {
-  const { el, btn, store } = app; let busy = false; if (store.get('ai', null)) store.set('ai', null); // the key to a helper, from when there was one
-  let wish = String(store.get('ai.wish', '')).slice(0, 2000);
-  const p = t => el('p', { textContent: t }), note = () => el('p', { className: 'aisay', role: 'status' }), field = (id, label, props) => [el('label', { htmlFor: id, textContent: label }), el(props.rows ? 'textarea' : 'input', { id, autocomplete: 'off', className: props.rows ? 'note' : 'aiin', ...props })];
-  const link = (href, t, cls = '') => el('a', { href, target: '_blank', rel: 'noopener noreferrer', textContent: t, className: cls }), acts = (...k) => el('div', { className: 'line' }, ...k);
+export default function ai(app) {
+  const { w, el, btn, store, I, t, $, stage } = app; words(app); app.aiOn = () => !!L.link() && app.isGM || !!(!app.isGM && share.on); app.aiSay = e => SAY[e?.code || e?.message] || SAY.busy;
+  I.ember = svg('M12 1.500l2.300 6.900 7.200 2.100-7.200 2.300L12 19.700l-2.300-6.900-7.200-2.300 7.200-2.100zM19 15.500l1 2.700 2.700.900-2.700 1L19 22.800l-1-2.700-2.700-1 2.700-.900z'); I.tick = svg('M9.500 18.500 3 12l2-2 4.500 4.500L19 5l2 2z'); I.photo = svg('M8.500 4h7l1.500 2.500h4V20H3V6.500h4zM12 8.500a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9zm0 2.300a2.200 2.200 0 1 1 0 4.400 2.200 2.200 0 0 1 0-4.400z'); I.gear = svg('M10.200 2h3.600l.5 2.700 1.700.8 2.300-1.600 2.500 2.500-1.500 2.200.700 1.800 2.800.500v3.500l-2.800.500-.7 1.700 1.500 2.300-2.500 2.500-2.200-1.500-1.800.700-.5 2.700h-3.600l-.5-2.700-1.700-.7-2.300 1.500-2.500-2.500 1.600-2.300-.8-1.700L1.500 14.400v-3.500l2.700-.5.8-1.800L3.400 6.400l2.500-2.500 2.300 1.600 1.600-.8zM12 8.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7z');
+  // Players have numbers on the way out; their names stay at the table.
+  const order = []; const nr = k => { let i = order.indexOf(k); if (i < 0) i = order.push(k) - 1; return 'P' + (i + 1); }, real = k => app.people.get(k)?.n || app.names[k] || 'Player';
+  app.alias = nr; app.unalias = s => { const m = /^p(\d+)$/i.exec(String(s).trim()); return m ? order[m[1] - 1] : [...app.people].find(([, p]) => p.n.toLowerCase() === String(s).toLowerCase().trim())?.[0]; };
+  const mask = s => { for (const k of new Set([...app.people.keys(), ...order])) if (k !== app.me) { const n = real(k); if (n.length > 1 && n !== 'Player') s = s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?![\\p{N}])`, 'giu'), nr(k)); } return s; }, unmask = s => String(s).replace(/\bP(\d+)\b/g, (a, i) => order[i - 1] ? real(order[i - 1]) : a);
 
-  // The clipboard. Copying is done at once, before another tab takes the focus; pasting asks the phone, and where that is refused the field is there to paste in by hand.
-  function copy(text) { const t = el('textarea', { value: text, readOnly: true, className: 'aicopy' }); app.$('sheet').append(t); t.select(); t.setSelectionRange(0, text.length); let ok = false; try { ok = document.execCommand('copy'); } catch { /* said by the caller */ } t.remove(); return ok; }
-  const paste = async () => { try { return (await navigator.clipboard.readText()).trim(); } catch { return ''; } };
-  // A field with one button that pastes and goes on. What is typed in the field by hand wins.
-  function pasted(id, label, props, name, out, go) {
-    const f = field(id, label, props), i = f[1];
-    return [...f, acts(btn(name, async () => { if (busy) return; const v = i.value.trim() || await paste(); if (!v) { out.textContent = 'Hold your finger on the field above, choose Paste, and tap the button again.'; i.focus(); return; } i.value = v; go(v); }, 'btn go')), out];
-  }
+  veil(mask); app.unmask = unmask;
 
-  async function use(text, out) {
-    let q; try { q = fromPlan(readPlan(text)); } catch (e) { console.warn('plan refused', e?.message); out.textContent = BAD; return; }
-    if (!await app.scenes.start(q)) { out.textContent = 'The map could not be put on the table. Nothing was changed.'; return; }
-    setWish(''); store.set('ai.asked', false); if (q.k) app.toast('What only you should know is in your notes.', 6000);
+  // Shared with the table: whether there is an AI at all, and whether players may use it.
+  const share = { on: false, play: false }; app.shared.ai = { on: () => share.on, pack: () => app.isGM && (L.link() || store.get('aiplay')) ? { on: L.link() ? 1 : 0, play: L.link() && store.get('aiplay', false) ? 1 : 0 } : share.on ? { on: 1, play: share.play ? 1 : 0 } : null, load(d) { share.on = !!d?.on; share.play = !!d?.play; draw(); } };
+  const linked = () => { if (app.isGM && app.table) { app.keep(); app.net && app.send(app.pack()); } draw(); };
+
+  // What happened, for recaps ---------------------------------------------------------
+  let past = []; const log = s => { past.push([Date.now(), s]); past = past.slice(-160); }; app.secret.past = { pack: () => past.length ? past : null, load(d) { past = Array.isArray(d) ? d.slice(-160).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && typeof q[1] === 'string').map(q => [q[0], q[1].slice(0, 300)]) : []; } };
+  app.history = () => past.map(([, s]) => mask(s)).join('\n').slice(-9000) || 'Nothing yet.'; app.on('rolled', (who, sum, what) => app.isGM && log(`${who === 'You' ? 'GM' : who} rolled ${sum} (${what})`)); app.on('tale', (e, live) => live && app.isGM && log(`${e.k === 'tell' ? 'Narrator' : e.k === 'note' ? 'Handout' : e.who}: ${(e.t[app.lang] || Object.values(e.t)[0]).slice(0, 240)}`)); let hps = new Map(), hpT = 0, board = 0;
+  app.on('frame', () => { if (!app.isGM || Date.now() - hpT < 700) return; hpT = Date.now(); if (board !== w.bd) { board = w.bd; hps = new Map([...w.minis.values()].map(m => [m.id, m.hp])); return log('A new scene began.'); } for (const m of w.minis.values()) { const o = hps.get(m.id); if (o !== undefined && o !== m.hp) log(`${m.n}: ${o} to ${m.hp} hit points${m.hp ? '' : ', down'}`); hps.set(m.id, m.hp); } });
+
+  // Taking back what the AI did ---------------------------------------------------------
+  const runs = []; let run = null; const copy = () => ({ o: new Map(w.o), m: new Map([...w.minis].map(([k, m]) => [k, { ...m }])), g: w.fog.slice(), e: { ...w.env }, x: new Map(w.fx), s: new Map([...w.sw].map(([k, v]) => [k, v[0]])) });
+  app.track = async (f, name, gm) => {
+    if (['undo', 'look', 'history', 'scenes', 'new_scene'].includes(name)) return f(); const a = copy(), bd = w.bd, r = await f(), b = copy(), d = { bd, o: [], m: [], x: [], s: [], g: null, e: null }; for (const [k, v] of b.s) if (a.s.get(k) !== v) d.s.push(k);
+    for (const k of new Set([...a.o.keys(), ...b.o.keys()])) if (a.o.get(k) !== b.o.get(k)) d.o.push([k, a.o.get(k), b.o.get(k)]); const same = (p, q) => p && q && ['n', 'c', 'x', 'z', 'f', 'hp', 'mx', 'k', 'b', 'o', 'a'].every(k => p[k] === q[k]) && String(p.cd || '') === String(q.cd || ''); for (const k of new Set([...a.m.keys(), ...b.m.keys()])) if (!same(a.m.get(k), b.m.get(k))) d.m.push([k, a.m.get(k), b.m.get(k)]);
+    for (const k of new Set([...a.x.keys(), ...b.x.keys()])) if (a.x.get(k) !== b.x.get(k)) d.x.push([k, a.x.get(k)]); if (a.g.some((v, i) => v !== b.g[i])) d.g = [a.g, b.g]; if (['h', 'wx', 's', 'm', 'run'].some(k => a.e[k] !== b.e[k])) d.e = a.e;
+    if (gm && run && (d.o.length || d.m.length || d.x.length || d.s.length || d.g || d.e)) run.did.push(d); return r;
+  };
+  function takeBack(r) { // only what the AI changed; what people did since stays
+    let any = false; for (const d of r.did.splice(0).reverse()) { if (d.bd !== w.bd) continue; any = true; for (const [k, a] of d.o) a ? w.o.set(k, a) : w.o.delete(k); if (d.o.length) w.stale = true; if (d.g) d.g[1].forEach((v, i) => { if (d.g[0][i] !== v && w.fog[i] === v) w.fog[i] = d.g[0][i]; });
+      const now = Date.now(); for (const [k, a, b] of d.m) { const m = w.minis.get(k); if (!a) { w.minis.delete(k); continue; } if (!m) { w.minis.set(k, { ...a, t: now }); continue; } for (const f of ['n', 'c', 'x', 'z', 'f', 'hp', 'mx', 'b', 'o', 'a', 'cd']) if (b && String(a[f] ?? '') !== String(b[f] ?? '')) m[f] = a[f]; m.t = Math.max(now, m.t + 1); m.bt = Math.max(now, (m.bt || 0) + 1); m.ot = Math.max(now, (m.ot || 0) + 1); m.ct = Math.max(now, (m.ct || 0) + 1); }
+      if (d.x.length) { app.delFx(d.x.filter(([, a]) => !a).map(q => q[0])); for (const [k, a] of d.x) if (a) app.putFx({ ...a, id: k + 'u' }); } for (const k of d.s) app.toggle({ id: k, k: k.includes(':') ? 'door' : 'light' }); if (d.e) app.setSky({ h: d.e.h, wx: d.e.wx, s: d.e.s, m: d.e.m, run: d.e.run }); }
+    if (any) { app.relayNow(); stage.rebuild(); stage.syncMinis(); app.sceneChanged(); app.send(app.pack()); app.drawStrip(); } r.back = true; draw(); return any;
   }
-  const setWish = v => { wish = v; store.set('ai.wish', v); }; // kept, as a phone may close this page while ChatGPT is open
-  function describe() {
-    const out = note(), area = field('aiwish', 'What should it look like?', { rows: 4, maxLength: 2000, placeholder: 'A ruined abbey by a river on a foggy night. Smugglers use the crypt.' }), box = area[1]; box.value = wish; box.oninput = () => setWish(box.value);
-    const some = () => { if (box.value.trim()) return true; out.textContent = 'Describe the scene first.'; box.focus(); return false; };
-    const said = note(), back = el('div', { hidden: !store.get('ai.asked', false) }), all = el('textarea', { className: 'note', readOnly: true, rows: 4, 'aria-label': 'The request', hidden: true });
-    const ask = () => { if (!some()) return; const t = `${RULES}\nPut the JSON in one code block, so it can be copied with one tap.\n\nThe scene to make:\n${wish.trim()}`; out.textContent = ''; back.hidden = false; store.set('ai.asked', true); all.hidden = copy(t); all.value = t; window.open('https://chatgpt.com/', '_blank', 'noopener'); back.scrollIntoView({ block: 'nearest' }); };
-    back.append(all, el('ol', { className: 'aisteps' }, el('li', {}, 'In ', link('https://chatgpt.com/', 'ChatGPT'), ', hold your finger on the message field, choose Paste, and send it.'), el('li', { textContent: 'When the answer is complete, tap the copy button on it.' }), el('li', { textContent: 'Come back here and tap "Use the answer".' })),
-      ...pasted('aianswer', 'Answer from ChatGPT', { type: 'text', placeholder: 'Filled in for you', spellcheck: false }, 'Use the answer', said, async v => { busy = true; said.textContent = 'Building the map…'; try { await use(v, said); } finally { busy = false; const i = document.getElementById('aianswer'); if (i) i.value = ''; } }));
-    app.sheet('Describe a scene', p('ChatGPT makes a map with houses, minis and secret notes. All you need is a ChatGPT account. The board you have now is kept in your scenes first.'), ...area, app.scenes.bring(),
-      acts(btn('Ask ChatGPT', ask, 'btn go')), out, back);
+  app.aiUndo = () => { const r = runs.findLast(r => r.did.length && r !== run) || runs.findLast(r => r.did.length); return !!r && takeBack(r); };
+
+  // Running it ---------------------------------------------------------------------------
+  let helper = null, offer = null, open = false, flash = 0; const guests = new Map(); app.offer = q => { offer = q; draw(true); }; app.confirmAI = (ask, yes, go) => { offer = { ask, yes, go }; draw(true); };
+  function begin(text, who) { run = { text, who, steps: [], said: '', did: [], t0: Date.now(), on: true, p: 0 }; runs.push(run); if (runs.length > 14) runs.shift(); return run; }
+  const PART = [['houses', 'houses'], ['rivers', 'rivers'], ['paths', 'paths'], ['props', 'objects'], ['minis', 'minis'], ['notes', 'secrets']];
+  function heard(r, tl, kind, d) { // the agent says what it is doing
+    if (kind === 'step') r.steps.push({ id: d.id, name: d.name, label: tl(d.name, {}), on: true });
+    const s = r.steps.find(s => s.id === d?.id); if (kind === 'part' && s) { s.n = d.raw.length; if (d.name === 'new_scene') { if (s.n - (s.drawn || 0) > 60) { s.drawn = s.n; r.map ||= Object.assign(document.createElement('canvas'), { width: 440, height: 440, className: 'map0' }); try { sketch(r.map, soFar(d.raw)); } catch { /* the next bit will do */ } } const at = PART.filter(([k]) => d.raw.includes(`"${k}"`)).at(-1); s.more = at ? at[1] : ''; r.p = Math.min(0.95, d.raw.length / 2600); } else if (d.name === 'build') r.p = Math.min(0.9, d.raw.length / 1800); }
+    if (kind === 'ready' && s) s.label = tl(d.name, d.args || {}); if (kind === 'done' && s) { s.on = false; s.ok = d.ok; s.more = ''; s.text = unmask(d.text || ''); r.p = 0; } if (kind === 'text') r.said = unmask(d);
+    if (kind === 'end') { r.on = false; r.ms = Date.now() - r.t0; if (d.error) r.error = d.error; if (run === r) run = null; flash = Date.now() + 5000; setTimeout(draw, 5100); } draw();
   }
-  app.menu.push(() => app.isGM ? [el('h3', { textContent: 'Make a map with ChatGPT' }), p('Describe a scene in your own words and ChatGPT makes the map.'), acts(btn('Describe a scene', describe, 'btn'))] : null);
+  async function ask(text, pics = []) {
+    text = text.trim(); if (!text && !pics.length) return; if (!app.isGM) { if (!share.play) return; begin(text, null); app.send({ t: 'ask', id: runs.at(-1).id = Math.random().toString(36).slice(2, 10), s: text.slice(0, 500), l: app.lang }); setTimeout(() => { const r = run; if (r?.on && Date.now() - r.t0 > 44000) heard(r, () => '', 'end', { error: 'busy' }); }, 45000); return draw(); }
+    if (!L.link()) { open = true; return draw(); } if (run?.on && helper?.busy && run.who !== 'guest') { run.text += '\n' + text; helper.ask(mask(text), pics); return draw(); }
+    open = false; if (!helper || helper.table !== app.table.key) { helper?.stop(); let cur = null; helper = new Helper(app, null, (k, d) => heard(cur.r, cur.l, k, d)); const list = helper.a.state.tools; helper.table = app.table.key; const names = labels(null); cur = { get r() { return helper.run; }, l: names }; void list; } helper.run = begin(text, null); draw();
+    try { await helper.ask(mask(text), pics); } catch (e) { heard(helper.run, () => '', 'end', { error: e.code || e.message }); }
+  }
+  const labels = who => { const all = new Map(LABELS(app, who)); return (n, a) => { try { return all.get(n)?.(a) || 'Working'; } catch { return 'Working'; } }; };
+  app.askAI = ask; if (new URLSearchParams(location.search).has('debug')) app.aiDebug = { L, runs, get helper() { return helper; } };
+  // A player asks: it runs here, with no more rights than that player has.
+  app.msg.ask = async (m, from) => {
+    if (!app.isGM || !L.link() || !store.get('aiplay', false) || typeof m.s !== 'string' || from === app.me) return; const tellP = (s, end, step) => app.send({ t: 'sealed', to: from, c: app.seal(from, JSON.stringify({ ask: String(m.id).slice(0, 12), s, end, step })) });
+    let g = guests.get(from); if (g?.h.busy) return tellP('', 'too_fast'); if (g && g.n.filter(t => Date.now() - t < 60000).length >= 6) return tellP('', 'too_fast'); const l = /^(en|tr|lt|[a-z]{2})$/.test(m.l) && app.LANGS[m.l] ? m.l : 'en';
+    if (!g || g.table !== app.table.key) { const names = labels(from); g = { n: [], table: app.table.key, last: '', h: new Helper(app, { pub: from, n: nr(from), l }, (k, d) => { if (k === 'ready') tellP('', '', names(d.name, d.args || {})); if (k === 'text') g.last = d; if (k === 'end') { tellP(unmask(g.last), d.error || 'ok'); g.last = ''; } }) }; guests.set(from, g); } g.n.push(Date.now()); try { await g.h.ask(mask(m.s.slice(0, 500))); } catch (e) { tellP('', e.code || 'busy'); }
+  };
+  app.on('sealed', q => { const r = runs.find(r => r.id && r.id === q.ask); if (!r) return; if (q.step) { for (const s of r.steps) s.on = false, s.ok = true; r.steps.push({ id: r.steps.length, label: String(q.step).slice(0, 80), on: true }); } if (q.s) r.said = String(q.s).slice(0, 600); if (q.end) { for (const s of r.steps) s.on = false, s.ok = true; heard(r, () => '', 'end', { error: q.end === 'ok' ? '' : q.end }); } draw(); });
+  app.msg.gaze = (m, from, gm) => { if (gm) app.gaze(m); }; app.gaze = q => { const m = w.minis.get(q.m); if (m) app.lookAt(m); else if (app.num(q.x, 0, W) && app.num(q.z, 0, W)) app.lookAt({ id: '', x: q.x, z: q.z, f: 0 }); };
+  app.msg.snd = (m, from, gm) => { if (gm && /^[a-z]{2,8}$/.test(m.n)) app.noise(m.n); }; app.noise = n => stage.snd(n, { v: 0.7 });
+
+  // The ember -----------------------------------------------------------------------------
+  const spark = el('button', { id: 'spark', type: 'button', hidden: true, onclick: () => { open = !open; draw(open); } }), pane = el('section', { id: 'agent', hidden: true, 'aria-label': 'AI helper' }); document.body.append(spark, pane);
+  const now = r => { const s = r.steps.findLast(s => s.on) || r.steps.at(-1); return !s ? 'Thinking' : s.label; };
+  function draw(focus) {
+    if (!app.table) return; const may = app.isGM || share.play, r = run?.on ? run : null, late = runs.at(-1), fresh = !r && late && Date.now() < flash; spark.hidden = !may || app.act?.moved || document.body.classList.contains('film'); if (!may) { open = false; pane.hidden = true; return; }
+    const text = r ? now(r) : offer && !open ? offer.ask || 'The map is ready' : fresh ? late.error ? SAY[late.error] || SAY.busy : late.said || 'Done' : ''; spark.className = (r ? 'on' : fresh ? late.error ? 'bad' : 'ok' : offer ? 'ok' : '') + (r && !r.p ? ' spin' : '') + (text && !open ? ' wide' : ''); spark.style.setProperty('--p', r?.p || 0);
+    const key = [text, open, spark.className].join('|'); if (spark.dataset.k !== key) { spark.dataset.k = key; spark.replaceChildren(...(text && !open ? [el('span', { textContent: text })] : []), el('i', { html: !r && fresh && !late.error ? I.tick : I.ember })); spark.setAttribute('aria-label', t(r ? 'AI helper, working' : 'AI helper') + (text ? ': ' + t(text) : '')); spark.setAttribute('aria-expanded', open); }
+    pane.hidden = !open || document.body.classList.contains('film'); if (open) panel(focus);
+  }
+  let made = null; function panel(focus) {
+    const card = !L.link() && app.isGM; if (!made || made.card !== card || made.gm !== app.isGM) {
+      const list = el('div', { className: 'runs', role: 'log' }), chips = el('div', { className: 'chips' }), pic = el('input', { type: 'file', accept: 'image/*', hidden: true, onchange: () => shoot(pic) }), line = app.sayLine(app.isGM ? 'What should happen?' : 'What do you want to do?', s => { ask(s, made.pics); made.pics = []; made.shots.replaceChildren(); }), shots = el('div', { className: 'shots' }); line.dataset.auto = 1; if (app.isGM) line.prepend(btn(I.photo, () => pic.click(), 'pic', 'Add a photo or a sketch'));
+      made = { card, gm: app.isGM, list, chips, line, pics: [], shots }; pane.replaceChildren(el('header', {}, el('b', { textContent: 'AI helper' }), app.isGM && !card ? btn(I.gear, settings, '', 'AI settings') : null, btn(I.x, () => { open = false; draw(); }, '', 'Hide the helper')), ...(card ? [connect()] : [list, shots, chips, line, pic]));
+    }
+    if (card) return; const { list, chips, line } = made, late = runs.at(-1), end = list.scrollHeight - list.scrollTop - list.clientHeight < 40;
+    list.replaceChildren(...runs.slice(-6).map(r => el('div', { className: 'run' }, el('p', { className: 'q' }, ...[document.createTextNode(r.text || t('A photo'))]), ...r.steps.map(s => { const e = el('p', { className: 'st' + (s.on ? ' on' : s.ok === false ? ' no' : ' ok') }, el('i', { html: s.on ? '' : s.ok === false ? I.x : I.tick }), el('span', { textContent: s.label })); if (s.more) e.append(el('small', { textContent: s.more })); else if (s.text && !['done'].includes(s.text) && s.ok !== false) { const q = el('small'); q.textContent = s.text.slice(0, 160); e.append(q); } return e; }), r.map && (r.on || offer && r === late) ? r.map : null, r.said ? (() => { const p = el('p', { className: 'a' }); p.textContent = r.said; return p; })() : null, r.error ? el('p', { className: 'a bad', textContent: SAY[r.error] || SAY.busy }) : null, r.on ? null : el('p', { className: 'foot' }, r.did.length ? btn(I.undo + 'Undo', () => takeBack(r), '', 'Undo what the AI did') : r.back ? el('small', { textContent: 'Taken back' }) : null, el('small', { textContent: `${(r.ms / 1000 || 0).toFixed(1)} s` })))), ...(offer ? [offerCard()] : []));
+    if (!runs.length && !offer) list.replaceChildren(el('p', { className: 'hint', textContent: app.isGM ? 'Say or type what should happen. You can go on playing while it works.' : 'It moves your mini, rolls and casts for you. The GM decides what comes of it.' }));
+    if (end || focus) list.scrollTop = 1e6; const busy = !!run?.on, l = busy ? [] : ideas(), key = JSON.stringify([busy, l]); if (chips.dataset.k !== key) { chips.dataset.k = key; chips.replaceChildren(...(busy ? [btn('Stop', () => app.isGM ? helper?.stop() : 0, 'stop')] : l.map(([n, q]) => btn(n, () => ask(q || t(n)))))); if (busy && !app.isGM) chips.replaceChildren(); } if (focus === true && matchMedia('(pointer: fine)').matches) line.field.focus(); place();
+  }
+  const offerCard = () => { if (offer.go) { const q = offer; return el('div', { className: 'offer' }, el('p', {}, el('b', { textContent: q.ask })), el('div', { className: 'line' }, btn(q.yes, async () => { offer = null; await q.go(); draw(); }, 'btn go'), btn('Cancel', () => { offer = null; draw(); }, 'btn'))); } const q = offer, n = el('b'); n.textContent = q.n; return el('div', { className: 'offer' }, el('p', {}, n), el('p', { textContent: 'Put this map on the table? The board you have now is kept in your scenes.' }), el('div', { className: 'line' }, btn('Open it', async () => { offer = null; const ok = await app.scenes.start(q); draw(); if (ok && q.k?.notes?.s) app.toast('What only you should know is in your notes.', 5000); }, 'btn go'), btn('Not now', async () => { offer = null; draw(); }, 'btn'))); };
+  function ideas() { // what usually comes next at this moment
+    if (!app.isGM) return [['Attack the nearest enemy'], ['Move to safety'], ['Look around', 'What can I see around me?']]; const T = app.turns.now, foes = [...w.minis.values()].filter(m => !m.o && m.hp), heroes = [...w.minis.values()].some(m => m.o), c = w.minis.get(T.c), l = [];
+    if (T.r && c && !c.o) l.push([`Play the turn of ${c.n}`, app.t(`Play the turn of ${c.n}`)]); if (T.r) l.push(['Describe the fight']); else { l.push(['Set the scene', t('Describe this place to the players as if they just arrived, and turn their view to the most interesting spot.')]); if (foes.length && heroes) l.push(['Start the fight']); l.push(['Something unexpected', t('Let something unexpected but fitting happen here: show it on the board and tell the players.')]); l.push(['Add an encounter', t('Add an interesting encounter to this board that fits the place, with a few minis, and write the idea behind it in my notes.')]); }
+    l.push(['A new place', t('Make a new map: the place where this story could go next.')], ['Give a clue', t('Give the players a handwritten clue that fits my notes and this place.')], ['What happened so far', t('Tell the players a short, gripping recap of what happened so far.')]); return l;
+  }
+  async function shoot(i) { const f = i.files[0]; i.value = ''; if (!f) return; try { const b = await createImageBitmap(f), k = Math.min(1, 1024 / Math.max(b.width, b.height)), c = document.createElement('canvas'); c.width = b.width * k; c.height = b.height * k; c.getContext('2d').drawImage(b, 0, 0, c.width, c.height); const u = c.toDataURL('image/jpeg', 0.8); made.pics = [{ type: 'image', mimeType: 'image/jpeg', data: u.split(',')[1] }]; made.shots.replaceChildren(el('img', { src: u, alt: 'Your photo' }), btn('Make this map', () => { ask(t('Make a new map from this picture. Keep where things are.'), made.pics); made.pics = []; made.shots.replaceChildren(); }, 'btn go'), btn(I.x, () => { made.pics = []; made.shots.replaceChildren(); }, '', 'Remove the photo')); place(); } catch { app.toast('This picture could not be opened.'); } }
+  function place() { // above the tools, and above the keyboard when it is there
+    if (!open) return; const v = visualViewport, keys = v && innerHeight - v.height - v.offsetTop > 90 && pane.contains(document.activeElement), top = app.deck(); pane.style.bottom = (keys ? innerHeight - v.height - v.offsetTop + 6 : innerHeight - top + 7) + 'px'; pane.style.maxHeight = Math.max(170, Math.min(keys ? 360 : 430, keys ? v.height - 12 : top - 15, innerHeight * (innerHeight < 560 ? 0.8 : 0.55))) + 'px'; pane.classList.toggle('keys', !!keys);
+  }
+  visualViewport?.addEventListener('resize', place); app.on('frame', () => { place(); const h = document.body.classList.contains('film'); if (spark.dataset.h !== String(h)) { spark.dataset.h = h; draw(); } });
+
+  // Connecting ----------------------------------------------------------------------------
+  function connect() {
+    return el('div', { className: 'link' }, el('p', { textContent: 'Your own helper at the table: it builds, plays the monsters, tells the story and translates for every player. It needs an AI account of yours; a whole evening costs a few cents.' }), btn('<b>OpenRouter</b><small>One tap, pay for what you use</small>', () => L.openrouter(), 'way'), btn('<b>Another AI</b><small>Web address, key and model</small>', other, 'way'), btn('<b>ChatGPT, by copy and paste</b><small>Free, only for new maps</small>', () => { open = false; draw(); app.byHand(); }, 'way'));
+  }
+  const note = () => el('p', { className: 'aisay', role: 'status' }), p = s => el('p', { textContent: s }), good = () => { $('sheet').close(); made = null; open = true; linked(); draw(true); app.toast('Your AI helper is ready.'); };
+  function other() {
+    const f = (id, label, v, x = {}) => { const i = el('input', { id, value: v, autocomplete: 'off', spellcheck: false, autocapitalize: 'off', ...x }); return [el('label', { htmlFor: id, textContent: label }), i]; }, o = L.link(), u = f('aiurl', 'Web address', o?.kind === 'custom' ? o.url : L.ROUTER, { inputMode: 'url' }), k = f('aikey', 'Key', '', { type: 'password', placeholder: 'sk-…' }), m = f('aimodel', 'Model', o ? o.model : L.ROUTER_MODEL), out = note();
+    app.sheet('Another AI', p('Any service that speaks the chat format of OpenAI and can use tools. The key is kept on this device only, encrypted.'), ...u, ...k, ...m, el('div', { className: 'line', style: 'margin-top:14px' }, btn('Connect', async () => { try { await L.custom({ url: u[1].value, key: k[1].value, model: m[1].value }); good(); } catch (e) { out.textContent = t(SAY[e.code] || SAY.busy); } }, 'btn go')), out);
+  }
+  function settings() {
+    const o = L.link(); if (!o) { open = true; return draw(true); } const names = { openrouter: 'OpenRouter', custom: new URL(o.url).hostname }, play = el('input', { type: 'checkbox', id: 'aiplay', checked: store.get('aiplay', false), onchange: () => { store.set('aiplay', play.checked); linked(); } }), sel = el('input', { id: 'aim', autocomplete: 'off', spellcheck: false, autocapitalize: 'off', value: o.model, onchange: () => L.choose(sel.value.trim()) });
+    app.sheet('AI settings', el('p', {}, el('b', { textContent: names[o.kind] }), ' · ' + o.model), el('label', { htmlFor: 'aim', textContent: 'Model' }), sel, el('p', { className: 'soft', textContent: 'Quick models keep the game flowing. Stronger ones think longer.' }), el('label', { htmlFor: 'aiplay', className: 'check' }, play, 'Players may ask it too, for their own minis'), p('What goes to the AI: what you ask, the board, your notes, and what is said in the story. Names of players do not.'), el('div', { className: 'line' }, o.kind === 'openrouter' ? el('a', { className: 'btn', href: 'https://openrouter.ai/activity', target: '_blank', rel: 'noopener noreferrer', textContent: 'Manage usage' }) : null, btn('Disconnect', async () => { helper?.stop(); helper = null; await L.off(); made = null; linked(); $('sheet').close(); app.toast('Disconnected.'); }, 'btn')));
+  }
+  app.menu.push(() => app.isGM ? [el('h3', { textContent: 'AI helper' }), p(L.link() ? 'Connected. Tap the ember on the board to use it.' : 'It builds, plays the monsters, tells the story and translates for every player.'), el('div', { className: 'line' }, btn(L.link() ? 'AI settings' : 'Connect an AI', () => { $('sheet').close(); settings(); }, 'btn'))] : null);
+  app.on('open', () => { runs.length = 0; run = offer = null; helper?.stop(); helper = null; guests.clear(); made = null; draw(); }); app.on('people', draw); app.on('mode', draw);
+  (async () => { let came = false; try { came = await L.returned(); } catch (e) { app.toast(SAY[e.code] || SAY.busy, 6000); } if (!came) await L.wake(); if (came) good(); else linked(); })();
 }
+import { tools } from '../ai/tools.js';
+const LABELS = (app, who) => tools(app, who).map(t => [t.name, t.say]);

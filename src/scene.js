@@ -19,8 +19,10 @@ import { Director } from './director.js';
 import { Spells, Prints, within } from './fx.js';
 import { buildHouse, lowIn, buildDoor, buildProp, propContext, buildFence, buildBridge, buildPath, shoreRocks, treeModel } from './build.js';
 
-export const KINDS = { knight: 'Knight', mage: 'Wizard', goblin: 'Goblin', skeleton: 'Skeleton', golem: 'Snow golem' };
+export const KINDS = { knight: 'Knight', mage: 'Wizard', ranger: 'Ranger', rogue: 'Rogue', dwarf: 'Dwarf', priest: 'Priest', bard: 'Bard', farmer: 'Farmer', villager: 'Villager', innkeeper: 'Innkeeper', merchant: 'Merchant', guard: 'Guard', queen: 'Queen', goblin: 'Goblin', orc: 'Orc', skeleton: 'Skeleton', ghost: 'Ghost', wolf: 'Wolf', spider: 'Giant spider', bear: 'Bear', troll: 'Troll', golem: 'Snow golem', dragon: 'Dragon' };
+const FIRST = ['knight', 'mage', 'goblin', 'skeleton'], TALL = { goblin: [0.92], dwarf: [0.92], wolf: [0.95, 1.35], spider: [0.8, 1.3], bear: [1.4, 1.25], troll: [1.5, 1.45], orc: [1.25, 1.25], dragon: [1.75, 1.6], golem: [1.15], ghost: [1.25] }; // height and width at most; the first ones come with the game, the others when they are needed
 export const OWN = new Map(); // kinds the GM made for this table: id → { n, s, c }, see mods/mymini.js
+export const tallness = k => TALL[k]?.[0] || 1.15;
 export const isKind = k => typeof k === 'string' && (Object.hasOwn(KINDS, k) || OWN.has(k)), kindName = k => Object.hasOwn(KINDS, k) ? KINDS[k] : OWN.get(k)?.n || 'Mini';
 const LO = -4, HI = 36, SPAN = HI - LO, CELL = 0.25, GN = SPAN / CELL + 1, calm = matchMedia('(prefers-reduced-motion: reduce)');
 const refs = new WeakMap(); let refN = 0; const ref = o => { let r = refs.get(o); if (!r) refs.set(o, r = ++refN); return r; }; // objects are immutable, so identity means "unchanged"
@@ -359,21 +361,21 @@ export class Stage {
   }
 
   // Minis -------------------------------------------------------------------
-  loadModels() {
-    const L = new GLTFLoader().register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'img' }; }); /* plain images also load under strict embed policies */ let left = Object.keys(KINDS).length;
-    for (const k of Object.keys(KINDS)) L.load(`${import.meta.env.BASE_URL}minis/${k}.glb`, g => {
+  loadModels(list = FIRST) {
+    const L = new GLTFLoader().register(p => { p.textureLoader = new THREE.TextureLoader(p.options.manager); return { name: 'img' }; }); /* plain images also load under strict embed policies */ let left = list.length; this.asked ||= new Set();
+    for (const k of list) { this.asked.add(k); L.load(`${import.meta.env.BASE_URL}minis/${k}.glb`, g => {
       const m = g.scene, box = new THREE.Box3().setFromObject(m), size = box.getSize(new THREE.Vector3()), mid = box.getCenter(new THREE.Vector3());
-      const sc = Math.min((k === 'goblin' ? 0.92 : 1.15) / size.y, 1.15 / Math.max(size.x, size.z)); m.position.set(-mid.x, -box.min.y, -mid.z); const wrap = new THREE.Group(); wrap.add(m); wrap.scale.setScalar(sc);
+      const [tall, wide = 1.15] = TALL[k] || [1.15], sc = Math.min(tall / size.y, wide / Math.max(size.x, size.z)); m.position.set(-mid.x, -box.min.y, -mid.z); const wrap = new THREE.Group(); wrap.add(m); wrap.scale.setScalar(sc);
       m.traverse(o => { if (o.isMesh) { const t = o.material.map; o.material = this.patch(new THREE.MeshLambertMaterial({ map: t, flatShading: true, color: new THREE.Color(1.25, 1.25, 1.25), emissive: 0xffffff, emissiveMap: t, emissiveIntensity: 0.22 }), { mini: 1 }); o.castShadow = o.receiveShadow = true; o.layers.enable(2); o.userData.dm = this.mats.miniD; } });
-      this.models[k] = wrap; for (const e of this.minis.values()) if (e.kind === k) this.dress(e); this.shadow(); if (!--left) { this.ready = true; this.r.compileAsync(this.s, this.cam).catch(() => {}); }
-    }, undefined, e => console.warn('mini failed to load', k, e));
+      this.models[k] = wrap; for (const e of this.minis.values()) if (e.kind === k) this.dress(e); this.shadow(); this.dirty = true; if (!--left && !this.ready) { this.ready = true; this.r.compileAsync(this.s, this.cam).catch(() => {}); }
+    }, undefined, e => { this.asked.delete(k); console.warn('mini failed to load', k, e); }); }
   }
   baseMesh(k) { // each kind of base is modelled once and shared
     const T = (this.stands ||= [])[k] ||= (() => { const g = new Geo(), l = new Geo(true), a = new THREE.Mesh(), b = new THREE.Mesh(); buildBase(k, g, l); g.to(a); l.to(b); return [a.geometry, b.geometry]; })(), a = new THREE.Mesh(T[0], this.mats.base), b = new THREE.Mesh(T[1], this.mats.leaf), o = new THREE.Group();
     a.customDepthMaterial = this.mats.solidD; b.customDepthMaterial = this.mats.leafD; a.castShadow = a.receiveShadow = b.receiveShadow = true; a.layers.enable(2); b.visible = T[1].index.count > 0; o.add(a, b); return o;
   }
   remodel(k, g) { this.models[k] = g; for (const e of this.minis.values()) if (e.kind === k) this.dress(e); this.syncMinis(); } // a kind got its picture
-  dress(e) { if (e.body) e.tip.remove(e.body); const m = this.models[e.kind]; if (m) { e.body = m.clone(); e.body.position.y = 0.07; e.tip.add(e.body); } }
+  dress(e) { if (e.body) e.tip.remove(e.body); const m = this.models[e.kind]; if (!m && Object.hasOwn(KINDS, e.kind) && this.asked && !this.asked.has(e.kind)) this.loadModels([e.kind]); if (m) { e.body = m.clone(); e.body.position.y = 0.07; e.tip.add(e.body); } }
   syncMinis() {
     if (this.w.stale) this.w.derive(); const seen = new Set();
     for (const m of this.w.minis.values()) {

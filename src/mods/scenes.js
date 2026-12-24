@@ -2,7 +2,7 @@
 import './scenes.css';
 import { World, W, cleanEnv, hourOf } from '../world.js';
 import { cleanFx } from '../fx.js';
-const OWNED = /^x[0-9a-f]{16}$/, MAX = 40e6, ROOM = 60000, NAME = 40, uid = () => Math.random().toString(36).slice(2, 11), day = t => new Date(t).toLocaleString([], { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+const OWNED = /^x[0-9a-f]{16}$/, MAX = 40e6, ROOM = 60000, NAME = 40, uid = () => Math.random().toString(36).slice(2, 11), day = t => new Date(t).toLocaleString(document.documentElement.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const FULL = 'There is no room left on this device. Delete some scenes, or save them to a file first.';
 
 // IndexedDB; where that is missing, localStorage without the pictures.
@@ -55,7 +55,7 @@ export default function (app) {
     } catch (e) { console.warn('scene not opened', e); } finally { busy = false; }
   }
   const bring = () => { const i = el('input', { type: 'checkbox', id: 'bring', checked: store.get('bring', true), onchange: () => store.set('bring', i.checked) }); return el('label', { htmlFor: 'bring', className: 'check' }, i, 'Bring the players\' minis'); };
-  app.scenes = { bring, start: async q => { await load(); return put(q, ''); } }; // for mods/maps.js: a scene that is not on the shelf
+  app.scenes = { bring, start: async q => { await load(); return put(q, q.id && list.some(o => o.id === q.id) ? q.id : ''); }, list: async () => { await load(); return list; }, del: async q => { await shelf.del(q.id); if (q.id === cur.id) setCur('', ''); await load(); }, save: async n => { const q = await keepBoard(); if (n && n !== q.n) { const r = { ...q, n: clip(n, NAME) }; await keep(r); setCur(r.id, r.n); } } }; // for mods/maps.js: a scene that is not on the shelf
   function draw() {
     if (!box?.isConnected) return; const undoing = (text, back) => { note = { text, back }; draw(); }, link = (n, f) => btn(n, f);
     const row = q => {
