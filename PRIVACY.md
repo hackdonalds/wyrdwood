@@ -38,7 +38,7 @@ The key to the service is kept on the game master's device, encrypted. It is not
 
 Players: what you say with "Say something" or to a mini goes through the game master's AI in the same way, so it can appear in everybody's language.
 
-The microphone uses the speech recognition of your browser. Some browsers send the sound to their maker for that. Reading aloud uses the voices of your device; some of those work online. If the game master connects ElevenLabs, what characters and the narrator say is sent there from the game master's device to be spoken, under the terms of ElevenLabs. The key stays on that device, encrypted. What players type and letters to single players are not sent there.
+The microphone uses the speech recognition of your browser. Some browsers send the sound to their maker for that. Reading aloud uses the voices of your device; some of those work online. If the game master connects ElevenLabs or Fish Audio, what characters and the narrator say is sent there from the game master's device to be spoken, under the terms of that service. The key stays on that device, encrypted. What players type and letters to single players are not sent there.
 
 ## The website
 

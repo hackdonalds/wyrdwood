@@ -77,11 +77,11 @@ A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answe
 
 ## Voices
 
-Characters and the narrator are read aloud on every player's device, each in their own language. Out of the box each device uses its own voices. For lifelike ones the game master enters a key of [ElevenLabs](https://elevenlabs.io) under **Voices** in the menu:
+Characters and the narrator are read aloud on every player's device, each in their own language. Out of the box each device uses its own voices. For lifelike ones the game master picks [ElevenLabs](https://elevenlabs.io) or [Fish Audio](https://fish.audio) under **Voices** in the menu and enters a key:
 
 - The key stays on the game master's device, encrypted. That device makes the sound and sends it to the players, encrypted like the rest of the table.
 - Each character keeps one voice; pick another on its panel. Copies of real people's voices are never given out by themselves.
-- Every language at the table is made and paid for separately. With Eleven v4 Turbo a character of text costs half a credit. Lines typed by players use the voice of the device.
+- Every language at the table is made and paid for separately. With Eleven v4 Turbo a character of text costs half a credit. Fish Audio has a free model, which takes 10 to 15 seconds before it speaks, and a paid one. Lines typed by players use the voice of the device.
 - Moods go in the text: `[angry] Get out! [whispering] They are listening.`
 
 ## Minis of your own

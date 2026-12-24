@@ -22,7 +22,7 @@ const offline = () => ({
 const fence = () => ({
   name: 'fence', apply: 'build', transformIndexHtml: { order: 'post', handler(html) {
     const own = [...html.matchAll(/<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g)].map(m => `'sha256-${createHash('sha256').update(m[1]).digest('base64')}'`).join(' ');
-    return html.replace('<meta charset="utf-8">', `$&\n<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${own}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; font-src 'self' data:; worker-src 'self' blob:; connect-src * data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">`);
+    return html.replace('<meta charset="utf-8">', `$&\n<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${own}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; font-src 'self' data:; worker-src 'self' blob:; connect-src * data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">`);
   } },
 });
 export default { base: './', build: { chunkSizeWarningLimit: 1500, assetsInlineLimit: 4096 }, worker: { format: 'es', plugins: () => [cut()] }, plugins: [cut(), fence(), offline()] };

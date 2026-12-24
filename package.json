@@ -1,6 +1,6 @@
 {
   "name": "wyrdwood",
-  "version": "2.6.2",
+  "version": "2.7.0",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",

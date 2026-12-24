@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.7.0
+
+- **Fish Audio voices**, next to ElevenLabs. Pick the service under Voices in the menu and enter your key. It has a free model, which takes 10 to 15 seconds before it speaks, and Turkish and Lithuanian voices.
+- Each character keeps one voice for each service, so you can switch back and forth.
+
 ## 2.6.2
 
 - Conditions open as a low panel: the mini stays in sight, and you see every effect as you tap.
