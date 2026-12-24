@@ -726,7 +726,7 @@ for (const f of Object.values(mods)) f(app);
 function newTable() { const t = { key: randomKey(), gm: me }; store.set('mine', t); return t; }
 function boot() {
   const link = readLink(), last = store.get('last');
-  if (link) { openTable(link.gm === me && last?.key === link.key ? { ...last, live: true } : link); if (!isGM && !myName) { const i = nameField(); sheet('Join the table', el('label', { htmlFor: 'nm', textContent: 'Your name' }), i, el('p'), btn('Join', () => $('sheet').close(), 'btn go')); typeIn(i); } }
+  if (link) { openTable(link.gm === me && last?.key === link.key ? { ...last, live: true } : link); if (!isGM && !myName) { const i = nameField(); sheet('Join the table', el('label', { htmlFor: 'nm', textContent: 'Your name' }), i, ...langField(), el('p'), btn('Join', () => $('sheet').close(), 'btn go')); typeIn(i); } }
   else { const mine = store.get('mine') || newTable(); openTable({ ...mine, live: !!(last?.live && last.key === mine.key) }); }
 }
 addEventListener('hashchange', () => { const l = readLink(); if (l && l.key !== table.key) boot(); });

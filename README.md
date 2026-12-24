@@ -67,6 +67,8 @@ Every push to `main` deploys to GitHub Pages.
 
 ## The AI helper
 
+<p align="center"><img src="docs/ai.jpg" alt="The helper stages an ambush while play goes on; the innkeeper speaks Turkish to one player; another reads the story in Lithuanian" width="100%"></p>
+
 Open the menu and tap **Connect an AI** (game master only). OpenRouter connects with one tap; any other service that speaks OpenAI's chat format and allows web pages works with its address, key and model. The default model is a quick and cheap one: most requests take one to five seconds and cost a fraction of a cent.
 
 Then tap the ember and say what should happen: *"Two goblins ambush them at the bridge"*, *"Add a smithy next to the tavern"*, *"Let the innkeeper refuse, but nervously"*, *"What happened so far?"*. It runs in the background while everyone plays on.

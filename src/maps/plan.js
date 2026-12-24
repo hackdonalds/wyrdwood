@@ -79,6 +79,12 @@ export function ground(w, x0, z0, taken = [], room = false) {
 export function fromPlan(v) {
   if (!v || typeof v !== 'object' || Array.isArray(v)) throw new Error('no plan'); v = terse(v); const k = kit('a' + uid().slice(0, 4)), { w } = k; let n = 0;
   lay(w, { ...v, props: list(v.props, 60).filter(o => !INDOOR.has(o.type)) }, () => 'a' + uid().slice(0, 5) + (n++).toString(36));
+  if (w.of('path').length) for (const b of w.of('b')) { // no house without a way to it
+    const all = w.of('path').flatMap(o => curve(o)).filter(([x, z]) => x > 0 && z > 0 && x < W && z < W), gap = ([x, z]) => { const c = Math.cos(b.a), s = Math.sin(b.a), u = Math.abs((x - b.x) * c - (z - b.z) * s) - b.w / 2, q = Math.abs((x - b.x) * s + (z - b.z) * c) - (b.rd ? b.w : b.d) / 2; return Math.hypot(Math.max(0, u), Math.max(0, q)); };
+    let P = null, d = 12; for (const q of all) { const g = gap(q); if (g < d) { d = g; P = q; } } if (!P || d < 1.1) continue; const at = t => [P[0] + (b.x - P[0]) * t, P[1] + (b.z - P[1]) * t]; let end = 1; for (let t = 0; t <= 1; t += 0.02) if (gap(at(t)) <= 0.05) { end = t; break; }
+    if (Array.from({ length: 20 }, (_, i) => at(end * i / 20)).some(([x, z]) => w.of('b').some(o => o !== b && inside(o, x, z, 0.3)))) continue; const side = b.z % 2 < 1 ? 1 : -1, m = at(end / 2), L = Math.hypot(b.x - P[0], b.z - P[1]) || 1, bow = Math.min(0.7, d * 0.12) * side; w.put({ id: 'a' + uid().slice(0, 5) + 'w' + (n++).toString(36), k: 'path', p: [...P, m[0] + (b.z - P[1]) / L * bow, m[1] - (b.x - P[0]) / L * bow, ...at(end)].map(r2), w: 0.8, st: w.of('path')[0].st });
+  }
+  w.derive(); { const roads = w.of('path'); for (const p of w.of('p')) if (!w.of('b').some(b => inside(b, p.x, p.z)) && roads.some(o => nearCurve(o, p.x, p.z) < o.w / 2 + Math.min(...SIZE[p.t].slice(0, 2)) * 0.6)) w.del(p.id); w.derive(); }
   for (const o of list(v.minis, 12)) { // on the nearest free ground
     const g = here(o) && ground(w, o.x, o.z, k.minis); if (g) { const kind = word(o.kind, KIND, 'goblin'); k.mini(kind, text(o.name, 20) || kind, g[0], g[1], Math.round(num(o.hp, 1, 999, 10)), word(o.colour, Object.keys(COL), 'grey'), 0); }
   }
