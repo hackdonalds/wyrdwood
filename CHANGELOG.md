@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.2.1
+
+- You pick the mood when you let a character speak: angry, afraid, merry and ten more, and hear it before you send it.
+
 ## 2.2.0
 
 - **Better voices for English.** Twelve people who can be angry, afraid, merry, sad or weary, laugh and shout. They are made on your own device: free, private, and without internet after one download of 21 MB. You find them in the menu, in the story and with every character.
