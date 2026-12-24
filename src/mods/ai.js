@@ -1,6 +1,5 @@
 // The helper on screen: a small ember that works in the background and shows how far it is, and a panel above the tools with the details.
 // Neither ever takes the table away: the board, the dice and the minis go on working. The agent itself is in ai/agent.js.
-import { warm } from '../voice/mouth.js';
 import './ai.css';
 import { Helper } from '../ai/agent.js';
 import words from '../ai/words.js';
@@ -54,7 +53,7 @@ export default function ai(app) {
 
   // Running it ---------------------------------------------------------------------------
   let helper = null, offer = null, open = false, flash = 0; const guests = new Map(); app.offer = q => { offer = q; draw(true); }; app.confirmAI = (ask, yes, go) => { offer = { ask, yes, go }; draw(true); };
-  function begin(text, who) { warm(); run = { text, who, steps: [], said: '', did: [], t0: Date.now(), on: true, p: 0 }; runs.push(run); if (runs.length > 14) runs.shift(); return run; }
+  function begin(text, who) { run = { text, who, steps: [], said: '', did: [], t0: Date.now(), on: true, p: 0 }; runs.push(run); if (runs.length > 14) runs.shift(); return run; }
   const PART = [['houses', 'houses'], ['rivers', 'rivers'], ['paths', 'paths'], ['props', 'objects'], ['minis', 'minis'], ['notes', 'secrets']];
   function heard(r, tl, kind, d) { // the agent says what it is doing
     if (kind === 'step') r.steps.push({ id: d.id, name: d.name, label: tl(d.name, {}), on: true });

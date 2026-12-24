@@ -7,7 +7,7 @@ const rand = n => b64(crypto.getRandomValues(new Uint8Array(n))), sha = async s 
 export class Oops extends Error { constructor(code, more) { super(code); this.code = code; this.more = more; } }
 
 // The strongbox: one IndexedDB store with the key and what it locks.
-const box = (() => {
+export const box = (() => {
   let db; const open = () => db ||= new Promise((ok, no) => { const r = indexedDB.open('wyrd-ai', 1); r.onupgradeneeded = () => r.result.createObjectStore('v'); r.onsuccess = () => ok(r.result); r.onerror = r.onblocked = () => no(r.error); });
   const run = async (mode, f) => { const t = (await open()).transaction('v', mode), r = f(t.objectStore('v')); return new Promise((ok, no) => { t.oncomplete = () => ok(r?.result); t.onerror = t.onabort = () => no(t.error); }); };
   const raw = k => run('readonly', s => s.get(k)), put = (k, v) => run('readwrite', s => s.put(v, k));

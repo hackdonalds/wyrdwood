@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.5.0
+
+- **Voices from ElevenLabs.** The game master enters a key under **Voices** in the menu, and characters and the narrator speak with lifelike voices, in every language at the table. Players hear them on their own devices and need nothing. Each character keeps one voice, which you can pick.
+- Without a key, without credits or when it takes too long, each device speaks with its own voice.
+- The voices that had to be downloaded are gone, and are taken off your device.
+
 ## 2.4.0
 
 - **Moods you can hear.** Anger, fear, joy, surprise, shouting and the others are several times stronger in the English voices. If you have the voices already, tap **Update the voices** (13 MB).

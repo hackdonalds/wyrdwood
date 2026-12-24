@@ -75,9 +75,14 @@ Then tap the ember and say what should happen: *"Two goblins ambush them at the 
 
 A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answers.
 
-## Better voices
+## Voices
 
-Characters speak with the voices of the device. For English there are better ones: twelve people with real emotions, made on the device by [MakoraTTS](https://huggingface.co/Izahat2/MakoraTTS-18M), which is built on [Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts) (both CC BY 4.0). They are fetched once (21 MB) when somebody taps **Get the voices**, and then work offline. Who lent their voices and how the files were made is in [tools/voice](tools/voice/README.md).
+Characters and the narrator are read aloud on every player's device, each in their own language. Out of the box each device uses its own voices. For lifelike ones the game master enters a key of [ElevenLabs](https://elevenlabs.io) under **Voices** in the menu:
+
+- The key stays on the game master's device, encrypted. That device makes the sound and sends it to the players, encrypted like the rest of the table.
+- Each character keeps one voice; pick another on its panel. Copies of real people's voices are never given out by themselves.
+- Every language at the table is made and paid for separately. With Eleven v4 Turbo a character of text costs half a credit. Lines typed by players use the voice of the device.
+- Moods go in the text: `[angry] Get out! [whispering] They are listening.`
 
 ## Languages
 
