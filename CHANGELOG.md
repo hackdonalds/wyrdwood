@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.7.1
+
+- The handles of a house belong to it now: they lie and stand in the same space, each arrow in the middle of its wall and along the way it pulls, joined by a fine frame along the top of the walls.
+
 ## 2.7.0
 
 - **Fish Audio voices**, next to ElevenLabs. Pick the service under Voices in the menu and enter your key. It has a free model, which takes 10 to 15 seconds before it speaks, and Turkish and Lithuanian voices.
