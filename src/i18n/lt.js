@@ -938,4 +938,10 @@ export default {
   "It plays the turns of my minis by itself in a fight": "Kovoje pats žaidžia mano figūrėlių ėjimus",
   "Say or type what should happen. You can go on playing while it works. Quickest: hold the ember and speak.": "Pasakyk arba parašyk, kas turėtų nutikti. Kol jis dirba, gali žaisti toliau. Greičiausia: palaikyk žariją ir kalbėk.",
   "Move, attack or do what fits who it is, against whoever it would choose. The next turn begins by itself.": "Judėk, pulk ar daryk tai, kas tinka jo būdui, prieš tą, kurį pats pasirinktų. Kitas ėjimas prasidės savaime.",
+  "OpenRouter did not finish connecting. If you just made an account there, tap OpenRouter once more.": "OpenRouter nebaigė jungtis. Jei ką tik ten susikūrei paskyrą, dar kartą paliesk OpenRouter.",
+  "Add credit": "Papildyti kreditą",
+  "Check again": "Tikrinti dar kartą",
+  "Paste a key instead": "Geriau įklijuoti raktą",
+  "Get a key from OpenRouter": "Gauti raktą iš OpenRouter",
+  "Checking the connection…": "Tikrinamas ryšys…",
 };

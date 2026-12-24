@@ -28,18 +28,31 @@ async function effort(o) { if (o.kind !== 'openrouter' || o.effort) return; try 
 export const spare = what => { if (now) now[what] = true; }; // something this service does not take: left out from now on
 
 // OpenRouter: there and back again with one tap.
+// The way back is the plain address of the game: a mark of ours in it can get lost on the way, so what is on its way is remembered here instead.
+const SOON = 20 * 60000, trip = {
+  async set(o) { try { sessionStorage.setItem('wyrd-ai', JSON.stringify(o)); } catch { /* no room or not allowed */ } try { await box.set('router', o); } catch { /* the other one has it */ } },
+  async get() { let o = await box.get('router'); if (!o) try { o = JSON.parse(sessionStorage.getItem('wyrd-ai')); } catch { /* none */ } return o && Date.now() - o.at < SOON ? o : null; },
+  async end() { try { sessionStorage.removeItem('wyrd-ai'); } catch { /* none */ } try { await box.del('router'); } catch { /* none */ } },
+};
 export async function openrouter() {
-  const verifier = rand(48); await box.set('router', { verifier, hash: location.hash, at: Date.now() }); const back = new URL(location.href); back.hash = ''; back.searchParams.delete('code'); back.searchParams.set('ai', 'openrouter');
-  location.href = 'https://openrouter.ai/auth?' + new URLSearchParams({ callback_url: back.href, code_challenge: await sha(verifier), code_challenge_method: 'S256' });
+  const verifier = rand(48); await trip.set({ verifier, hash: location.hash, search: location.search, at: Date.now() });
+  location.href = 'https://openrouter.ai/auth?' + new URLSearchParams({ callback_url: location.origin + location.pathname, code_challenge: await sha(verifier), code_challenge_method: 'S256' });
 }
+/** Somebody who left for OpenRouter and is here again without having finished? Said once for every try. */
+export async function halfway() { const p = await trip.get(); if (!p || p.told || now) return false; await trip.set({ ...p, told: true }); return true; }
 export async function returned() { // called at the start: is this somebody coming back from OpenRouter?
-  const q = new URLSearchParams(location.search); if (q.get('ai') !== 'openrouter') return false; const p = await box.get('router'), code = q.get('code'); q.delete('ai'); q.delete('code'); history.replaceState(null, '', location.pathname + (q.size ? '?' + q : '') + (location.hash || p?.hash || '')); await box.del('router');
-  if (!code || !p || Date.now() - p.at > 20 * 60000) throw new Oops('sign_in_old'); let r; try { r = await fetch(ROUTER + '/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, code_verifier: p.verifier, code_challenge_method: 'S256' }) }); } catch { throw new Oops('offline'); }
-  const d = await r.json().catch(() => ({})); if (!r.ok || !d.key) throw new Oops('sign_in_failed'); await keep({ kind: 'openrouter', url: ROUTER, key: d.key, model: ROUTER_MODEL }); return true;
+  const q = new URLSearchParams(location.search), code = q.get('code'); if (!code && q.get('ai') !== 'openrouter') return false; const p = await trip.get(); for (const k of ['ai', 'code']) q.delete(k); const rest = p?.search ?? (q.size ? '?' + q : '');
+  history.replaceState(null, '', location.pathname + rest + (location.hash || p?.hash || '')); if (!code) throw new Oops('sign_in_failed'); if (!p) throw new Oops('sign_in_old'); let r;
+  for (let i = 0; !r; i++) try { r = await fetch(ROUTER + '/auth/keys', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ code, code_verifier: p.verifier, code_challenge_method: 'S256' }) }); } catch { if (i > 2) throw new Oops('offline'); await new Promise(ok => setTimeout(ok, 1500)); }
+  const d = await r.json().catch(() => ({})); await trip.end(); if (!r.ok || !d.key) throw new Oops('sign_in_failed', d.error?.message); await keep({ kind: 'openrouter', url: ROUTER, key: d.key, model: ROUTER_MODEL }); return true;
+}
+/** Asks one tiny thing, to know that key, credit and model are good before anybody counts on it. */
+export async function check(o = now) {
+  const stop = new AbortController(), T = setTimeout(() => stop.abort(), 25000); let r; try { r = await fetch(o.url + '/chat/completions', { method: 'POST', signal: stop.signal, headers: { 'Content-Type': 'application/json', ...(o.key ? { Authorization: 'Bearer ' + o.key } : {}) }, body: JSON.stringify({ model: o.model, messages: [{ role: 'user', content: 'Say ok.' }] }) }); if (!r.ok) throw await refused(r); await r.text(); } catch (e) { throw e instanceof Oops ? e : new Oops('offline'); } finally { clearTimeout(T); }
 }
 export async function custom({ url, key, model }) {
   let u; try { u = new URL(String(url).trim()); } catch { throw new Oops('bad_url'); } if (u.protocol !== 'https:' && !/^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname)) throw new Oops('bad_url'); if (!String(model).trim()) throw new Oops('no_model');
-  const o = { kind: u.hostname === 'openrouter.ai' ? 'openrouter' : 'custom', url: u.href.replace(/\/+$/, '').replace(/\/chat\/completions$/, ''), key: String(key).trim(), model: String(model).trim() }; await keep(o); return o;
+  const o = { kind: u.hostname === 'openrouter.ai' ? 'openrouter' : 'custom', url: u.href.replace(/\/+$/, '').replace(/\/chat\/completions$/, ''), key: String(key).trim(), model: String(model).trim() }; await check(o); await keep(o); await trip.end(); return o;
 }
 export async function off() { now = null; await box.del('link'); }
 

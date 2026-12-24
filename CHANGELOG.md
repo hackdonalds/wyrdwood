@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.0.1
+
+- **Connecting OpenRouter works again when the way back goes wrong.** The game now recognises you when you return, and says what is missing: the sign-in, the key or credit.
+- Every connection is tested before it is called ready.
+
 ## 2.0.0
 
 Wyrdwood has an AI helper of its own, and speaks your language.

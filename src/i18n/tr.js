@@ -938,4 +938,10 @@ export default {
   "It plays the turns of my minis by itself in a fight": "Savaşta minilerimin sırasını kendisi oynasın",
   "Say or type what should happen. You can go on playing while it works. Quickest: hold the ember and speak.": "Ne olacağını söyle veya yaz. O çalışırken sen oynamaya devam edebilirsin. En hızlısı: köze basılı tut ve konuş.",
   "Move, attack or do what fits who it is, against whoever it would choose. The next turn begins by itself.": "Hareket et, saldır ya da kişiliğine uyan şeyi yap; hedefini kendi seçsin. Sonraki sıra kendiliğinden başlar.",
+  "OpenRouter did not finish connecting. If you just made an account there, tap OpenRouter once more.": "OpenRouter bağlantıyı tamamlamadı. Orada yeni hesap açtıysan OpenRouter'a bir kez daha dokun.",
+  "Add credit": "Kredi yükle",
+  "Check again": "Yeniden dene",
+  "Paste a key instead": "Bunun yerine anahtar yapıştır",
+  "Get a key from OpenRouter": "OpenRouter'dan anahtar al",
+  "Checking the connection…": "Bağlantı deneniyor…",
 };
