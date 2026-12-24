@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.2.0
+
+- **Better voices for English.** Twelve people who can be angry, afraid, merry, sad or weary, laugh and shout. They are made on your own device: free, private, and without internet after one download of 21 MB. You find them in the menu, in the story and with every character.
+- The AI helper picks from thirteen moods when it lets somebody speak, and you pick who gives a character its voice.
+- Turkish and Lithuanian keep the voices of the device.
+
 ## 2.1.0
 
 - **Conditions show on the minis.** A frozen one stands in a block of ice, a burning one is in flames, a stunned one sees stars, a restrained one is in chains; every condition has its own look.

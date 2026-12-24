@@ -75,6 +75,10 @@ Then tap the ember and say what should happen: *"Two goblins ambush them at the 
 
 A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answers.
 
+## Better voices
+
+Characters speak with the voices of the device. For English there are better ones: twelve people with real emotions, made on the device by [MakoraTTS](https://huggingface.co/Izahat2/MakoraTTS-18M), which is built on [Kyutai Pocket TTS](https://github.com/kyutai-labs/pocket-tts) (both CC BY 4.0). They are fetched once (21 MB) when somebody taps **Get the voices**, and then work offline. Who lent their voices and how the files were made is in [tools/voice](tools/voice/README.md).
+
 ## Languages
 
 English, Turkish and Lithuanian. To add one, write `src/i18n/<code>.js` with the same keys as `tr.js` and add a line to `LANGS` in `src/i18n/index.js`. The AI helper picks the new language up by itself. `npm test -- lang` finds texts that were missed or do not fit.

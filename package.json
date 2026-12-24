@@ -1,6 +1,6 @@
 {
   "name": "wyrdwood",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
@@ -13,6 +13,7 @@
     "@earendil-works/pi-ai": "^1.11.0",
     "@fontsource/alegreya-sans": "^5.3.1",
     "nostr-tools": "^2.26.1",
+    "onnxruntime-web": "1.31.1",
     "qrcode-generator": "^2.0.4",
     "three": "^0.180.0",
     "vite": "^8.4.5",

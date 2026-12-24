@@ -34,7 +34,7 @@ The key to the service is kept on the game master's device, encrypted. It is not
 
 Players: what you say with "Say something" or to a mini goes through the game master's AI in the same way, so it can appear in everybody's language.
 
-The microphone uses the speech recognition of your browser. Some browsers send the sound to their maker for that. Reading aloud uses the voices of your device; some of those work online.
+The microphone uses the speech recognition of your browser. Some browsers send the sound to their maker for that. Reading aloud uses the voices of your device; some of those work online. The better voices for English are made on your device, and what they say is sent to nobody.
 
 ## The website
 
