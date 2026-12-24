@@ -429,7 +429,6 @@ export default {
   "Each player reads and hears it in their own language.": "Her oyuncu bunu kendi dilinde okur ve duyar.",
   "Let it speak": "Konuştur",
   "Poisoned": "Zehirli",
-  "Prone": "Yerde",
   "Stunned": "Sersem",
   "Restrained": "Tutulmuş",
   "Frightened": "Korkmuş",
@@ -440,7 +439,6 @@ export default {
   "Concentrating": "Odaklanmış",
   "Blessed": "Kutsanmış",
   "Burning": "Yanıyor",
-  "Tap to turn on or off. Everyone sees them by the name.": "Açmak veya kapatmak için dokun. Herkes adının yanında görür.",
   "Conditions": "Durumlar",
   "Not connected yet. Try again in a moment.": "Henüz bağlı değil. Birazdan yine dene.",
   "The GM removed you from this table": "GM seni bu masadan çıkardı",
@@ -924,4 +922,6 @@ export default {
   "Paste a key instead": "Bunun yerine anahtar yapıştır",
   "Get a key from OpenRouter": "OpenRouter'dan anahtar al",
   "Checking the connection…": "Bağlantı deneniyor…",
+  "Frozen": "Donmuş",
+  "Tap to turn on or off. Everyone sees them on the mini. Only you and its player still see an invisible one.": "Açmak veya kapatmak için dokun. Herkes minide görür. Görünmez olanı yalnızca sen ve oyuncusu görür.",
 };

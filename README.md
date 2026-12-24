@@ -33,7 +33,7 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 - **Minis** walk around furniture and through doors. Tap to send them, drag to carry them, turn them with the handle at their feet.
 - **Everyone has their own.** In the Players menu the GM taps the minis each player controls. Nobody can move the rest.
 - **Dice** are real 3D dice that bounce off your walls. A natural 20 gets the slow-motion it deserves.
-- **Fights:** turn order with rounds, conditions, hit points, spell areas in exact feet that say who is hit, and a ruler everyone sees.
+- **Fights:** turn order with rounds, conditions that show on the minis (ice, flames, chains, stars…), hit points, spell areas in exact feet that say who is hit, and a ruler everyone sees.
 - **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file.
 - **Game master tools:** fog of war, hidden rolls, private notes, the hour and weather, a title card on every screen, and a shelf of scenes to switch between or save as files.
 - **Your table, your guests.** Remove a player and the invite link changes; the others follow by themselves.

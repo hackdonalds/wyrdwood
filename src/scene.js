@@ -12,6 +12,7 @@ import { buildBase, baseOf } from './bases.js';
 import { SIZE } from './rooms.js';
 import { HANG } from './wares.js';
 import { route } from './walk.js';
+import { Afflictions } from './afflict.js';
 import { Dice, DIE } from './dice.js';
 import { LampShadows, LAMPFN } from './lamps.js';
 import { Folk } from './folk.js';
@@ -22,6 +23,7 @@ import { buildHouse, lowIn, buildDoor, buildProp, propContext, buildFence, build
 export const KINDS = { knight: 'Knight', mage: 'Wizard', ranger: 'Ranger', rogue: 'Rogue', dwarf: 'Dwarf', priest: 'Priest', bard: 'Bard', farmer: 'Farmer', villager: 'Villager', innkeeper: 'Innkeeper', merchant: 'Merchant', guard: 'Guard', queen: 'Queen', goblin: 'Goblin', orc: 'Orc', skeleton: 'Skeleton', ghost: 'Ghost', wolf: 'Wolf', spider: 'Giant spider', bear: 'Bear', troll: 'Troll', golem: 'Snow golem', dragon: 'Dragon' };
 const FIRST = ['knight', 'mage', 'goblin', 'skeleton'], TALL = { goblin: [0.92], dwarf: [0.92], wolf: [0.95, 1.35], spider: [0.8, 1.3], bear: [1.4, 1.25], troll: [1.5, 1.45], orc: [1.25, 1.25], dragon: [1.75, 1.6], golem: [1.15], ghost: [1.25] }; // height and width at most; the first ones come with the game, the others when they are needed
 export const OWN = new Map(); // kinds the GM made for this table: id → { n, s, c }, see mods/mymini.js
+const sizeOf = k => [TALL[k]?.[0] || 1.15, (TALL[k]?.[1] || 1.15) / 1.15];
 export const tallness = k => TALL[k]?.[0] || 1.15;
 export const isKind = k => typeof k === 'string' && (Object.hasOwn(KINDS, k) || OWN.has(k)), kindName = k => Object.hasOwn(KINDS, k) ? KINDS[k] : OWN.get(k)?.n || 'Mini';
 const LO = -4, HI = 36, SPAN = HI - LO, CELL = 0.25, GN = SPAN / CELL + 1, calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -72,7 +74,7 @@ export class Stage {
     this.wetAt = new Float32Array(GN * GN); this.pathAt = new Float32Array(GN * GN);
     this.water = new THREE.Mesh(new THREE.PlaneGeometry(64, 64).rotateX(-Math.PI / 2).translate(16, -0.15, 16), this.patch(new S({ color: 0x3f6f68, transparent: true, roughness: 0.16 }), { water: 1 })); this.water.receiveShadow = true; s.add(this.water);
     this.cursor = new THREE.Mesh(new THREE.RingGeometry(0.93, 1, 48).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.8, depthTest: false })); this.cursor.visible = false; this.cursor.renderOrder = 5; s.add(this.cursor);
-    this.flora(); this.air = new Air(s); this.smoke = []; this.fires = []; this.halos = new Halos(this); this.sky = new Sky(this); this.lens = new Lens(this); this.spells = new Spells(this); this.prints = new Prints(this); this.folk = new Folk(this); this.doors = []; this.bolts = [];
+    this.flora(); this.air = new Air(s); this.smoke = []; this.fires = []; this.halos = new Halos(this); this.sky = new Sky(this); this.lens = new Lens(this); this.spells = new Spells(this); this.ills = new Afflictions(this); this.prints = new Prints(this); this.folk = new Folk(this); this.doors = []; this.bolts = [];
     this.ribbon = new THREE.Mesh(new THREE.BufferGeometry(), new THREE.MeshBasicMaterial({ color: 0xffe9d6, transparent: true, opacity: 0.32, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4 })); this.ribbon.visible = false; this.ribbon.renderOrder = 3; s.add(this.ribbon);
 
     this.minis = new Map(); this.models = {}; this.loadModels();
@@ -351,7 +353,7 @@ export class Stage {
   cull() {
     this.recull = false; const o = this.seat || this.orbit, el = Math.asin(clamp((this.cam.position.y - 0.3) / o.dist, 0, 1)); this.seenAt = [o.x, o.z, o.yaw, o.dist, el]; const q = [[0, 1], [1, 1], [1, 0], [0, 0]].map(([a, b]) => { const v = this.ray(a * innerWidth, b * innerHeight), p = this.cam.position, t = Math.min(v.y < -0.02 ? -p.y / v.y : 1e9, 75 / Math.max(0.01, Math.hypot(v.x, v.z))); return [p.x + v.x * t, p.z + v.z * t]; }), E = q.map((a, i) => { const b = q[(i + 1) % 4], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1; return [a[0], a[1], (b[1] - a[1]) / l, -(b[0] - a[0]) / l]; }), sg = Math.sign(E.reduce((s, e) => s + (o.x - e[0]) * e[2] + (o.z - e[1]) * e[3], 0)) || 1, seen = (x, z, m) => E.every(e => ((x - e[0]) * e[2] + (z - e[1]) * e[3]) * sg > -m);
     const up = (o, n) => { o.count = n; const a = o.instanceMatrix, c = o.instanceColor; a.clearUpdateRanges(); a.addUpdateRange(0, n * 16); a.needsUpdate = true; if (c) { c.clearUpdateRanges(); c.addUpdateRange(0, n * 3); c.needsUpdate = true; } }; this.upload = up;
-    const feet = [...this.w.minis.values()], n = this.tufts.map(() => 0), cold = this.sky?.sea[3] > 0.5; for (const s of this.sward) { if (s.k && s.k < 4 && (s.a * 1.7) % 1 > (this.bloom ?? 1) || this.grass < 1 && (!s.k || s.k === 6) && (s.a * 7.3) % 1 > this.grass || cold && (s.k === 5 || s.k === 7) || !seen(s.x, s.z, 1.8) || feet.some(m => Math.abs(m.x - s.x) < 0.45 && Math.abs(m.z - s.z) < 0.45 && Math.hypot(m.x - s.x, m.z - s.z) < 0.45)) continue; const o = this.tufts[s.k], i = n[s.k]; if (i >= o.instanceMatrix.count) continue; n[s.k]++; o.instanceMatrix.array.set(s.m, i * 16); o.instanceColor ||= new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3), 3); o.instanceColor.array.set(s.c, i * 3); } this.tufts.forEach((o, k) => up(o, n[k]));
+    const feet = [...this.w.minis.values()].filter(m => this.gm || !m.cd || !this.w.hidden(m, this.me)), n = this.tufts.map(() => 0), cold = this.sky?.sea[3] > 0.5; for (const s of this.sward) { if (s.k && s.k < 4 && (s.a * 1.7) % 1 > (this.bloom ?? 1) || this.grass < 1 && (!s.k || s.k === 6) && (s.a * 7.3) % 1 > this.grass || cold && (s.k === 5 || s.k === 7) || !seen(s.x, s.z, 1.8) || feet.some(m => Math.abs(m.x - s.x) < 0.45 && Math.abs(m.z - s.z) < 0.45 && Math.hypot(m.x - s.x, m.z - s.z) < 0.45)) continue; const o = this.tufts[s.k], i = n[s.k]; if (i >= o.instanceMatrix.count) continue; n[s.k]++; o.instanceMatrix.array.set(s.m, i * 16); o.instanceColor ||= new THREE.InstancedBufferAttribute(new Float32Array(o.instanceMatrix.count * 3), 3); o.instanceColor.array.set(s.c, i * 3); } this.tufts.forEach((o, k) => up(o, n[k]));
     const reach = 3.5 + Math.min(9, 2.4 / Math.tan(Math.asin(this.sky.sunDir.y || 1))); this.stand = this.grove.filter(t => seen(t.x, t.z, reach)); this.grow();
   }
   grow() { // write tree matrices; saplings spring up
@@ -375,7 +377,7 @@ export class Stage {
     a.customDepthMaterial = this.mats.solidD; b.customDepthMaterial = this.mats.leafD; a.castShadow = a.receiveShadow = b.receiveShadow = true; a.layers.enable(2); b.visible = T[1].index.count > 0; o.add(a, b); return o;
   }
   remodel(k, g) { this.models[k] = g; for (const e of this.minis.values()) if (e.kind === k) this.dress(e); this.syncMinis(); } // a kind got its picture
-  dress(e) { if (e.body) e.tip.remove(e.body); const m = this.models[e.kind]; if (!m && Object.hasOwn(KINDS, e.kind) && this.asked && !this.asked.has(e.kind)) this.loadModels([e.kind]); if (m) { e.body = m.clone(); e.body.position.y = 0.07; e.tip.add(e.body); } }
+  dress(e) { if (e.body) e.tip.remove(e.body); const m = this.models[e.kind]; if (!m && Object.hasOwn(KINDS, e.kind) && this.asked && !this.asked.has(e.kind)) this.loadModels([e.kind]); if (m) { e.body = m.clone(); e.body.position.y = 0.07; e.tip.add(e.body); const q = this.w.minis.get(e.id); if (q) this.ills.put(e, q, sizeOf(e.kind)); } }
   syncMinis() {
     if (this.w.stale) this.w.derive(); const seen = new Set();
     for (const m of this.w.minis.values()) {
@@ -389,12 +391,12 @@ export class Stage {
       const sf = this.w.surface(m.x, m.z, m.f), to = new THREE.Vector3(m.x, sf.y, m.z), was = e.f; e.f = sf.f;
       if (e.fresh || this.held === m.id) { if (e.fresh) { e.root.position.copy(to); if (m.a !== undefined) e.tip.rotation.y = m.a; } e.fresh = false; }
       else if (e.root.position.distanceTo(to) > 0.01 && !(e.to && e.to.equals(to))) this.send(e, m, to, was);
-      const hid = !this.gm && this.w.fog[this.w.fogI(m.x, m.z)]; e.root.visible = !hid && (!this.view.cut || sf.f <= this.view.level);
+      const hid = !this.gm && this.w.hidden(m, this.me); e.root.visible = !hid && (!this.view.cut || sf.f <= this.view.level);
       e.a = m.a; if (e.a !== undefined && !e.walk && this.held !== m.id && Math.abs(away(e.a, e.tip.rotation.y)) > 0.01) { if (calm.matches) e.tip.rotation.y = e.a; else this.anim.add(e); }
-      if (e.body) e.body.rotation.x = m.hp <= 0 ? -1.35 : 0; e.ring.visible = this.selected === m.id || [this.spells.draft || this.w.fx.get(this.spells.picked)].some(q => q && within(q, m.x, m.z) && sf.f === q.f);
+      this.ills.put(e, m, sizeOf(m.k)); e.ring.visible = this.selected === m.id || [this.spells.draft || this.w.fx.get(this.spells.picked)].some(q => q && within(q, m.x, m.z) && sf.f === q.f);
     }
     if (this.held === undefined || !this.held) this.recull = true; // grass gives way to bases
-    for (const [id, e] of this.minis) if (!seen.has(id)) { this.s.remove(e.root); this.minis.delete(id); this.anim.delete(e); }
+    for (const [id, e] of this.minis) if (!seen.has(id)) { this.s.remove(e.root); this.ills.put(e, null, [1, 1]); this.minis.delete(id); this.anim.delete(e); }
     this.shadow();
   }
   // Send a mini on foot. Up and down stairs, or a nudge, is a hop instead.
@@ -409,7 +411,7 @@ export class Stage {
     else if (q) {
       q.s = Math.min(q.len, q.s + dt * q.v); let i = 1; while (i < q.l.length - 1 && q.l[i] < q.s) i++; const A = q.r[i - 1], B = q.r[i], t = clamp((q.s - q.l[i - 1]) / (q.l[i] - q.l[i - 1] || 1), 0, 1), dir = Math.atan2(B[0] - A[0], B[1] - A[1]); p.x = A[0] + (B[0] - A[0]) * t; p.z = A[1] + (B[1] - A[1]) * t;
       const sf = this.w.surface(p.x, p.z, q.f), ph = q.s / 0.32 * Math.PI, ease = clamp(Math.min(q.s, q.len - q.s) * 5, 0, 1), n = Math.floor(q.s / 0.32), sn = this.u.uSnow.value; p.y += (sf.y - p.y) * Math.min(1, dt * 14); turn(dir, dt * 11); oy = Math.abs(Math.sin(ph)) * 0.075 * ease; rz = Math.sin(ph) * 0.11 * ease; rx = 0.08 * ease;
-      if (n !== q.n) { q.n = n; const k = n & 1 ? 0.1 : -0.1; if (sn > 0.15 && !sf.b && !sf.bridge && sf.y > -0.1) this.prints.add(p.x + Math.cos(dir) * k, p.z - Math.sin(dir) * k, dir, 0.022 + (this.far(this.pathAt, p.x, p.z) > 0.1 ? sn * 0.06 : 0)); }
+      if (n !== q.n) { q.n = n; const k = n & 1 ? 0.1 : -0.1; if (sn > 0.15 && e.root.visible && !sf.b && !sf.bridge && sf.y > -0.1) this.prints.add(p.x + Math.cos(dir) * k, p.z - Math.sin(dir) * k, dir, 0.022 + (this.far(this.pathAt, p.x, p.z) > 0.1 ? sn * 0.06 : 0)); }
       if (q.s >= q.len) { p.copy(e.to); e.walk = e.to = null; }
     }
     const h = e.act; if (h) { // wind up, strike, step back
@@ -420,11 +422,11 @@ export class Stage {
     const live = !!(e.walk || e.act || e.ouch); T.position.set(live ? ox : 0, live ? oy : 0, live ? oz : 0); T.rotation.x = live ? rx : 0; T.rotation.z = live ? rz : 0; return (!e.walk && !e.act && e.a !== undefined && turn(e.a, dt * 13) > 0.01) || live; // ends up facing the way it was turned
   }
   strike(a, b) { // a attacks b: only a show, hit points stay with the players
-    const A = this.minis.get(a), B = this.minis.get(b); if (!A || !B || A === B || A.act) return; const t = B.to || B.root.position, d = Math.hypot(t.x - A.root.position.x, t.z - A.root.position.z), far = A.kind === 'mage', M = this.w.minis.get(a); if (M && d > 0.01) M.a = A.a = Math.round(Math.atan2(t.x - A.root.position.x, t.z - A.root.position.z) * 1000) / 1000; A.act = { id: b, t: 0, d: far ? 0.8 : 0.75 + Math.min(0.5, d * 0.05), x: t.x, z: t.z, far }; this.anim.add(A); this.director.strike(A, B);
+    const A = this.minis.get(a), B = this.minis.get(b); if (!A || !B || A === B || A.act) return; const t = B.to || B.root.position, d = Math.hypot(t.x - A.root.position.x, t.z - A.root.position.z), far = A.kind === 'mage', M = this.w.minis.get(a); if (M && d > 0.01) M.a = A.a = Math.round(Math.atan2(t.x - A.root.position.x, t.z - A.root.position.z) * 1000) / 1000; A.act = { id: b, t: 0, d: far ? 0.8 : 0.75 + Math.min(0.5, d * 0.05), x: t.x, z: t.z, far }; this.anim.add(A); if (A.root.visible && B.root.visible) this.director.strike(A, B);
   }
   bolt(e, h) { const a = e.root.position, m = this.orb ||= new THREE.Mesh(new THREE.SphereGeometry(0.09, 12, 8), new THREE.MeshBasicMaterial({ color: 0xc9b8ff, toneMapped: false })), o = m.clone(); this.s.add(o); const d = Math.hypot(h.x - a.x, h.z - a.z); this.bolts.push({ o, h, t: 0, d: Math.max(0.15, d / 10), a: [a.x, a.y + 0.75, a.z], x: (h.x - a.x) / (d || 1), z: (h.z - a.z) / (d || 1) }); }
   fly(dt) { this.bolts = this.bolts.filter(q => { q.t = Math.min(1, q.t + dt / q.d); const e = this.minis.get(q.h.id), y = (e ? e.root.position.y : 0) + 0.6, x = q.a[0] + (q.h.x - q.a[0]) * q.t, z = q.a[2] + (q.h.z - q.a[2]) * q.t, Y = q.a[1] + (y - q.a[1]) * q.t; q.o.position.set(x, Y, z); this.air.add({ x, y: Y, z, vx: 0, vz: 0, vy: 0.05, life: 0.4, s: 0.16, g: -0.2, c: [0.96, 0.7, 1], a: 0.8 }); if (q.t >= 1) { this.s.remove(q.o); if (e) this.hurt(e, q.x, q.z, 0xc9a8ff); return false; } return true; }); this.dirty = true; }
-  hurt(e, x, z, hex) { this.snd('hit', { x: e.root.position.x, z: e.root.position.z, v: 0.8 }); this.director.kick(0.09); e.ouch = { t: 0, x, z }; this.anim.add(e); const p = e.root.position, c = hex === 0xffe0a0 ? [1, 0.8, 0.35] : [0.97, 0.7, 1]; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, v = 0.5 + Math.random() * 1.1; this.air.add({ x: p.x - x * 0.15, y: p.y + 0.55 + Math.random() * 0.2, z: p.z - z * 0.15, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: Math.random() * 1.4 - 0.3, life: 0.35 + Math.random() * 0.25, s: 0.09, g: -0.12, c, a: 1 }); } }
+  hurt(e, x, z, hex) { this.snd('hit', { x: e.root.position.x, z: e.root.position.z, v: 0.8 }); this.director.kick(0.09); e.ouch = { t: 0, x, z }; this.anim.add(e); if (!e.root.visible) return; const p = e.root.position, c = hex === 0xffe0a0 ? [1, 0.8, 0.35] : [0.97, 0.7, 1]; for (let i = 0; i < 14; i++) { const a = Math.random() * 6.28, v = 0.5 + Math.random() * 1.1; this.air.add({ x: p.x - x * 0.15, y: p.y + 0.55 + Math.random() * 0.2, z: p.z - z * 0.15, vx: Math.sin(a) * v, vz: Math.cos(a) * v, vy: Math.random() * 1.4 - 0.3, life: 0.35 + Math.random() * 0.25, s: 0.09, g: -0.12, c, a: 1 }); } }
   near(d) { for (const e of this.anim) if (e.walk && !e.walk.hop && Math.hypot(e.root.position.x - d.cx, e.root.position.z - d.cz) < 0.95 && Math.abs(e.root.position.y - d.y) < 0.6) return true; return false; }
   // A door, a lamp or a window under the finger, if nothing stands in front of it
   pickSwitch(px, py) {
@@ -467,7 +469,7 @@ export class Stage {
     if (now < this.popEnd) { this.shadow(); this.popping = true; } else if (this.popping && !this.live) { this.popping = false; for (const e of this.ents.values()) if (e.pops) { e.pops = false; settle(e.a); settle(e.b); for (const m of [e.ga, e.gb]) for (const k of m.keys()) m.set(k, -9); } this.coverDirty = true; this.shadow(); } if (this.recull && this.grove) { this.cull(); this.shadow(); } if (this.sprouting) { this.grow(); this.shadow(); }
     for (const e of this.anim) { if (!this.stride(e, dt)) this.anim.delete(e); this.shadow(); } if (this.bolts.length) this.fly(dt);
     for (const e of this.doors) { const go = this.w.open(e.d.id) || this.near(e.d) ? 1 : 0; if (e.was !== undefined && e.was !== go) this.snd(go ? 'door1' : 'door2', { x: e.d.cx, z: e.d.cz, v: go ? 0.4 : 0.5, rate: go ? 1.25 : 1, wait: go ? 0 : 0.35 }); e.was = go; if (go !== e.k) { e.k = calm.matches ? go : go > e.k ? Math.min(go, e.k + dt * 2.6) : Math.max(go, e.k - dt * 2); const k = e.k; e.k = k * k * (3 - 2 * k); this.swing(e); e.k = k; this.shadow(); } }
-    this.spells.frame();
+    this.spells.frame(); this.ills.frame();
     let moving = false; const d = this.fogTex.image.data;
     for (let i = 0; i < FOG * FOG; i++) { const a = this.w.fog[i] ? 1 : 0, b = this.fogNow[i]; if (a !== b) { this.fogNow[i] = Math.abs(a - b) < 0.04 ? a : b + (a - b) * Math.min(1, dt * 7); d[i] = this.fogNow[i] * 255; moving = true; } }
     { let on = 0; for (let i = 0; i < FOG * FOG && !on; i++) if (d[i]) on = 1; if (on !== this.u.uFogOn.value) { this.u.uFogOn.value = on; this.dirty = true; } }

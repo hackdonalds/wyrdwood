@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.1.0
+
+- **Conditions show on the minis.** A frozen one stands in a block of ice, a burning one is in flames, a stunned one sees stars, a restrained one is in chains; every condition has its own look.
+- **Frozen** takes the place of Prone. Minis that were prone are frozen now.
+- **Invisible** minis are hidden from other players. The GM and their own player see them as if made of glass.
+
 ## 2.0.2
 
 - Making maps with ChatGPT by copy and paste is gone. An AI helper connected through OpenRouter or another service does that and everything else.

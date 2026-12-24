@@ -53,7 +53,7 @@ function openTable(t) {
   const s = store.get('w.' + t.key); let fresh = false;
   if (s) try { applyScene(s, true); } catch { fresh = true; } else fresh = true;
   if (fresh && isGM) { t.blank ? null : (starter(w), furnishAll(), [['knight', 'Brann', 12.2, 17.6, 20], ['mage', 'Odo', 13.6, 18.7, 14], ['goblin', 'Snik', 23.7, 17.5, 7], ['skeleton', 'Rattle', 26.1, 14.7, 13]].forEach(([k, n, x, z, hp], i) => addMini(k, x, z, 0, n, hp, i))); w.v = 1; }
-  relay(); mode = 'play'; playTool = null; stage.setFogMode(isGM); store.set('last', { key: t.key, gm: t.gm, relays: t.relays, live: t.live });
+  relay(); mode = 'play'; playTool = null; stage.me = me; stage.setFogMode(isGM); store.set('last', { key: t.key, gm: t.gm, relays: t.relays, live: t.live });
   Object.assign(stage.orbit, { yaw: 0.5, tilt: 0, dist: innerWidth < innerHeight ? 33 : 22, x: 14.5, z: 15 });
   stage.view = { level: 0, cut: false }; stage.rebuild(true); stage.syncMinis(); stage.spells.sync(); stage.sky.set(w.env, true); stage.moveCam(); draw();
   app.emit('open'); if (t.live) goLive(); if (isGM) persist();
@@ -112,7 +112,7 @@ function takeLook(q, from) {
   const m = typeof q?.id === 'string' && w.minis.get(q.id), l = look(q || {}), gm = from === table.gm; if (!m) return; const was = m.o === me, b = (gm || m.o === from) && l.bt > (m.bt || 0), o = gm && l.ot > (m.ot || 0), c = (gm || m.o === from) && l.ct > (m.ct || 0); if (!b && !o && !c) return; if (c) Object.assign(m, { cd: l.cd, ct: l.ct });
   if (b) Object.assign(m, { b: l.b, bt: l.bt }); if (o) Object.assign(m, { o: l.o, ot: l.ot });
   if (!isGM && was !== (m.o === me)) { if (was) { if (act?.id === m.id) cancel(); if (selected === m.id) aim = basing = false; } toast(was ? `The GM took ${m.n} back.` : `You play ${m.n} now.`); }
-  stage.syncMinis(); drawStrip(); persist(); seats?.();
+  stage.syncMinis(); if (!isGM && selected && w.minis.has(selected) && w.hidden(w.minis.get(selected), me)) select(null); drawStrip(); persist(); seats?.();
 }
 // Names of players who have been here, so their minis still say whose they are while they are away.
 let names = {}, seats = null; const nameOf = o => !o || o === table.gm ? 'the GM' : o === me ? 'you' : people.get(o)?.n || names[o] || 'a player who is away';
@@ -253,7 +253,7 @@ function drawStrip() {
     const k = m.hp / m.mx, life = el('div', { className: 'life' }, btn(I.minus, hp(-1), '', 'Lose 1 hit point'), max, btn(I.plus, hp(1), '', 'Gain 1 hit point')); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
     out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${thumb(m.k)}">` }), el('div', { className: 'who' }, name, btn(I.sword, () => { aim = true; drawStrip(); }, '', 'Attack'), btn(I.base, () => { basing = true; drawStrip(); }, '', isGM ? 'Player and base' : 'Change base'), ...app.hero.map(f => f(m, true)), isGM ? btn(I.trash, () => { w.minis.delete(m.id); select(null); sceneChanged(); stage.syncMinis(); }, '', 'Remove mini') : null), life));
   } else if (playTool === 'mini') {
-    const all = [...w.minis.values()].filter(m => isGM || !w.fog[w.fogI(m.x, m.z)]).sort((a, b) => (b.o === me) - (a.o === me)), l = row('scroll cast', ...all.map(m => { const k = m.hp / m.mx; const b = btn(`<span class="token${m.hp ? '' : ' dead'}" style="--c:${m.c}"><img alt="" draggable="false" src="${thumb(m.k)}"></span><b></b><u><s style="width:${k * 100}%;background:${k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'}"></s></u>`, () => { const x = l.scrollLeft; seen = m.id; lookAt(m); drawStrip(); const q = document.querySelector('#strip .cast'); if (q) q.scrollLeft = x; }, seen === m.id ? 'on' : 'off', `Look at ${m.n}, ${m.hp} of ${m.mx} hit points`); b.querySelector('b').textContent = tx(m.n); return b; }));
+    const all = [...w.minis.values()].filter(m => isGM || !w.hidden(m, me)).sort((a, b) => (b.o === me) - (a.o === me)), l = row('scroll cast', ...all.map(m => { const k = m.hp / m.mx; const b = btn(`<span class="token${m.hp ? '' : ' dead'}" style="--c:${m.c}"><img alt="" draggable="false" src="${thumb(m.k)}"></span><b></b><u><s style="width:${k * 100}%;background:${k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'}"></s></u>`, () => { const x = l.scrollLeft; seen = m.id; lookAt(m); drawStrip(); const q = document.querySelector('#strip .cast'); if (q) q.scrollLeft = x; }, seen === m.id ? 'on' : 'off', `Look at ${m.n}, ${m.hp} of ${m.mx} hit points`); b.querySelector('b').textContent = tx(m.n); return b; }));
     if (!isGM && all.length && !all.some(m => m.o === me)) out.push(row('', el('span', { className: 'hint', textContent: 'The GM has not given you a mini yet.' })));
     out.push(all.length ? l : row('', el('span', { className: 'hint', textContent: isGM ? 'No minis yet. Add some in Build.' : 'No minis on the board yet.' })));
   }
@@ -358,7 +358,7 @@ let film = 0, endFilm = null;
 function cinema() {
   if (film) return; land(); if (mode !== 'play') setMode('play'); select(null); skyOpen = false; draw(); const o = stage.orbit, back = { ...o }, view = { ...stage.view }, fov = stage.cam.fov; document.body.classList.add('film');
   const veil = el('div', { id: 'veil' }); document.body.append(veil); let from = 0, len = 0, a, b, n = 0, last = null;
-  const spots = () => { const l = [...w.minis.values()].filter(m => isGM || !w.fog[w.fogI(m.x, m.z)]).filter(m => { const s = w.surface(m.x, m.z, m.f); return !s.b || s.deck; }).map(m => ({ x: m.x, z: m.z, d: 7.5, a: stage.minis.get(m.id)?.tip.rotation.y })); for (const q of w.of('b')) l.push({ x: q.x + Math.sin(q.a) * q.d / 2, z: q.z + Math.cos(q.a) * q.d / 2, d: 13, a: q.a }); for (const q of w.of('water')) l.push({ x: q.p[2 * (q.p.length >> 2)], z: q.p[2 * (q.p.length >> 2) + 1], d: 14 }); l.push({ x: 16, z: 16, d: 27 }); return l; };
+  const spots = () => { const l = [...w.minis.values()].filter(m => isGM || !w.hidden(m, me)).filter(m => { const s = w.surface(m.x, m.z, m.f); return !s.b || s.deck; }).map(m => ({ x: m.x, z: m.z, d: 7.5, a: stage.minis.get(m.id)?.tip.rotation.y })); for (const q of w.of('b')) l.push({ x: q.x + Math.sin(q.a) * q.d / 2, z: q.z + Math.cos(q.a) * q.d / 2, d: 13, a: q.a }); for (const q of w.of('water')) l.push({ x: q.p[2 * (q.p.length >> 2)], z: q.p[2 * (q.p.length >> 2) + 1], d: 14 }); l.push({ x: 16, z: 16, d: 27 }); return l; };
   const hides = (s, a) => { let c = 0; if (s.d > 20) return 0; const el = 0.16 + (s.d - 5) / 68; for (let i = 3; i <= 14; i++) { const d = s.d * i / 14, x = s.x + Math.sin(a) * d, z = s.z + Math.cos(a) * d, y = 0.3 + d * el; if (w.of('b').some(b => y < b.h + roofRise(b) && inside(b, x, z, 0.7))) c += 2; for (const t of w.of('t')) for (let j = 0; j < t.p.length; j += 4) if (y < t.p[j + 2] * 2.5 && Math.hypot(t.p[j] - x, t.p[j + 1] - z) < t.p[j + 2] * 0.95) c++; } return c; };
   const cut = t => { const l = spots().filter(s => l1(s)), s = l[(Math.random() * l.length) | 0] || { x: 16, z: 16, d: 25 }; last = s; let yaw = 0, low = 1e9; for (let i = 0; i < 12; i++) { const q = (s.a ?? Math.random() * 6.28) + (Math.random() - 0.5) * (s.a === undefined ? 0 : 1.6), c = [0, 0.18, -0.18, 0.36, -0.36].reduce((v, d) => v + hides(s, q + d), 0); if (c < low) { low = c; yaw = q; } } const dir = n++ % 2 ? 1 : -1, wide = s.d > 20; a = { x: s.x, z: s.z, yaw, tilt: wide ? -0.35 : -0.3, dist: s.d }; b = { x: s.x, z: s.z, yaw: yaw + dir * (wide ? 0.42 : 0.3), tilt: a.tilt + (wide ? 0.05 : 0.09), dist: s.d * (Math.random() < 0.5 ? 0.86 : 1.12) }; from = t; len = wide ? 11000 : 8500; }, l1 = s => !last || Math.hypot(s.x - last.x, s.z - last.z) > 2;
   stage.setView({ level: 0, cut: false }); drawFloors();
@@ -468,7 +468,7 @@ let tapT;
 // Spell areas: tap for the usual size, or drag out from the centre; drag a picked one to move it.
 const tint = k => COLORS[parseInt(k.slice(0, 6), 16) % COLORS.length], mine = () => tint(me);
 // Who stands in the picked or drafted area. Players are not told about minis the fog hides.
-const hitBy = e => [...w.minis.values()].filter(m => w.surface(m.x, m.z, m.f).f === e.f && within(e, m.x, m.z) && (isGM || !w.fog[w.fogI(m.x, m.z)]));
+const hitBy = e => [...w.minis.values()].filter(m => w.surface(m.x, m.z, m.f).f === e.f && within(e, m.x, m.z) && (isGM || !w.hidden(m, me)));
 function showHits() { const e = stage.spells.draft || (act?.old && act.draft) || w.fx.get(fxPick), q = document.querySelector('#strip .hits'), l = e && playTool === 'spell' ? hitBy(e) : []; app.hit = new Set(l.map(m => m.id)); if (playTool === 'spell') for (const [id, r] of stage.minis) r.ring.visible = app.hit.has(id); if (!q) return; q.hidden = !e; const s = l.length ? `Hits ${l.length}: ${l.slice(0, 8).map(m => m.n).join(', ')}${l.length > 8 ? ' and more' : ''}` : 'Hits nobody'; if (q.textContent !== s) q.textContent = tx(s); }
 function castDrag(e) {
   const a = act, s = standAt(e.clientX, e.clientY); if (!s) return; if (a.old) { a.draft = { ...a.old, x: r2(a.old.x + s.x - a.s.x), z: r2(a.old.z + s.z - a.s.z), f: s.f }; w.fx.set(a.old.id, a.draft); stage.spells.sync(); showHits(); return; }
@@ -698,7 +698,7 @@ function dragMini(e) {
 const facing = m => m.a ?? stage.minis.get(m.id)?.tip.rotation.y ?? 0;
 function faceMini(e) {
   const m = w.minis.get(act.id), r = stage.minis.get(act.id); if (!m || !r) return; const p = r.root.position, g = stage.hit(e.clientX, e.clientY, p.y); if (!g || Math.hypot(g.x - p.x, g.z - p.z) < 0.12) return;
-  let a = Math.atan2(g.x - p.x, g.z - p.z), bd = 0.13; for (const o of w.minis.values()) if (o !== m && o.f === m.f && Math.hypot(o.x - m.x, o.z - m.z) < 8 && (isGM || !w.fog[w.fogI(o.x, o.z)])) { const t = Math.atan2(o.x - m.x, o.z - m.z), d = Math.abs(deg(t - a)); if (d < bd) { bd = d; a = t; } } // settles on a mini it is nearly facing
+  let a = Math.atan2(g.x - p.x, g.z - p.z), bd = 0.13; for (const o of w.minis.values()) if (o !== m && o.f === m.f && Math.hypot(o.x - m.x, o.z - m.z) < 8 && (isGM || !w.hidden(o, me))) { const t = Math.atan2(o.x - m.x, o.z - m.z), d = Math.abs(deg(t - a)); if (d < bd) { bd = d; a = t; } } // settles on a mini it is nearly facing
   m.a = r.a = r3(a); r.tip.rotation.y = a; stage.shadow(); stage.dirty = true;
 }
 function dropHeld() { const m = w.minis.get(act.id); stage.held = null; if (m && act.from) { if (!can(m)) return; miniChanged(m); drawStrip(); } }

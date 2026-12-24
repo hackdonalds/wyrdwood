@@ -3,6 +3,7 @@
 //   b building {x,z,a,w,d,h,st,rf,rd,p,ox,oz,o[]}   path/water/fence {p:[x,z,..],w,st}
 //   t trees {p:[x,z,size,kind,..]}                  p prop {x,z,a,f,t}
 // Objects are immutable: an edit replaces the object, so caches can key on it.
+export const UNSEEN = 7; // the condition Invisible, see mods/conditions.js
 export const W = 32, F = 4, H = 1.5, FY = 0.05, FOG = 64;
 export const hash = (a, b = 0, c = 0, d = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647 + d * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
@@ -101,6 +102,8 @@ export class World {
   put(o) { this.o.set(o.id, o); this.stale = true; }
   del(id) { this.o.delete(id); this.stale = true; }
   of(k) { return this.k?.[k] || []; }
+  /** Is this mini out of sight for a player: in the fog, or invisible and not their own? The GM sees everything. */
+  hidden(m, me) { return !!this.fog[this.fogI(m.x, m.z)] || !!m.cd?.includes(UNSEEN) && m.o !== me; }
   fogI(x, z) { const a = Math.floor(x / W * FOG), b = Math.floor(z / W * FOG); return a < 0 || b < 0 || a >= FOG || b >= FOG ? -1 : b * FOG + a; }
   derive() {
     this.stale = false; const k = this.k = { b: [], path: [], water: [], fence: [], t: [], p: [], u: [] }; for (const o of this.o.values()) k[o.u ? 'u' : o.k]?.push(o); // u: furniture put away for lack of room

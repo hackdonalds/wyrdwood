@@ -1,9 +1,9 @@
-// Conditions on minis: small badges by the name on the board, a sheet to set them. They travel as `cd` (a short list of numbers) with the stamp `ct`, next to a mini's base.
+// Conditions on minis: small badges by the name on the board, a sheet to set them. How they change the mini itself is in afflict.js. They travel as `cd` (a short list of numbers) with the stamp `ct`, next to a mini's base.
 import './conditions.css';
 const p = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
 export const CONDS = [ // the order is what is stored: only ever add at the end
   ['Poisoned', p('M12 2c4 5 7 8.500 7 12.500a7 7 0 0 1-14 0C5 10.500 8 7 12 2zM9.500 12a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200zm5 2.500a1.600 1.600 0 1 0 0 3.200 1.600 1.600 0 0 0 0-3.200z')],
-  ['Prone', p('M5 11a3 3 0 1 1 0 6 3 3 0 0 1 0-6zM9.500 12H20l2 5H9.500zM2 19h20v2.500H2z')],
+  ['Frozen', p('M10.90 2.00L13.10 2.00L13.10 12.00L10.90 12.00zM8.10 2.70L12.00 6.60L15.90 2.70L15.90 5.40L12.00 9.30L8.10 5.40zM20.11 6.05L21.21 7.95L12.55 12.95L11.45 11.05zM18.10 3.97L16.68 9.30L22.00 10.73L19.67 12.08L14.34 10.65L15.77 5.32zM21.21 16.05L20.11 17.95L11.45 12.95L12.55 11.05zM22.00 13.27L16.68 14.70L18.10 20.03L15.77 18.68L14.34 13.35L19.67 11.92zM13.10 22.00L10.90 22.00L10.90 12.00L13.10 12.00zM15.90 21.30L12.00 17.40L8.10 21.30L8.10 18.60L12.00 14.70L15.90 18.60zM3.89 17.95L2.79 16.05L11.45 11.05L12.55 12.95zM5.90 20.03L7.32 14.70L2.00 13.27L4.33 11.92L9.66 13.35L8.23 18.68zM2.79 7.95L3.89 6.05L12.55 11.05L11.45 12.95zM2.00 10.73L7.32 9.30L5.90 3.97L8.23 5.32L9.66 10.65L4.33 12.08z').replace('evenodd', 'nonzero')],
   ['Stunned', p('M12 1.500l2.600 6.900 7.400.300-5.800 4.600 2 7.200L12 16.400l-6.200 4.100 2-7.200L2 8.700l7.400-.300z')],
   ['Restrained', p('M8 3a5 5 0 0 1 5 5v2h-2.800V8a2.200 2.200 0 0 0-4.400 0v4a2.200 2.200 0 0 0 2.200 2.200V17A5 5 0 0 1 3 12V8a5 5 0 0 1 5-5zm8 4a5 5 0 0 1 5 5v4a5 5 0 0 1-10 0v-2h2.800v2a2.200 2.200 0 0 0 4.400 0v-4A2.200 2.200 0 0 0 16 9.800z')],
   ['Frightened', p('M12 2a9 9 0 0 1 9 9v11l-3-2.500-3 2.500-3-2.500L9 22l-3-2.500L3 22V11a9 9 0 0 1 9-9zM8.500 8a2 2 0 1 0 0 4 2 2 0 0 0 0-4zm7 0a2 2 0 1 0 0 4 2 2 0 0 0 0-4zM12 13.500a2 2.400 0 1 0 0 4.800 2 2.400 0 0 0 0-4.800z')],
@@ -19,13 +19,13 @@ export default app => {
   const { w, el, btn, I } = app; I.conds = p('M12 2l8.500 3.200v6.300c0 5-3.500 8.700-8.500 10.500-5-1.800-8.500-5.500-8.500-10.500V5.200zM10.800 6.500v6h2.400v-6zm0 8v2.500h2.400v-2.500z');
   const names = m => (m.cd || []).map(i => CONDS[i][0]).join(', ');
   app.condBadges = (m, max = 3) => { const l = m.cd || []; if (!l.length) return null; return el('div', { className: 'cds' }, ...l.slice(0, max).map(i => el('i', { html: CONDS[i][1], className: 'cd c' + i, title: CONDS[i][0] })), l.length > max ? el('b', { textContent: '+' + (l.length - max) }) : null); };
-  function flip(m, i) { if (!app.can(m)) return; const s = new Set(m.cd || []); s.has(i) ? s.delete(i) : s.add(i); m.cd = s.size ? [...s].sort((a, b) => a - b) : undefined; m.ct = Math.max(Date.now(), (m.ct || 0) + 1); app.send({ t: 'look', id: m.id, ...app.look(m) }); app.keep(); app.stage.dirty = true; app.drawStrip(); }
-  app.setConds = (m, l) => { m.cd = l.length ? [...new Set(l)].sort((a, b) => a - b) : undefined; m.ct = Math.max(Date.now(), (m.ct || 0) + 1); app.send({ t: 'look', id: m.id, ...app.look(m) }); app.keep(); app.stage.dirty = true; app.drawStrip(); };
+  function flip(m, i) { if (!app.can(m)) return; const s = new Set(m.cd || []); s.has(i) ? s.delete(i) : s.add(i); m.cd = s.size ? [...s].sort((a, b) => a - b) : undefined; m.ct = Math.max(Date.now(), (m.ct || 0) + 1); app.send({ t: 'look', id: m.id, ...app.look(m) }); app.keep(); app.stage.syncMinis(); app.stage.dirty = true; app.drawStrip(); }
+  app.setConds = (m, l) => { m.cd = l.length ? [...new Set(l)].sort((a, b) => a - b) : undefined; m.ct = Math.max(Date.now(), (m.ct || 0) + 1); app.send({ t: 'look', id: m.id, ...app.look(m) }); app.keep(); app.stage.syncMinis(); app.stage.dirty = true; app.drawStrip(); };
   let show = null; // redraws the open sheet when somebody else changes the mini
   function open(id) {
     const box = el('div', { className: 'cdgrid' }); let was;
     show = () => { if (!box.isConnected || !app.$('sheet').open) return show = null; const m = w.minis.get(id); if (!m || !app.can(m)) { show = null; return app.$('sheet').close(); } const sig = String(m.cd); if (sig === was) return; was = sig; const at = [...box.children].indexOf(document.activeElement); box.replaceChildren(...CONDS.map(([n, svg], i) => { const on = !!m.cd?.includes(i), b = btn(svg + n, () => { flip(w.minis.get(id), i); show?.(); }, on ? 'on' : ''); b.setAttribute('aria-pressed', on); return b; })); box.children[at]?.focus({ preventScroll: true }); };
-    app.sheet(w.minis.get(id).n + ': conditions', el('p', { textContent: 'Tap to turn on or off. Everyone sees them by the name.' }), box); show();
+    app.sheet(w.minis.get(id).n + ': conditions', el('p', { textContent: 'Tap to turn on or off. Everyone sees them on the mini. Only you and its player still see an invisible one.' }), box); show();
   }
   app.hero.push((m, mine) => { const f = document.createDocumentFragment(); if (m.cd?.length) f.append(el('span', { className: 'cdl', textContent: names(m) })); if (mine) f.append(btn(I.conds, () => open(m.id), 'cdb', 'Conditions')); return f; });
   app.on('frame', () => {

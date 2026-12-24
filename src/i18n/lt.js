@@ -429,7 +429,6 @@ export default {
   "Each player reads and hears it in their own language.": "Kiekvienas žaidėjas tai skaito ir girdi savo kalba.",
   "Let it speak": "Tegul kalba",
   "Poisoned": "Apnuodytas",
-  "Prone": "Parblokštas",
   "Stunned": "Apsvaigintas",
   "Restrained": "Suvaržytas",
   "Frightened": "Išsigandęs",
@@ -440,7 +439,6 @@ export default {
   "Concentrating": "Susikaupęs",
   "Blessed": "Palaimintas",
   "Burning": "Dega",
-  "Tap to turn on or off. Everyone sees them by the name.": "Paliesk, kad įjungtum ar išjungtum. Visi mato jas prie vardo.",
   "Conditions": "Būsenos",
   "Not connected yet. Try again in a moment.": "Dar neprisijungta. Pabandyk po akimirkos.",
   "The GM removed you from this table": "Vedėjas pašalino tave nuo šio stalo",
@@ -924,4 +922,6 @@ export default {
   "Paste a key instead": "Geriau įklijuoti raktą",
   "Get a key from OpenRouter": "Gauti raktą iš OpenRouter",
   "Checking the connection…": "Tikrinamas ryšys…",
+  "Frozen": "Sušalęs",
+  "Tap to turn on or off. Everyone sees them on the mini. Only you and its player still see an invisible one.": "Paliesk, kad įjungtum ar išjungtum. Visi mato jas ant figūrėlės. Nematomą mato tik tu ir jos žaidėjas.",
 };

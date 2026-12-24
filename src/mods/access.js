@@ -30,7 +30,7 @@ export default app => {
   new MutationObserver(() => rove()).observe(dock, { childList: true }); dock.addEventListener('focusin', e => rove(e.target)); rove();
   view.tabIndex = 0; view.setAttribute('role', 'application'); view.setAttribute('aria-description', app.t('Arrow keys move the board. N picks the next mini. More keys are in the menu.'));
 
-  const who = m => `${m.n}, ${m.hp} of ${m.mx} hit points${m.o || !app.isGM ? ', played by ' + app.nameOf(m.o) : ''}`, sees = m => app.isGM || !w.fog[w.fogI(m.x, m.z)], feet = (a, b) => Math.round(5 * Math.max(Math.hypot(a.x - b.x, a.z - b.z), Math.abs(a.f - b.f) * 2));
+  const who = m => `${m.n}, ${m.hp} of ${m.mx} hit points${m.o || !app.isGM ? ', played by ' + app.nameOf(m.o) : ''}`, sees = m => app.isGM || !w.hidden(m, app.me), feet = (a, b) => Math.round(5 * Math.max(Math.hypot(a.x - b.x, a.z - b.z), Math.abs(a.f - b.f) * 2));
   function near(m) { const l = [...w.minis.values()].filter(o => o !== m && sees(o)).sort((a, b) => feet(a, m) - feet(b, m))[0]; return l ? ` ${l.n} is ${feet(l, m)} feet away.` : ''; }
   function nextMini(d) { // your own first, then from left to right
     const l = [...w.minis.values()].filter(sees).sort((a, b) => app.can(b) - app.can(a) || a.x - b.x || a.z - b.z); if (!l.length) return tell('No minis on the board yet.'); const i = l.findIndex(m => m.id === app.selected), m = l[i < 0 ? d > 0 ? 0 : l.length - 1 : (i + d + l.length) % l.length];
