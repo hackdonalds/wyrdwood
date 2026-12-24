@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.1
+
+- **Your own** is the first button among the minis and stays in sight while you scroll. Your own minis come right after it, the newest first.
+
 ## 2.6.0
 
 - **Clean up pictures for your own minis.** Crop them, rub parts away, bring them back, or tap a patch of colour to take it off. Two fingers zoom in, and every step can be undone.

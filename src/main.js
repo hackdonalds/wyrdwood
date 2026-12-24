@@ -230,7 +230,7 @@ function drawStrip() {
   const S = $('strip'); let out = []; if (toolWas !== toolNow()) { toolWas?.off?.(); toolWas = toolNow(); }
   if (S.contains(document.activeElement) && document.activeElement.tagName === 'INPUT') return;
   if (skyOpen) out.push(skyPanel());
-  else if (mode === 'build' && tool === 'mini' && !w.minis.has(selected)) out.push(row('mini scroll', ...Object.keys(KINDS).map(k => btn(`<img alt="" draggable="false" src="${thumb(k)}">`, () => dropMini(k), '', 'Add ' + KINDS[k])), ...(app.miniStrip?.() || [])));
+  else if (mode === 'build' && tool === 'mini' && !w.minis.has(selected)) out.push(row('mini scroll', ...(app.miniStrip?.() || []), ...Object.keys(KINDS).map(k => btn(`<img alt="" draggable="false" src="${thumb(k)}">`, () => dropMini(k), '', 'Add ' + KINDS[k]))));
   else if (mode === 'build' && tool !== 'mini') {
     const o = w.o.get(picked), end = []; if (o) { out.push(row('scroll', ...editRow(o))); end.push(btn(I.trash, remove, '', 'Delete')); }
     else if (tool === 'room') out.push(row('scroll', ...STYLES.map((n, i) => btn(n, () => { style = i + 1; drawStrip(); }, style === i + 1 ? 'on' : 'off')), el('hr'), btn(round ? I.round : I.square, () => { round = round ? 0 : 1; drawStrip(); }, '', round ? 'Make it square' : 'Make it round')));
