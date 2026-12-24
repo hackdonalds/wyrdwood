@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.6.2
+
+- Conditions open as a low panel: the mini stays in sight, and you see every effect as you tap.
+
 ## 2.6.1
 
 - **Your own** is the first button among the minis and stays in sight while you scroll. Your own minis come right after it, the newest first.

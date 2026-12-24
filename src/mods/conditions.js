@@ -24,8 +24,9 @@ export default app => {
   let show = null; // redraws the open sheet when somebody else changes the mini
   function open(id) {
     const box = el('div', { className: 'cdgrid' }); let was;
-    show = () => { if (!box.isConnected || !app.$('sheet').open) return show = null; const m = w.minis.get(id); if (!m || !app.can(m)) { show = null; return app.$('sheet').close(); } const sig = String(m.cd); if (sig === was) return; was = sig; const at = [...box.children].indexOf(document.activeElement); box.replaceChildren(...CONDS.map(([n, svg], i) => { const on = !!m.cd?.includes(i), b = btn(svg + n, () => { flip(w.minis.get(id), i); show?.(); }, on ? 'on' : ''); b.setAttribute('aria-pressed', on); return b; })); box.children[at]?.focus({ preventScroll: true }); };
-    app.sheet(w.minis.get(id).n + ': conditions', el('p', { textContent: 'Tap to turn on or off. Everyone sees them on the mini. Only you and its player still see an invisible one.' }), box); show();
+    show = () => { if (!box.isConnected || !app.$('sheet').open) return show = null; const m = w.minis.get(id); if (!m || !app.can(m)) { show = null; return app.$('sheet').close(); } const sig = String(m.cd); if (sig === was) return; was = sig; const at = [...box.children].indexOf(document.activeElement); box.replaceChildren(...CONDS.map(([n, svg], i) => { const on = !!m.cd?.includes(i), b = btn(svg + `<span>${n}</span>`, () => { flip(w.minis.get(id), i); show?.(); if (i === 7 && w.minis.get(id)?.cd?.includes(7)) app.toast(app.isGM ? 'Now only you and its player see it.' : 'Now only you and the GM see it.', 3500); }, on ? 'on' : ''); b.setAttribute('aria-pressed', on); return b; })); box.children[at]?.focus({ preventScroll: true }); };
+    app.sheet(w.minis.get(id).n + ': conditions', box); show();
+    const m = w.minis.get(id), r = app.stage.minis.get(id), y = r && app.stage.project(r.root.position, 0.6).y, d = app.$('sheet').getBoundingClientRect(); if (r && innerWidth < innerHeight && (y > innerHeight - d.height - 40 || y < 120)) app.lookAt(m); // the mini stays in sight above the panel
   }
   app.hero.push((m, mine) => { const f = document.createDocumentFragment(); if (m.cd?.length) f.append(el('span', { className: 'cdl', textContent: names(m) })); if (mine) f.append(btn(I.conds, () => open(m.id), 'cdb', 'Conditions')); return f; });
   app.on('frame', () => {

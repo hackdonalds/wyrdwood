@@ -923,7 +923,6 @@ export default {
   "Get a key from OpenRouter": "OpenRouter'dan anahtar al",
   "Checking the connection…": "Bağlantı deneniyor…",
   "Frozen": "Donmuş",
-  "Tap to turn on or off. Everyone sees them on the mini. Only you and its player still see an invisible one.": "Açmak veya kapatmak için dokun. Herkes minide görür. Görünmez olanı yalnızca sen ve oyuncusu görür.",
   "Mood": "Ruh hali",
   "Calm": "Sakin",
   "Merry": "Neşeli",
@@ -989,4 +988,7 @@ export default {
   "Green edge": "Yeşil kenar",
   "Gold edge": "Altın kenar",
   "Purple edge": "Mor kenar",
+  "Now only you and its player see it.": "Artık onu yalnızca sen ve oyuncusu görüyorsunuz.",
+  "Now only you and the GM see it.": "Artık onu yalnızca sen ve oyun yöneticisi görüyorsunuz.",
+  "{0}: conditions": "{0}: durumlar",
 };

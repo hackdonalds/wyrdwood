@@ -923,7 +923,6 @@ export default {
   "Get a key from OpenRouter": "Gauti raktą iš OpenRouter",
   "Checking the connection…": "Tikrinamas ryšys…",
   "Frozen": "Sušalęs",
-  "Tap to turn on or off. Everyone sees them on the mini. Only you and its player still see an invisible one.": "Paliesk, kad įjungtum ar išjungtum. Visi mato jas ant figūrėlės. Nematomą mato tik tu ir jos žaidėjas.",
   "Mood": "Nuotaika",
   "Calm": "Ramiai",
   "Merry": "Linksmai",
@@ -989,4 +988,7 @@ export default {
   "Green edge": "Žalias kraštas",
   "Gold edge": "Auksinis kraštas",
   "Purple edge": "Violetinis kraštas",
+  "Now only you and its player see it.": "Dabar ją matote tik tu ir jos žaidėjas.",
+  "Now only you and the GM see it.": "Dabar ją matote tik tu ir žaidimo vedėjas.",
+  "{0}: conditions": "{0}: būsenos",
 };
