@@ -62,7 +62,7 @@ function goLive() {
   if (net) return; table.live = true; store.set('last', { key: table.key, gm: table.gm, relays: table.relays, live: true });
   net = new Net({ sk, key: table.key, gm: table.gm, onMsg: receive, onStatus: () => { drawTop(); if ($('sheet').open) refreshSheet(); } }); net.mark = () => ({ bd: w.bd }); app.emit('net', net); net.start(relays).then(() => isGM && net?.save(pack, 1));
 }
-const pack = () => ({ ...w.pack(), y: app.packShared() }); // the whole scene, as everyone gets it
+const pack = () => { const y = app.packShared(), p = { ...w.pack(), y }; if ((y.story || y.names) && JSON.stringify(p).length > 57000) { delete y.story; delete y.names; } return p; }; // the whole scene, as everyone gets it; a very full board goes before what was told
 function saveHere() { store.set('w.' + table.key, pack()); if (isGM) store.set('s.' + table.key, app.packSecret()); }
 const persist = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => saveHere(), 400); }; })();
 

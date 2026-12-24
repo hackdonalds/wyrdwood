@@ -4,7 +4,7 @@ const synth = window.speechSynthesis, Ear = window.SpeechRecognition || window.w
 const list = () => { try { voices = synth?.getVoices() || []; } catch { voices = []; } }; list(); synth?.addEventListener?.('voiceschanged', list);
 // Phones only speak after a touch: the first one says nothing, very quietly.
 if (synth) addEventListener('pointerup', () => { if (open) return; open = true; try { const u = new SpeechSynthesisUtterance(' '); u.volume = 0; synth.speak(u); } catch { /* no voices here */ } }, { once: true, capture: true });
-const fit = l => voices.filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(l));
+const fit = l => (voices.length || list(), voices).filter(v => v.lang.replace('_', '-').toLowerCase().startsWith(l));
 export const canSpeak = (l = lang) => !!synth && fit(l).length > 0, canHear = !!Ear;
 const WOMAN = /female|woman|zira|samantha|yelda|emel|ona|hazel|susan|kate|serena|fiona|moira|tessa|libby|sonia|aria|jenny/i, MAN = /\bmale|\bman\b|david|daniel|mark|george|leonas|ahmet|tolga|ryan|arthur|oliver|guy|cem/i;
 /** Says a text. v: { p: pitch 0.3–1.9, r: pace 0.6–1.6, g: 'f' | 'm', s: any number that picks one of the voices }. Resolves when it is said, or at once when it cannot be. */

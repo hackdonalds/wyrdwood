@@ -25,9 +25,9 @@ const PLAYER = (l, n) => `You help ${n}, a player at a table that plays a fantas
 export class Helper {
   /** who: null for the GM, else { pub, n, l }. on(kind, data) hears: start, step, part, text, end. */
   constructor(app, who, on) {
-    this.app = app; this.who = who; this.on = on; this.said = ''; const list = tools(app, who?.pub || null), done = { type: 'boolean', description: 'true when every part of the request is taken care of by the calls in this answer; false when something is still left to do' };
+    this.app = app; this.who = who; this.on = on; this.said = ''; const done = { type: 'boolean', description: 'true when every part of the request is taken care of by the calls in this answer; false when something is still left to do' };
     this.a = new Agent({
-      initialState: { systemPrompt: who ? PLAYER(who.l, who.n) : GM(app.lang), model: { id: 'wyrd', name: 'wyrd', api: 'wyrd', provider: 'wyrd', input: ['text', 'image'], reasoning: false, contextWindow: 200000, maxTokens: 16000, cost: {} }, thinkingLevel: 'off', messages: [], tools: list.map(t => ({ name: t.name, label: t.name, description: t.d, parameters: { ...t.p, properties: { ...t.p.properties, done }, required: [...(t.p.required || []), 'done'] }, prepareArguments: q => ({ done: true, ...q }), execute: (id, args) => this.act(t, id, args) })) },
+      initialState: { systemPrompt: who ? PLAYER(who.l, who.n) : GM(app.lang), model: { id: 'wyrd', name: 'wyrd', api: 'wyrd', provider: 'wyrd', input: ['text', 'image'], reasoning: false, contextWindow: 200000, maxTokens: 16000, cost: {} }, thinkingLevel: 'off', messages: [], tools: this.tools = (() => { const make = () => tools(app, who?.pub || null).map(t => ({ name: t.name, label: t.name, description: t.d, parameters: { ...t.p, properties: { ...t.p.properties, done }, required: [...(t.p.required || []), 'done'] }, prepareArguments: q => ({ done: true, ...q }), execute: (id, args) => this.act(t, id, args) })); this.make = make; this.tongues = tongues(app).join(); return make(); })() },
       streamFn: (m, c, o) => stream(m, { ...c, messages: this.fresh(c.messages) }, o), toolExecution: 'sequential', steeringMode: 'all', identity: null,
       transformContext: async l => this.trim(l), finishTurn: async () => ++this.turns > 10 ? { action: 'end' } : undefined,
     });
@@ -52,7 +52,7 @@ export class Helper {
   }
   /** A request. While one is running it joins in, so nothing has to wait and nothing is lost. */
   async ask(text, pics = []) {
-    if (!link()) throw new Error('no_link'); const content = pics.length ? [{ type: 'text', text }, ...pics] : text;
+    if (!link()) throw new Error('no_link'); const T = tongues(this.app).join(); if (T !== this.tongues && !this.busy) { this.tongues = T; this.a.state.tools = this.make(); } const content = pics.length ? [{ type: 'text', text }, ...pics] : text;
     if (this.busy) { this.a.steer({ role: 'user', content, timestamp: Date.now() }); return; } const l = this.a.state.messages; if (l.at(-1)?.role === 'assistant' && ['error', 'aborted'].includes(l.at(-1).stopReason)) this.a.state.messages = l.slice(0, -1);
     await this.a.prompt({ role: 'user', content, timestamp: Date.now() });
   }
