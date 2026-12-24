@@ -939,4 +939,11 @@ export default {
   "Tender": "Švelniai",
   "Disgusted": "Su pasibjaurėjimu",
   "Weary": "Pavargus",
+  "Sighing": "Dūsaujant",
+  "Coughing": "Kosint",
+  "Crying": "Verkiant",
+  "Screaming": "Klykiant",
+  "Humming": "Niūniuojant",
+  "Sniffing": "Šniurkščiant",
+  "A mood holds from its place on. You can also type it: [angry] Get out! [whispering] Please.": "Nuotaika galioja nuo savo vietos. Gali ją ir parašyti: [piktai] Lauk! [pašnibždomis] Prašau.",
 };

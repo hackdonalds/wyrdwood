@@ -1,7 +1,9 @@
 // Better voices for English: twelve people who can be angry, afraid or merry, made on this device by a small network (see engine.js). Nothing leaves the device.
 // They are fetched once, when somebody asks for them. Until then, and in other languages, the device's own voices speak.
 export const SIZE = 21, VOICES = [['caro', 'f'], ['alba', 'f'], ['anna', 'f'], ['fay', 'f'], ['nia', 'f'], ['eve', 'f'], ['bill', 'm'], ['stuart', 'm'], ['peter', 'm'], ['carl', 'm'], ['paul', 'm'], ['mike', 'm']], ALL = 20.8e6;
-const MARK = { merry: '[amusement]', excited: '[enthusiasm]', angry: '[anger]', afraid: '[fear]', sad: '[sadness]', whispering: '|whispering|', shouting: '|shouting|', laughing: '<laughter>', surprised: '[surprise]', proud: '[pride]', tender: '[affection]', disgusted: '[disgust]', weary: '[helplessness]' };
+const MARK = { merry: '[amusement]', excited: '[enthusiasm]', angry: '[anger]', afraid: '[fear]', sad: '[sadness]', whispering: '|whispering|', shouting: '|shouting|', laughing: '<laughter>', surprised: '[surprise]', proud: '[pride]', tender: '[affection]', disgusted: '[disgust]', weary: '[helplessness]', sighing: '<sigh>', coughing: '<cough>', crying: '<crying>', screaming: '<screaming>', humming: '<humming>', sniffing: '<sniff>' };
+// Sounds need something to be made of.
+const CUE = { laughing: [/^\W*ha/i, 'Haha, '], sighing: [/^\W*a+h/i, 'Ahh, '], coughing: [/^\W*ahem/i, 'Ahem, '], crying: [/^\W*(boo|sob)/i, 'Boohoo, '], screaming: [/^\W*a+h/i, 'Aaah! '], humming: [/^\W*h?m+/i, 'Hmm, '], sniffing: [/^\W*sf/i, 'Sff, '] };
 const BASE = new URL(import.meta.env.BASE_URL, location.href).href, KEY = 'lh.mouth'; let state = 'none', W = null, C = null, out = null, now = null, n = 0, idle = 0, pace = 0, getting = null;
 export const able = typeof Worker === 'function' && typeof DecompressionStream === 'function' && typeof caches === 'object' && typeof WebAssembly === 'object';
 try { if (able && localStorage[KEY]) state = localStorage[KEY] === 'off' ? 'off' : 'here'; } catch { /* nothing is kept here */ }
@@ -23,8 +25,8 @@ if (able) { for (const k of ['pointerup', 'keydown']) addEventListener(k, () => 
 /** Which of the voices somebody has: the one that was picked, or always the same one for the same number. */
 export const who = v => { if (VOICES.some(q => q[0] === v.n)) return v.n; const l = VOICES.filter(q => !v.g || q[1] === v.g); return l[Math.abs(v.s | 0) % l.length][0]; };
 export function stop() { if (!now) return; const q = now; W?.postMessage({ t: 'stop', n: q.n }); for (const s of q.on) try { s.stop(); } catch { /* not begun */ } q.end(true); }
-/** Says a text. Resolves to true when it was heard to the end or stopped, to false when it could not be said and another voice should. */
-export function say(text, v = {}, vol = 1) {
+/** Says [{ s: text, m: mood }], one after the other. Resolves to true when it was heard to the end or stopped, to false when it could not be said and another voice should. */
+export function say(list, v = {}, vol = 1) {
   stop(); touch(); if (!C || document.hidden) return Promise.resolve(false); const rate = (p => p < 1 ? 1 - (1 - p) * 0.32 : 1 + (p - 1) * 0.3)(v.p ?? 1);
   return new Promise(ok => {
     const q = now = { n: ++n, on: new Set(), wait: [], at: 0, heard: false, all: false, end(r) { if (now !== q) return; now = null; clearTimeout(q.late); rest(); ok(r); },
@@ -32,7 +34,7 @@ export function say(text, v = {}, vol = 1) {
       play() { for (const w of q.wait.splice(0)) { const b = C.createBuffer(1, w.length, 24000); b.getChannelData(0).set(w); const s = C.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; s.connect(out); q.at = Math.max(C.currentTime + 0.06, q.at); s.start(q.at); q.at += w.length / 24000 / rate; q.heard = true; q.on.add(s); s.onended = () => { q.on.delete(s); if (q.all && !q.on.size) q.end(true); }; } },
       over(e) { if (e) console.warn('voices', e); if (e === 'gone') mark('none'); q.all = true; q.play(); if (!q.heard) return q.end(false); if (!q.on.size) q.end(true); else q.late = setTimeout(() => q.end(true), (q.at - C.currentTime) * 1000 + 1500); } };
     out.gain.value = vol * 1.15; q.late = setTimeout(() => { if (!q.heard && !q.wait.length) { W?.postMessage({ t: 'stop', n: q.n }); q.end(false); } }, 15000);
-    const s = v.m === 'laughing' && !/\bha ?ha/i.test(text) ? 'Haha, ' + text : text; worker().postMessage({ t: 'say', n: q.n, s: s.slice(0, 1200), o: { voice: who(v), mark: MARK[v.m] || '', seed: 7 + (v.s | 0) } });
+    worker().postMessage({ t: 'say', n: q.n, l: list.slice(0, 40).map(({ s, m }) => ({ s: (CUE[m] && !CUE[m][0].test(s) ? CUE[m][1] : '') + s.slice(0, 1200), mark: MARK[m] || '' })), o: { voice: who(v), seed: 7 + (v.s | 0) } });
   });
 }
 export const speed = () => pace;

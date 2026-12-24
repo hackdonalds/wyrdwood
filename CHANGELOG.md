@@ -1,5 +1,9 @@
 # Changelog
 
+## 2.3.0
+
+- **Moods in the text:** "[angry] Get out! [whispering] They are listening." A mood holds until the next one, so it can change within a line. Type it, or tap a mood and it goes where your cursor is. Sighs, coughs, crying, screams, humming and sniffing work as well. Players hear them and never see the marks.
+
 ## 2.2.1
 
 - You pick the mood when you let a character speak: angry, afraid, merry and ten more, and hear it before you send it.

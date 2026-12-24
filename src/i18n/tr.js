@@ -939,4 +939,11 @@ export default {
   "Tender": "Şefkatli",
   "Disgusted": "Tiksinmiş",
   "Weary": "Bitkin",
+  "Sighing": "İç çekerek",
+  "Coughing": "Öksürerek",
+  "Crying": "Ağlayarak",
+  "Screaming": "Çığlık atarak",
+  "Humming": "Mırıldanarak",
+  "Sniffing": "Burnunu çekerek",
+  "A mood holds from its place on. You can also type it: [angry] Get out! [whispering] Please.": "Ruh hali yazıldığı yerden itibaren geçerlidir. Elle de yazabilirsin: [kızgın] Defol! [fısıltıyla] Lütfen.",
 };

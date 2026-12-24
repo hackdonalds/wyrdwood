@@ -18,5 +18,5 @@ onmessage = ({ data: q }) => {
   if (q.t === 'base') base = q.base;
   else if (q.t === 'get') (async () => { let n = 0, last = 0; for (const p of PARTS) await part(p, v => { n += v; if (n - last > 200000) { last = n; say({ t: 'got', n }); } }, true); await make(); say({ t: 'here' }); })().catch(e => say({ t: 'fail', e: String(e?.message || e) }));
   else if (q.t === 'stop') stop = q.n;
-  else if (q.t === 'say') line = line.then(async () => { if (q.n <= stop) return; try { const E = await make(), t0 = performance.now(); let d = 0; await E.say(q.s, q.o, w => { d += w.length / 24000; say({ t: 'sound', n: q.n, w, k: d / (performance.now() - t0) * 1000 }, [w.buffer]); }, () => q.n <= stop); say({ t: 'done', n: q.n }); } catch (e) { say({ t: 'done', n: q.n, e: String(e?.message || e) }); } });
+  else if (q.t === 'say') line = line.then(async () => { if (q.n <= stop) return; try { const E = await make(), t0 = performance.now(); let d = 0; for (const { s, mark } of q.l) await E.say(s, { ...q.o, mark }, w => { d += w.length / 24000; say({ t: 'sound', n: q.n, w, k: d / (performance.now() - t0) * 1000 }, [w.buffer]); }, () => q.n <= stop); say({ t: 'done', n: q.n }); } catch (e) { say({ t: 'done', n: q.n, e: String(e?.message || e) }); } });
 };
