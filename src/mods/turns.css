@@ -15,3 +15,4 @@ body.fight #toast{top:calc(var(--t) + 114px)}body.film #turnbar{visibility:hidde
 .heads{display:flex;justify-content:flex-end;gap:5px;padding-right:124px;font-size:14px;color:var(--soft)}.heads span{width:46px;text-align:center}
 @media(orientation:landscape) and (max-height:560px){#turnbar{left:calc(var(--l) + 184px);right:calc(var(--r) + 146px);top:var(--t);margin-inline:auto}body.fight #toast{top:calc(var(--t) + 62px)}}
 #strip .turns .cds{top:31px;gap:1px}#strip .turns .cd{width:15px;height:15px}#strip .turns .cds svg{width:11px;height:11px}#strip .turns .cds b{flex:none;max-width:none;font-size:12px;line-height:15px;padding:0 2px}
+#turnbar .ai{width:42px;height:38px;display:grid;place-items:center;border-radius:7px;color:#ffd98a;background:radial-gradient(circle at 40% 30%,#6b2d3a,#3a1220 75%);box-shadow:0 0 0 1.5px #dba63f}#turnbar .ai svg{width:22px;height:22px}

@@ -22,7 +22,10 @@ let now = null; // { kind, url, key, model }
 export const link = () => now;
 export async function wake() { now = await box.get('link'); return now; }
 async function keep(o) { now = o; await box.set('link', o); }
-export async function choose(model) { if (now) await keep({ ...now, model }); }
+export async function choose(model) { if (now) await keep({ ...now, model, effort: undefined }); }
+/** How little a model may think before it answers. Quick is what counts at the table, but some models insist. */
+async function effort(o) { if (o.kind !== 'openrouter' || o.effort) return; try { const r = await fetch(`${ROUTER}/models`), m = (await r.json()).data.find(m => m.id === o.model)?.reasoning, l = m?.supported_efforts, e = !m ? 'off' : !l || l.includes('none') && !m.mandatory ? 'none' : ['minimal', 'low', 'medium'].find(k => l.includes(k)) || 'low'; if (now?.model === o.model) await keep({ ...now, effort: e }); } catch { /* asked again next time */ } }
+export const spare = what => { if (now) now[what] = true; }; // something this service does not take: left out from now on
 
 // OpenRouter: there and back again with one tap.
 export async function openrouter() {
@@ -41,7 +44,7 @@ export async function custom({ url, key, model }) {
 export async function off() { now = null; await box.del('link'); }
 
 /** What a request needs. */
-export function ready() { if (!now) throw new Oops('no_link'); return now; }
+export function ready() { if (!now) throw new Oops('no_link'); if (now.kind === 'openrouter' && !now.effort) effort(now); return now; }
 const known = (c, status) => /usage_limit_exceeded|insufficient_quota/.test(c) ? 'usage_limit' : /not_eligible|not_authorized|authorization_context|unsupported_country/.test(c) ? 'not_eligible' : /model_not_found|unsupported_capability/.test(c) ? 'bad_model' : status === 402 ? 'no_credit' : status === 429 ? 'too_fast' : status === 401 || status === 403 ? 'refused' : status === 404 || status === 400 ? 'bad_model' : 'busy';
 export async function refused(r) { const t = (await r.text().catch(() => '')).slice(0, 1500); let c = '', m = t; try { const d = JSON.parse(t); c = String(d.error?.code || ''); m = d.error?.message || d.detail || t; } catch { /* not every refusal is JSON */ } console.warn('AI refused', r.status, c, String(m).slice(0, 300)); return new Oops(known(c, r.status), String(m).slice(0, 200)); }
 export const failed = e => new Oops(known(String(e?.code || ''), 0), e?.message);

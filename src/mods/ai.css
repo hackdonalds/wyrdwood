@@ -25,3 +25,4 @@ select{font:inherit;font-size:16px;height:44px;width:100%;color:inherit;backgrou
 @media (orientation:landscape) and (max-height:560px){#spark{top:calc(var(--t) + 62px);right:auto;left:calc(var(--l) + 58px);flex-direction:row-reverse}#spark span{border-radius:0 17px 17px 0;margin:0 0 0 -18px;padding:0 13px 0 24px}#agent{left:calc(var(--l) + 58px);right:calc(var(--r) + 124px);margin:0;max-width:520px}}
 @media (prefers-reduced-motion:reduce){#spark *,#spark i::before,.st.on i{animation-duration:3s!important}}
 .map0{display:block;width:min(200px,24vh);height:auto;margin:5px auto 6px;border-radius:4px;box-shadow:0 0 0 1.5px #8a642f,inset 0 0 20px #b98a4a}
+#spark.hear i{background:radial-gradient(circle at 40% 30%,#ff7b8b,#a5273a 75%);animation:hear 1s infinite alternate}#spark{touch-action:none;-webkit-touch-callout:none}

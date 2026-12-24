@@ -5,6 +5,9 @@
 Wyrdwood has an AI helper of its own, and speaks your language.
 
 - **A helper that works in the background.** Tap the ember, say or type what should happen, and go on playing. The ember shows how far it is; a tap on it shows every step. It builds and changes the board, moves and plays the monsters, rolls real dice, keeps the turns, sets the sky, tells the story, writes letters and clues, keeps your notes and looks things up in what happened so far. Everything it did can be taken back with one tap. It only asks first before it replaces the board, deletes a scene, takes a player off the table or changes the link.
+- **Hold the ember and speak.** It starts when you let go. "This" and "here" are what you have picked, and the suggestions fit the moment.
+- **Monsters take their turns with one tap,** or all by themselves if you like.
+- **Ask for a roll** ("everyone rolls Perception"): a button appears for the players, and the story goes on from what they rolled.
 - **New maps draw themselves** on a small sketch while you play on. A photo or a sketch of yours can become a map too.
 - **Everyone in their own language.** English, Turkish and Lithuanian: buttons and menus follow the phone, and what is told, said, written or named at the table appears for each player in their own language. Nobody translates by hand.
 - **Minis speak.** You decide who they are, how they talk and how they sound; they speak over their heads with the voices of the device, each in the language of the listener. If you like, they answer by themselves when a player talks to them.
