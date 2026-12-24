@@ -1,10 +1,10 @@
-// Maps made with ChatGPT: a written plan becomes a board, and the GM's way there and back over the clipboard on a phone.
+// Maps made by the AI: a written plan becomes a board, and is put on the table.
 //   node tests/ai.cjs paper   only the parts that need no browser
 const path=require('path');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':x)},src=f=>import(path.join(__dirname,'..',f));
 const PLAN={name:'Abbey of Reeds',hour:22,weather:'fog',season:'autumn',houses:[{x:12,z:10,w:7,d:5,storeys:2,style:'stone',room:'chapel'},{x:24,z:9,w:4,round:true,storeys:3,style:'castle'}],rivers:[{points:[[-6,20],[10,18],[22,21],[38,19]],width:2}],paths:[{points:[[12,38],[13,24],[12,14]],width:1}],props:[{type:'grave',x:18,z:12},{type:'grave',x:18,z:12.2},{type:'well',x:12,z:10},{type:'nonsense',x:5,z:5}],minis:[{kind:'skeleton',name:'Brother Ash',x:12,z:10,hp:12,colour:'grey'},{kind:'hydra',name:'Eel-thing',x:10,z:18,hp:9}],trees:'some',clearings:[{x:12,z:10,r:6}],hidden:[{x1:20,z1:4,x2:30,z2:14}],notes:'The abbot is a ghost.'};
 const paper=async()=>{
-const{fromPlan,readPlan,RULES}=await src('src/maps/plan.js'),{World}=await src('src/world.js');
-const load=q=>{const w=new World();w.load(q.s);w.derive();return w},q=fromPlan(readPlan('Here it is:\n```json\n'+JSON.stringify(PLAN)+'\n```')),w=load(q);
+const{fromPlan}=await src('src/maps/plan.js'),{World}=await src('src/world.js');
+const load=q=>{const w=new World();w.load(q.s);w.derive();return w},q=fromPlan(PLAN),w=load(q);
 ck('a plan becomes a board',q.n==='Abbey of Reeds'&&w.of('b').length===2&&w.of('water').length===1&&w.of('t').length===1&&w.o.size===q.s.o.length);
 ck('things on top of each other, in houses or unknown are left out',q.s.o.filter(o=>o.t==='grave').length===1&&!q.s.o.some(o=>o.t==='well'||o.t==='nonsense'));
 ck('minis stand on free ground',q.s.m.length===2&&q.s.m.every(m=>!w.wet(m.x,m.z)&&!w.surface(m.x,m.z,0).b)&&q.s.m[1].k==='goblin',JSON.stringify(q.s.m));
@@ -14,19 +14,12 @@ const T=load(fromPlan({name:'Short',houses:['12 10 7 5 2 stone chapel 10','24 9 
 {const w=load(fromPlan({houses:['8 8 5 4 1 log home','25 25 5 4 1 stone smithy'],paths:['1 -6,16 38,16'],props:[],minis:[],trees:'none'}));ck('every house has a way to it',w.of('path').length===3,w.of('path').length)}
 ck('nobody builds in a river',Math.abs(wetH.z-16)>4,wetH.z);
 const junk=fromPlan({name:{},houses:[{x:1e9,z:-5,w:'9',storeys:99,style:7},null,{x:NaN}],paths:[{points:[[1,2]]},{points:'x'}],minis:[{x:5,z:5,name:'<b>x</b>'.repeat(9),hp:-4}],hour:'late',trees:7,hidden:[{x1:1}],notes:5});load(junk);ck('nonsense does no harm',junk.s.o.filter(o=>o.k==='b').length===1&&junk.s.m[0].n.length<=20&&junk.s.m[0].hp===1);
-const no=f=>{try{f();return false}catch{return true}};ck('no plan is an error',no(()=>fromPlan({}))&&no(()=>fromPlan([]))&&no(()=>readPlan('sorry')));ck('the rules are of a sane size',RULES.length<6000,RULES.length);
+const no=f=>{try{f();return false}catch{return true}};ck('no plan is an error',no(()=>fromPlan({}))&&no(()=>fromPlan([]))&&no(()=>fromPlan({houses:'x'})));
 };
 const play=async()=>{const{chromium}=require('playwright'),origin='http://localhost:'+(process.env.PORT||4173),R=['ws://localhost:'+(process.env.RELAY||7777)];
-const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({viewport:{width:360,height:640},hasTouch:true,isMobile:true,reducedMotion:'reduce'});await c.addInitScript(r=>{localStorage['lh.relays']=JSON.stringify(r)},R);await c.route('https://chatgpt.com/**',r=>r.fulfill({body:'chat'}));await c.grantPermissions(['clipboard-read','clipboard-write'],{origin});
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({viewport:{width:360,height:640},hasTouch:true,isMobile:true,reducedMotion:'reduce'});await c.addInitScript(r=>{localStorage['lh.relays']=JSON.stringify(r)},R);
 const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>console.log('PAGEERR',e.message));await p.goto(origin+'/?debug');await p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000});await p.evaluate(()=>{const s=__lh.stage;s.r.setPixelRatio(.2)});
-const tap=n=>p.getByRole('button',{name:n,exact:true}).tap(),shot=f=>p.screenshot({path:`tests/out/ai-${f}.png`,timeout:40000}),menu=async()=>{await p.locator('#spark').tap();await p.getByRole('button',{name:/^ChatGPT, by copy/}).tap()};
-const clip=v=>p.evaluate(v=>navigator.clipboard.writeText(v),v),seen=x=>p.getByText(x).first().waitFor().then(()=>true,()=>false),there=()=>p.waitForFunction(()=>[...__lh.w.minis.values()].some(m=>m.n==='Brother Ash')&&!document.getElementById('sheet').open,null,{timeout:20000}).then(()=>true,()=>false);
-// anybody: no code, no helper, the clipboard goes back and forth
-await menu();await tap('Ask ChatGPT');ck('an empty wish is not sent',await seen('Describe the scene first.')&&c.pages().length===1);await p.getByLabel('What should it look like?').fill('An abbey in the reeds');
-const[gpt]=await Promise.all([c.waitForEvent('page'),tap('Ask ChatGPT')]);await gpt.waitForURL('https://chatgpt.com/');await gpt.close();await p.bringToFront();const req=await p.evaluate(()=>navigator.clipboard.readText());ck('the whole request is on the clipboard',/one JSON object/.test(req)&&req.endsWith('The scene to make:\nAn abbey in the reeds'));await shot('byhand');
-await p.reload();await p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000});await menu();ck('it goes on after the phone closed the page',await p.getByLabel('What should it look like?').inputValue()==='An abbey in the reeds'&&await p.getByRole('button',{name:'Use the answer'}).isVisible());
-await tap('Use the answer');ck('the request pasted back is not a map',await seen('That is not a complete map.')&&await p.getByLabel('Answer from ChatGPT').inputValue()==='');
-await clip('Here is your map:\n```json\n'+JSON.stringify(PLAN,null,1)+'\n```');await tap('Use the answer');ck('the pasted answer is on the table',await there());await p.waitForTimeout(2500);await p.evaluate(()=>{const s=__lh.stage;s.r.setPixelRatio(window.small||1);s.dirty=true});await p.waitForTimeout(1500);await shot('map');
-await menu();ck('the next wish starts empty',await p.getByLabel('What should it look like?').inputValue()===''&&!await p.getByRole('button',{name:'Use the answer'}).isVisible());const wide=await p.evaluate(()=>{const s=document.getElementById('sheet');return s.scrollWidth-s.clientWidth});ck('nothing sticks out on a small phone',wide<=0,wide);
+const {fromPlan}=await src('src/maps/plan.js');ck('the map is put on the table',await p.evaluate(q=>__lh.app.scenes.start(q),fromPlan(PLAN))&&await p.evaluate(()=>[...__lh.w.minis.values()].some(m=>m.n==='Brother Ash')&&!document.getElementById('sheet').open));
+ck('there are two ways to connect an AI, and none of them is ChatGPT',await(async()=>{await p.locator('#spark').tap();return await p.locator('#agent .way').count()===2&&!/ChatGPT/.test(await p.locator('#agent').innerText())})());
 await b.close()};
 (async()=>{await paper();if(process.argv[2]!=='paper')await play();process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.stack);process.exit(1)});

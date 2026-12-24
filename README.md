@@ -73,7 +73,7 @@ Open the menu and tap **Connect an AI** (game master only). OpenRouter connects 
 
 Then tap the ember and say what should happen: *"Two goblins ambush them at the bridge"*, *"Add a smithy next to the tavern"*, *"Let the innkeeper refuse, but nervously"*, *"What happened so far?"*. It runs in the background while everyone plays on.
 
-A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answers. With the plan you can still make new maps by copy and paste.
+A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answers.
 
 ## Languages
 

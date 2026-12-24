@@ -28,3 +28,4 @@ select{font:inherit;font-size:16px;height:44px;width:100%;color:inherit;backgrou
 #spark.hear i{background:radial-gradient(circle at 40% 30%,#ff7b8b,#a5273a 75%);animation:hear 1s infinite alternate}#spark{touch-action:none;-webkit-touch-callout:none}
 
 .trouble{margin:0 0 8px;padding:9px 12px;border-radius:8px;background:#7a1f2e1c;box-shadow:inset 0 0 0 1.5px #7a1f2e}.trouble p{margin:0;font-weight:700;font-size:16px;line-height:20px;color:#6a1726}.trouble small{display:block;margin-top:3px;font-size:14px;line-height:17px}.trouble .line{margin-top:8px}
+.aisay:empty{display:none}.aisay{font-weight:700}

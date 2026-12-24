@@ -1,30 +1,14 @@
-// A map from a written plan, such as one ChatGPT makes (see mods/ai.js). Nothing in the plan is trusted: every field is checked, and what does not fit on the board is left out.
+// A map from a written plan, such as the AI helper makes (see ai/tools.js). Nothing in the plan is trusted: every field is checked, and what does not fit on the board is left out.
 import { kit, COL } from './kit.js';
 import { W, H, F, STYLE, PROPS, THEMES, WEATHER, SEASONS, building, storeys, clamp, r2, r3, inside, curve, nearCurve, uid } from '../world.js';
 import { SIZE } from '../rooms.js';
 export const STY = ['cottage', 'stone', 'castle', 'log', 'plank'], KIND = ['knight', 'mage', 'ranger', 'rogue', 'dwarf', 'priest', 'bard', 'farmer', 'villager', 'innkeeper', 'merchant', 'guard', 'queen', 'goblin', 'orc', 'skeleton', 'ghost', 'wolf', 'spider', 'bear', 'troll', 'golem', 'dragon'], ROOF = ['gable', 'flat'], WOOD = { none: 0, few: 40, some: 110, many: 220 };
 export const INDOOR = new Set(['stairs', 'art', 'banner', 'darts', 'antlers', 'tools', 'shields', 'herbs', 'rug', 'bar']), YARD = new Set(['well', 'stall', 'cart', 'boat', 'rock', 'garden', 'laundry', 'trough', 'sign', 'tent', 'grave', 'fountain', 'scarecrow', 'hive', 'target']), OUT = PROPS.filter(p => !INDOOR.has(p) && SIZE[p]);
-export const RULES = `You design maps for Wyrdwood, a 3D tabletop for fantasy role-playing games. Answer with one JSON object and nothing else: no Markdown, no comments.
-The board is ${W} by ${W} units, x from 0 (west) to ${W} (east), z from 0 (north) to ${W} (south). A person is about 0.5 wide, a small cottage 4 by 3, a tavern 7 by 5, a great hall 10 by 7. Angles are degrees; 0 faces south, 90 faces east.
-Fields, all optional except name:
-name: at most 40 characters. hour: 0-24. weather: ${WEATHER.join(' | ')}. season: ${SEASONS.join(' | ').toLowerCase()}.
-houses: up to 24 of {x, z, w, d, storeys (1-${F}), style: ${STY.join(' | ')}, roof: ${ROOF.join(' | ')}, round: true for towers (w is the diameter), turn, room: ${THEMES.join(' | ')}, or "" for an empty ruin}. x and z are the centre. Houses that overlap join into one building; otherwise leave at least 1.5 between them. Furniture and doors are added for you; doors open towards the nearest path.
-paths, rivers: up to 12 each of {points: [[x, z], ...], width}. walls, fences, hedges: up to 16 each of {points, height}. Lines are smooth curves with 2 to 20 points; go past the edge (-6 or 38) to leave the board. A path over a river gets a bridge, and a path through a wall gets a gate. Keep houses off rivers and paths, and lead a path to every house.
-props: up to 60 outdoor objects {type, x, z, turn}, at least 1.5 apart, not in houses or water. Types: ${OUT.join(', ')}.
-minis: up to 12 of {kind: ${KIND.join(' | ')}, name (at most 20 characters), x, z, hp, colour: ${Object.keys(COL).join(' | ')}}. Only people and monsters the game master runs, never the players' heroes. Use the nearest kind for other creatures and say in the name what it is.
-trees: none | few | some | many. clearings: up to 6 of {x, z, r} kept free of trees.
-hidden: up to 8 of {x1, z1, x2, z2}, areas players cannot see yet, for ambushes and secrets.
-notes: at most 1500 characters for the game master only: what is going on here, who the minis are, a secret and a hook. Write name, mini names and notes in the language of the request.
-Use most of the board. Make a place worth exploring, with a clear centre and a reason for everything on it.`;
-
 const list = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(q => q && typeof q === 'object') : [], num = (v, a, b, d) => Number.isFinite(v) ? clamp(v, a, b) : d, word = (v, l, d) => { const s = String(v ?? '').toLowerCase(); return l.includes(s) ? s : d; };
 const text = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, n) : '', turn = v => num(v, -360, 360, 0) * Math.PI / 180, here = o => Number.isFinite(o.x) && Number.isFinite(o.z) && o.x > 0.5 && o.z > 0.5 && o.x < W - 0.5 && o.z < W - 0.5;
 const line = o => { const l = (Array.isArray(o.points) ? o.points.slice(0, 20) : []).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])).map(q => [clamp(q[0], -8, W + 8), clamp(q[1], -8, W + 8)]).filter((q, i, a) => !i || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 0.3); return l.length > 1 ? l.flat() : null; };
 
-/** The JSON object in an answer, also when there is text around it. */
-export function readPlan(s) { const a = s.indexOf('{'), b = s.lastIndexOf('}'); if (a < 0 || b < a) throw new Error('no plan'); return JSON.parse(s.slice(a, b + 1)); }
-
-// The same plan in few words, as an AI writes three times as fast that way: one short string for each thing instead of an object.
+// The plan in few words, as an AI writes three times as fast that way: one short string for each thing instead of an object.
 export const TERSE = `The board is ${W} by ${W} units, x from 0 (west) to ${W} (east), z from 0 (north) to ${W} (south). One unit is 5 feet. A person is about 0.5 wide, a small cottage 4 by 3, a tavern 7 by 5, a great hall 10 by 7. Angles are degrees; 0 faces south, 90 faces east.
 Everything on the map is one short string:
 houses "x z w d storeys style room turn": x and z are the centre, storeys 1-${F}, style ${STY.join('|')}, room ${THEMES.join('|')} or empty. Add "round" for a tower (w is the diameter) and "flat" for a flat roof. Example "15 14 7 5 2 plank tavern 10". Houses that overlap join into one building; otherwise leave 1.5 between them. Doors and furniture are added for you.
