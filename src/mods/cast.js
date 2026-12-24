@@ -2,7 +2,7 @@
 import './cast.css';
 import { canSpeak, speak, hush } from '../ai/voice.js';
 import { MOODS, SOUNDS, TAGS, plain, parts, set as put } from '../voice/marks.js';
-import { VOICES, ready, who as which } from '../voice/mouth.js';
+import { VOICES, ready, warm, who as which } from '../voice/mouth.js';
 import { once } from '../ai/wire.js';
 import { said, look, tongues } from '../ai/tools.js';
 import { LANGS } from '../i18n/index.js';
@@ -28,6 +28,7 @@ export default function cast(app) {
   });
 
   function open(m) {
+    warm();
     const v = () => app.voiceOf(m), ai = !!app.aiOn?.(), c = () => all.get(m.id) || {}, line = app.sayLine('What it says', s => { app.utter(m, s); app.$('sheet').close(); }); let at = 0;
     const f = line.field; for (const k of ['keyup', 'pointerup', 'input', 'select']) f.addEventListener(k, () => { at = f.selectionStart; });
     const moods = el('div', { className: 'moods', role: 'group', 'aria-label': 'Mood' }, ...['calm', ...Object.keys(MOODS), ...SOUNDS].map(k => btn(k[0].toUpperCase() + k.slice(1), () => { const was = f.value, end = was.length - at; f.value = put(was, at, k); f.oninput(); at = Math.max(0, f.value.length - end); if (canSpeak()) sample(); })));

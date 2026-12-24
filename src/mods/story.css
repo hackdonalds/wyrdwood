@@ -2,7 +2,7 @@
 #tale.in{animation:rise .25s cubic-bezier(.2,1.2,.5,1)}#tale>div{flex:1;max-height:34vh;overflow-y:auto}
 #tale p{font-size:18px;line-height:23px;font-weight:500;overflow-wrap:anywhere;white-space:pre-line}#tale.tell p{font-style:italic}#tale b{display:block;font:700 19px/22px var(--disp);color:var(--wax)}
 #tale .ear{width:40px;height:40px;margin:-4px -2px -4px 0;display:grid;place-items:center;color:#6d4f35;flex:none}#tale .ear svg{width:21px;height:21px}
-#tale.over{left:0;top:0;translate:none;max-width:min(270px,72vw);border-radius:14px;padding:8px 4px 9px 13px}#tale.over.in{animation:none}#tale.over p{font-size:17px;line-height:21px}
+#tale.over{left:0;top:0;translate:none;max-width:min(270px,72vw);border-radius:14px;padding:8px 4px 9px 13px}#tale.over.in{animation:none}#tale.over p{font-size:17px;line-height:21px}#tale.over>div{max-height:var(--room,84px);overscroll-behavior:contain;scrollbar-width:thin}#tale.over .ear{margin:-6px 0}#tale.over.under::after{bottom:auto;top:-9px;border:8px solid #0000;border-bottom-color:#7d5a31;border-top:0}
 #tale.over::after{content:'';position:absolute;left:var(--tail,50%);bottom:-9px;margin-left:-8px;border:8px solid #0000;border-top-color:#7d5a31;border-bottom:0}
 body.film #tale{bottom:12vh!important}
 .letter{display:flex;gap:8px;align-items:center;min-height:44px;font:700 18px/21px var(--disp);text-align:left}

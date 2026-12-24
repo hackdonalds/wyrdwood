@@ -17,6 +17,8 @@ function worker() {
 const drop = () => { W?.terminate(); W = null; }, rest = () => { clearTimeout(idle); idle = setTimeout(() => { if (!now && !getting) drop(); }, 240000); }; // a phone needs its memory back
 /** Fetches the voices. on(0..1) hears how far it is. */
 export function get(on) { if (!able || getting) return Promise.resolve(false); touch(); navigator.storage?.persist?.().catch?.(() => {}); return new Promise(ok => { getting = { on, ok }; worker().postMessage({ t: 'get' }); }); }
+/** Somebody will speak soon: get ready. */
+export const warm = () => { if (state === 'here' && !W) { worker().postMessage({ t: 'warm' }); rest(); } };
 export async function remove() { stop(); drop(); mark('none'); await caches.delete('wyrd-voice:1').catch(() => {}); }
 export function use(v) { if (state !== 'none') { stop(); mark(v ? 'here' : 'off'); } }
 // Phones play sound only after a touch.
@@ -33,7 +35,7 @@ export function say(list, v = {}, vol = 1) {
       sound({ w, k }) { pace = pace ? pace * 0.7 + k * 0.3 : k; clearTimeout(q.late); q.wait.push(w); if (q.heard || k / rate > 1.15) q.play(); }, // a slow phone finishes the line first, so there are no gaps
       play() { for (const w of q.wait.splice(0)) { const b = C.createBuffer(1, w.length, 24000); b.getChannelData(0).set(w); const s = C.createBufferSource(); s.buffer = b; s.playbackRate.value = rate; s.connect(out); q.at = Math.max(C.currentTime + 0.06, q.at); s.start(q.at); q.at += w.length / 24000 / rate; q.heard = true; q.on.add(s); s.onended = () => { q.on.delete(s); if (q.all && !q.on.size) q.end(true); }; } },
       over(e) { if (e) console.warn('voices', e); if (e === 'gone') mark('none'); q.all = true; q.play(); if (!q.heard) return q.end(false); if (!q.on.size) q.end(true); else q.late = setTimeout(() => q.end(true), (q.at - C.currentTime) * 1000 + 1500); } };
-    out.gain.value = vol * 1.15; q.late = setTimeout(() => { if (!q.heard && !q.wait.length) { W?.postMessage({ t: 'stop', n: q.n }); q.end(false); } }, 15000);
+    out.gain.value = vol * 1.15; q.late = setTimeout(() => { if (!q.heard && !q.wait.length) { W?.postMessage({ t: 'stop', n: q.n }); q.end(false); } }, 45000); // loading takes a while on a phone, and another voice in between would be worse than waiting
     worker().postMessage({ t: 'say', n: q.n, l: list.slice(0, 40).map(({ s, m }) => ({ s: (CUE[m] && !CUE[m][0].test(s) ? CUE[m][1] : '') + s.slice(0, 1200), mark: MARK[m] || '' })), o: { voice: who(v), seed: 7 + (v.s | 0) } });
   });
 }
