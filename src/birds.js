@@ -53,6 +53,7 @@ export class Birds {
   update(dt) {
     dt = Math.min(dt, .06); if (dt <= 0) return; this.t += dt; for (const F of this.flocks) this.fly(F, dt);
   }
+  scare(x, z) { for (const F of this.flocks) { const c = F.birds[0].p; if (Math.hypot(c[0] - x, c[2] - z) > 14) continue; const a = Math.atan2(c[0] - x, c[2] - z); F.goal[0] = clamp(c[0] + Math.sin(a) * 12, -2, 34); F.goal[2] = clamp(c[2] + Math.cos(a) * 12, -2, 34); F.goal[1] = 9.5; F.next = this.t + 6; for (const b of F.birds) { b.v[0] += Math.sin(a + Math.random() - 0.5) * 3; b.v[2] += Math.cos(a + Math.random() - 0.5) * 3; b.v[1] += 1.2; b.want = 1; b.till = this.t + 2.5; } } } // a bang or a blaze sends them off
   fly(F, dt) {
     const { K, birds, goal } = F, t = this.t, solo = K.n === 1, near = solo ? 9 : 4, B0 = birds[0];
     if (solo) { const a = Math.atan2(B0.p[0] - 16, B0.p[2] - 16) + F.turn * .7, r = 7.5 + 2 * Math.sin(t * .05); goal[0] = 16 + Math.sin(a) * r; goal[2] = 16 + Math.cos(a) * r; goal[1] = 8.6 + Math.sin(t * .11); } // rides the warm air in wide circles

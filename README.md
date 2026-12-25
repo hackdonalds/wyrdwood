@@ -32,6 +32,9 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 
 - **Minis** walk around furniture and through doors. Tap to send them, drag to carry them, turn them with the handle at their feet.
 - **Everyone has their own.** In the Players menu the GM taps the minis each player controls. Nobody can move the rest.
+- **Behind your mini:** zoom all the way in and look over its shoulder.
+- **Hands:** tap things to pick up, search or break them; carry, throw and hand them over. Secrets the GM hid are found with a roll.
+- **Elements:** fire spreads and leaves ruins, ice bridges a river, lightning runs through water. One undo repairs it all.
 - **Dice** are real 3D dice that bounce off your walls. A natural 20 gets the slow-motion it deserves.
 - **Fights:** attacks rolled on one card, where the GM says with a tap whether they hit; turn order with rounds, conditions that show on the minis (ice, flames, chains, stars…), hit points, spell areas in exact feet that say who is hit, and a ruler everyone sees.
 - **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file.
@@ -105,14 +108,14 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/scene.js` | View, camera, surfaces, picking and minis. |
 | `src/sky.js`, `src/moods.js` | Time, weather, seasons and mood presets. |
 | `src/lens.js`, `src/ao.js`, `src/light.js`, `src/lamps.js` | Bloom, depth of field, contact shadows, lamplight and the shadows it throws. |
-| `src/dice.js`, `src/fx.js` | Dice physics and spell areas. |
+| `src/dice.js`, `src/fx.js`, `src/blaze.js` | Dice physics, spell areas, flames and the marks that stay. |
 | `src/director.js` | The camera moves for dice, attacks and openings. |
 | `src/walk.js`, `src/folk.js`, `src/birds.js` | Routes for minis; cats, boats and birds. |
 | `src/sound.js`, `src/music.js` | Ambient mix and one-shot sounds; music made on the device. |
 | `src/net.js` | Nostr client. The default relays are at the top. |
 | `src/quality.js` | Trades detail for speed on slow phones. |
 | `src/main.js` | Interface, touch input and table state. |
-| `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, attacks and hit points (`fight`), fog that opens (`scout`), asked rolls (`checks`), arriving players (`welcome`), conditions, notes, ruler, own minis, tour. |
+| `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, attacks and hit points (`fight`), fog that opens (`scout`), asked rolls (`checks`), arriving players (`welcome`), carrying and secrets (`hands`), fire, ice and lightning (`elements`), conditions, notes, ruler, own minis, tour. |
 | `src/ai/` | The AI helper: the connection (`link`, `wire`), the agent (`agent`, on [pi-agent-core](https://github.com/earendil-works/pi)), what it can see and do (`tools`), translation (`words`), voices (`voice`). |
 | `src/i18n/` | The languages. |
 | `src/maps/plan.js` | Turns a written plan into a map, or adds it to the board. |

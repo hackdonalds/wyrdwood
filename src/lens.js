@@ -46,7 +46,7 @@ export class Lens {
     r.setRenderTarget(this.pic); r.clear(); r.render(st.s, cam);
     const t = Math.tan(cam.fov * Math.PI / 360), o = st.seat || st.orbit, sun = st.sun.shadow, ready = !!sun.map, low = this.plain; k.pr.value.set(t * cam.aspect, t); k.cw.value.copy(cam.matrixWorld); if (ready) { k.map.value = sun.map.texture; k.sm.value.copy(sun.matrix); } k.air.value = ready && !low ? sky.air : 0; k.airC.value.copy(sky.airC);
     const d = cam.position.distanceTo(V.set(o.x, cam.position.y - (cam.position.y - 0.3 - st.view.level * 1.2), o.z)); this.soft ??= 1; const want = st.sharp || low ? 0 : 1; this.soft = st.calm ? want : this.soft + (want - this.soft) * 0.15; if (Math.abs(this.soft - want) < 0.01) this.soft = want;
-    k.focus.value.set(d, H / 844 * 6 * this.soft * Math.min(1, 20 / o.dist), 0.3 + Math.max(0, o.dist - 10) * 0.012, H / 844 * 3.2); k.bloom.value = sky.bloom; k.look.value.set(sky.contrast, sky.sat, sky.vig, st.calm ? 0.012 : 0.022);
+    k.focus.value.set(d, H / 844 * 6 * this.soft * (st.hk > 0.5 ? 0.18 : 1) * Math.min(1, 20 / o.dist), 0.3 + Math.max(0, o.dist - 10) * 0.012, H / 844 * 3.2); k.bloom.value = sky.bloom; k.look.value.set(sky.contrast, sky.sat, sky.vig, st.calm ? 0.012 : 0.022);
     const sm = r.shadowMap.needsUpdate; r.shadowMap.needsUpdate = false; this.pass(this.find, dn[0], this.pic.texture); for (let i = 1; i < dn.length; i++) this.pass(this.down, dn[i], dn[i - 1].texture);
     for (let i = up.length - 1; i >= 0; i--) this.pass(this.rise, up[i], dn[i].texture, i === up.length - 1 ? dn[i + 1].texture : up[i + 1].texture); this.pass(this.lens, null, this.pic.texture, up[0].texture); r.shadowMap.needsUpdate = sm; r.setRenderTarget(null);
     return this.soft !== want;

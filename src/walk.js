@@ -2,13 +2,14 @@
 // Everyone works out the same route, so only the destination is ever sent.
 import { W, H, edges, subtract, curve, innerWalls, solids, onLine } from './world.js';
 import { SIZE } from './rooms.js';
-const C = 0.2, N = Math.ceil((W + 4) / C), at = v => Math.floor((v + 2) / C), mid = i => i * C - 2 + C / 2, WALL = 255, SLOW = 9, grids = new WeakMap(), FLAT = new Set(['rug', 'art', 'banner', 'chair', 'stairs', 'garden', 'darts', 'antlers', 'tools', 'shields', 'herbs']);
+const C = 0.2, N = Math.ceil((W + 4) / C), at = v => Math.floor((v + 2) / C), mid = i => i * C - 2 + C / 2, WALL = 255, SLOW = 9, grids = new WeakMap(), FLAT = new Set(['rug', 'art', 'banner', 'chair', 'stairs', 'garden', 'darts', 'antlers', 'tools', 'shields', 'herbs', 'rubble']);
 function grid(w, f) {
   let m = grids.get(w.k); if (!m) grids.set(w.k, m = []); const key = f + (w.k.p.length << 3); if (m[key]) return m[key]; const g = new Uint8Array(N * N);
   const stamp = (x, z, r, v, test) => { for (let j = Math.max(0, at(z - r)); j <= Math.min(N - 1, at(z + r)); j++) for (let i = Math.max(0, at(x - r)); i <= Math.min(N - 1, at(x + r)); i++) if (g[j * N + i] < v && (test ? test(mid(i), mid(j)) : Math.hypot(mid(i) - x, mid(j) - z) < r)) g[j * N + i] = v; };
   const run = (x0, z0, x1, z1, r, v) => { const l = Math.hypot(x1 - x0, z1 - z0), n = Math.max(1, Math.ceil(l / 0.1)); for (let i = 0; i <= n; i++) stamp(x0 + (x1 - x0) * i / n, z0 + (z1 - z0) * i / n, r, v); };
   if (!f) {
     for (const q of w.of('water')) for (const [x, z] of curve(q)) stamp(x, z, q.w / 2, SLOW);
+    for (const [x, z, r] of w.ice) for (let j = Math.max(0, at(z - r)); j <= Math.min(N - 1, at(z + r)); j++) for (let i = Math.max(0, at(x - r)); i <= Math.min(N - 1, at(x + r)); i++) if (Math.hypot(mid(i) - x, mid(j) - z) < r) g[j * N + i] = 0;
     for (const b of w.bridges) for (const [x, z] of b.p) { const r = b.w / 2; for (let j = at(z - r); j <= at(z + r); j++) for (let i = at(x - r); i <= at(x + r); i++) if (i >= 0 && j >= 0 && i < N && j < N && Math.hypot(mid(i) - x, mid(j) - z) < r - 0.08) g[j * N + i] = 0; }
     for (const t of w.of('t')) for (let i = 0; i < t.p.length; i += 4) stamp(t.p[i], t.p[i + 1], 0.3, SLOW);
     for (const q of w.fences.values()) for (const [a, b] of q.runs) { const n = Math.ceil((b - a) / 0.1); for (let i = 0; i <= n; i++) { const [x, z] = onLine(q, a + (b - a) * i / n); stamp(x, z, 0.18, WALL); } }

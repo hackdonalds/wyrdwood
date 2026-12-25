@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.9.0
+
+A world that answers. There are no new menus: you do things by touching the board.
+
+- **Stand behind your mini.** Zoom in on it as far as it goes. Drag to look around, tap to walk, and zoom out to be back above the board.
+- **Pick things up.** With your mini picked, tap a stool, a keg, a crate or anything else that is light, and it walks over and takes it. What it carries hangs on its panel: drag it, or tap it, onto the ground to put it down, further away to throw it, or onto somebody to hand it over. Fragile things break when thrown.
+- **Search and break.** Tap a chest or a shelf to search it, with a roll. Attack a thing to smash it.
+- **Secrets.** In Build the game master hides something in any object, with a number to reach or without. Only the game master's device knows, and only the finder reads it.
+- **Fire, ice and lightning act on the board.** Fire jumps between trees, hedges, fences and houses, and leaves stumps, ashes and ruins. Rain and ice put it out. Ice makes a river walkable until fire melts it. Lightning runs through water to whoever stands in it. **One Undo brings back everything a fire took**, and a burned house is rebuilt when you pick a style for it.
+- **The world takes notice.** Grass parts around minis, water splashes and rings, wet feet and rain leave footprints, townspeople look at heroes who come near, cats make room, and birds flee from fire and thunder.
+
 ## 2.8.0
 
 **Fights**

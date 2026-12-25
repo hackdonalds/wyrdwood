@@ -20,3 +20,4 @@
 @media(prefers-reduced-motion:reduce){.pop b{transform:translate(-50%,-130%)}}
 #toast>.roll:has(.hurts) .by{max-width:min(230px,52vw);white-space:normal}#strip .duel{max-width:560px}
 @media(orientation:landscape) and (max-height:560px){#toast>.roll{margin-left:50px}#strip .duel{max-width:none}}
+.vs em{overflow:hidden;text-overflow:ellipsis}

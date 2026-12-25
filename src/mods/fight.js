@@ -26,8 +26,11 @@ export default app => {
   // The GM's word -------------------------------------------------------------
   const slip = el('div', { id: 'verdict', className: 'plank', hidden: true, role: 'group', 'aria-label': 'Does it hit?' }); document.body.append(slip); let open = [];
   app.on('landed', r => { if (!r.a || !app.isGM) return; open.push(r); open = open.slice(-8); judge(); });
+  /** The same slip for anything else the GM has to say yes or no to. l: [[label, what to do, whether it is the likely one], …] */
+  app.decide = (m, text, l) => { open.push({ a: m.id, b: m.id, q: text, l }); judge(); };
   function judge() {
-    open = open.filter(r => mini(r.a) && mini(r.b)); const r = open[0]; slip.hidden = !r || app.mode !== 'play'; if (!r) return; const A = mini(r.a), B = mini(r.b), half = Math.floor(r.dmg / 2);
+    open = open.filter(r => mini(r.a) && mini(r.b)); const r = open[0]; slip.hidden = !r || app.mode !== 'play'; if (!r) return;
+    if (r.q) { slip.replaceChildren(el('div', { className: 'vs' }, face(mini(r.a)), el('b', { textContent: mini(r.a).n }), el('em', { textContent: r.q })), el('div', { className: 'do' }, ...r.l.map(([n, f, go]) => btn(n, () => { open.shift(); f(); judge(); }, go ? 'go' : 'plain')))); return place(); } const A = mini(r.a), B = mini(r.b), half = Math.floor(r.dmg / 2);
     const end = (n, o) => () => { open.shift(); app.attack(A.id, B.id, o); if (n) app.harm([B], -n); judge(); }, rolled = r.luck > 0 ? 'Natural 20' : r.luck < 0 ? 'Natural 1' : `${r.tot} to hit`;
     slip.replaceChildren(el('div', { className: 'vs' }, face(A), el('b', { textContent: A.n }), el('span', { html: I.sword }), face(B), el('b', { textContent: B.n }), el('em', { textContent: rolled })),
       el('div', { className: 'do' }, btn('Miss', end(0, { miss: true }), r.luck < 0 ? 'go' : 'plain'), half && r.luck <= 0 ? btn(`Half −${half}`, end(half, {}), 'plain') : null, r.luck > 0 ? btn(`Critical −${r.crit}`, end(r.crit, { crit: true }), 'go') : null, btn(`Hit −${r.dmg}`, end(r.dmg, {}), r.luck ? 'plain' : 'go'), btn(I.x, () => { open.shift(); judge(); }, 'x', 'Leave it'))); place();

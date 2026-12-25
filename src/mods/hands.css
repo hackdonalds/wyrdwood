@@ -1,0 +1,6 @@
+/* What a mini carries, on its panel only while it carries something */
+#strip .hero .bag{display:flex;gap:5px;flex:1 0 100%;order:-1;margin:0 0 4px;overflow-x:auto;scrollbar-width:none}
+#strip .hero .bag button{flex:none;width:auto;min-width:44px;max-width:170px;height:44px;padding:0;border-radius:8px;touch-action:none;background:radial-gradient(circle at 50% 38%,#e6cfa0,#b78f59);box-shadow:inset 0 0 0 1.5px #5b3a14,0 2px 2px #0007;color:#331a08}
+.bag img{width:42px;height:42px;object-fit:contain;pointer-events:none}.bag i{padding:0 11px;font:700 16px/18px var(--disp);font-style:normal;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:170px;pointer-events:none}
+#carried{position:fixed;left:0;top:0;z-index:30;pointer-events:none}#carried img{position:absolute;width:72px;height:72px;left:-36px;top:-36px;object-fit:contain;filter:drop-shadow(0 8px 5px #0008)}#carried:not(:has(img)){padding:6px 12px;border-radius:6px;font:700 17px/20px var(--disp);color:var(--ink);background:var(--paper);box-shadow:0 5px 9px #0007}
+@media(orientation:landscape) and (max-height:560px){#strip .hero .bag{flex:none;order:3;margin:0;max-width:150px}#strip .hero .bag button{height:40px}}

@@ -94,7 +94,7 @@ function fenceLine(w, f) {
 }
 
 export class World {
-  constructor() { this.o = new Map(); this.fog = new Uint8Array(FOG * FOG); this.minis = new Map(); this.fx = new Map(); this.sw = new Map(); this.env = { ...FAIR }; this.v = 0; this.bd = 0; this.derive(); }
+  constructor() { this.o = new Map(); this.fog = new Uint8Array(FOG * FOG); this.minis = new Map(); this.fx = new Map(); this.sw = new Map(); this.env = { ...FAIR }; this.v = 0; this.bd = 0; this.ice = []; this.derive(); }
   // Switches: doors (shut unless told otherwise), lamps and whole houses (lit unless told otherwise). Last one to touch it wins.
   open(k) { return this.sw.get(k)?.[0] === 1; }
   lit(k) { return this.sw.get(k)?.[0] !== 0; }
@@ -136,22 +136,24 @@ export class World {
   }
   // Highest thing a mini can stand on at or below storey `max`.
   surface(x, z, max = F) {
-    let best = { f: 0, y: this.wet(x, z) ? -0.22 : 0.01 };
+    let best = { f: 0, y: this.wet(x, z) ? -0.22 : this.frozen(x, z) ? -0.12 : 0.01 };
     for (const g of this.bridges) for (let i = 0; i < g.p.length; i++) if (Math.hypot(g.p[i][0] - x, g.p[i][1] - z) < g.w / 2) { best = { f: 0, y: bridgeY(g, i) + 0.05, bridge: true }; break; }
-    for (const b of this.of('b')) if (inside(b, x, z)) { const n = storeys(b), f = Math.min(max, b.rf === 'flat' && max >= n ? n : n - 1); const y = f === n ? b.h + FY : f * H + FY; if (y > best.y) best = { f, y, b, deck: f === n }; }
+    for (const b of this.of('b')) if (inside(b, x, z)) { if (b.ru) { best.y = Math.max(best.y, FY); continue; } const n = storeys(b), f = Math.min(max, b.rf === 'flat' && max >= n ? n : n - 1); const y = f === n ? b.h + FY : f * H + FY; if (y > best.y) best = { f, y, b, deck: f === n }; }
     return best;
   }
-  wet(x, z) { return this.of('water').some(q => nearCurve(q, x, z) < q.w / 2); }
+  river(x, z) { return this.of('water').some(q => nearCurve(q, x, z) < q.w / 2); }
+  frozen(x, z) { return this.ice.some(([a, b, r]) => Math.hypot(a - x, b - z) < r) && this.river(x, z); } // ice made by a spell carries a mini
+  wet(x, z) { return this.river(x, z) && !this.ice.some(([a, b, r]) => Math.hypot(a - x, b - z) < r); }
   pack() { return { v: this.v, bd: this.bd, s: 2, o: [...this.o.values()], g: rle(this.fog), m: [...this.minis.values()], e: this.env, x: [...this.fx.values()], d: [...this.sw].filter(([k]) => this.o.has(k.split(':')[0])).map(([k, v]) => [k, ...v]) }; }
   load(p) { const o = p.o.slice(0, 1500).map(cleanObj).filter(Boolean), g = new Uint8Array(FOG * FOG); unrle(p.g, g); this.o = new Map(o.map(q => [q.id, q])); this.fog.set(g); this.v = p.v; this.stale = true; }
 }
 export const doorKey = (b, e, o) => `${b.id}:${e.i}.${o.f}.${b.rd ? 0 : Math.round((o.u + e.ph) * 1.5)}`;
 export const bridgeY = (g, i) => 0.05 + Math.sin(i / (g.p.length - 1) * Math.PI) * Math.min(0.34, g.p.length * 0.02);
-export const PROPS = ['laundry', 'table', 'bed', 'shelf', 'chest', 'rug', 'fire', 'lamp', 'stairs', 'barrels', 'crates', 'garden', 'well', 'stall', 'cart', 'boat', 'rock', 'chair', 'bench', 'desk', 'wardrobe', 'kitchen', 'counter', 'bath', 'plant', 'loom', 'art', 'banner', 'throne', 'altar', 'statue', 'weapons', 'armour', 'dummy', 'cage', 'anvil', 'hay', 'woodpile', 'trough', 'sign', 'tent', 'grave', 'fountain', 'scarecrow', 'hive', 'bar', 'keg', 'stool', 'darts', 'antlers', 'bard', 'forge', 'grindstone', 'tools', 'globe', 'lectern', 'font', 'votives', 'organ', 'sacks', 'scales', 'brazier', 'shields', 'bunk', 'target', 'oven', 'breadrack', 'dough', 'cauldron', 'alembic', 'potions', 'orb', 'crystals', 'herbs', 'clock', 'cradle', 'armchair'];
+export const PROPS = ['laundry', 'table', 'bed', 'shelf', 'chest', 'rug', 'fire', 'lamp', 'stairs', 'barrels', 'crates', 'garden', 'well', 'stall', 'cart', 'boat', 'rock', 'chair', 'bench', 'desk', 'wardrobe', 'kitchen', 'counter', 'bath', 'plant', 'loom', 'art', 'banner', 'throne', 'altar', 'statue', 'weapons', 'armour', 'dummy', 'cage', 'anvil', 'hay', 'woodpile', 'trough', 'sign', 'tent', 'grave', 'fountain', 'scarecrow', 'hive', 'bar', 'keg', 'stool', 'darts', 'antlers', 'bard', 'forge', 'grindstone', 'tools', 'globe', 'lectern', 'font', 'votives', 'organ', 'sacks', 'scales', 'brazier', 'shields', 'bunk', 'target', 'oven', 'breadrack', 'dough', 'cauldron', 'alembic', 'potions', 'orb', 'crystals', 'herbs', 'clock', 'cradle', 'armchair', 'rubble', 'snag'];
 export const THEMES = ['home', 'tavern', 'smithy', 'library', 'chapel', 'store', 'hall', 'guard', 'bakery', 'alchemist'];
 function cleanObj(o) { // scenes come over the network
   if (!o || typeof o.id !== 'string') return null; const n = (v, a, b, d = 0) => Number.isFinite(v) ? clamp(v, a, b) : d, id = o.id.slice(0, 12), xy = { x: n(o.x, -4, 36, 16), z: n(o.z, -4, 36, 16) }, pts = m => Array.isArray(o.p) && o.p.length >= m && o.p.length < 3000 ? o.p.map(v => n(v, -8, 40)) : null;
-  if (o.k === 'b') return { id, k: 'b', ...xy, a: n(o.a, -50, 50), w: n(o.w, 1, 20, 3), d: n(o.d, 1, 20, 3), h: n(o.h, 1.1, F * H + 0.4, H), st: [1, 2, 3, 4, 5].includes(o.st) ? o.st : 1, rf: ['gable', 'hip', 'flat'].includes(o.rf) ? o.rf : 'gable', rd: o.rd ? 1 : 0, p: n(o.p, 0.4, 2.2, 1), ox: n(o.ox, -50, 50), oz: n(o.oz, -50, 50), o: (Array.isArray(o.o) ? o.o : []).slice(0, 60).map(q => ({ e: n(q?.e, 0, 15) | 0, t: n(q?.t, 0, 1, 0.5), f: n(q?.f, 0, 3) | 0, k: ['door', 'window', 'none'].includes(q?.k) ? q.k : 'window' })), ...(Array.isArray(o.iw) && o.iw.length ? { iw: o.iw.slice(0, 40).map(q => { const e = p => [n(p?.[0], -70, 70), n(p?.[1], -70, 70), n(p?.[2], -1, 3, -1) | 0]; return { f: n(q?.f, 0, F - 1) | 0, a: e(q?.a), b: e(q?.b), d: (Array.isArray(q?.d) ? q.d : []).slice(0, 8).map(p => [n(p?.[0], -70, 70), n(p?.[1], -70, 70), p?.[2] ? 1 : 0]) }; }) } : {}), ...(THEMES.includes(o.i) ? { i: o.i, r: n(o.r, 0, 999) | 0, g: n(o.g, 0, F, storeys(o)) | 0 } : {}) };
+  if (o.k === 'b') return { id, k: 'b', ...xy, a: n(o.a, -50, 50), w: n(o.w, 1, 20, 3), d: n(o.d, 1, 20, 3), h: n(o.h, 1.1, F * H + 0.4, H), st: [1, 2, 3, 4, 5].includes(o.st) ? o.st : 1, rf: ['gable', 'hip', 'flat'].includes(o.rf) ? o.rf : 'gable', rd: o.rd ? 1 : 0, p: n(o.p, 0.4, 2.2, 1), ox: n(o.ox, -50, 50), oz: n(o.oz, -50, 50), o: (Array.isArray(o.o) ? o.o : []).slice(0, 60).map(q => ({ e: n(q?.e, 0, 15) | 0, t: n(q?.t, 0, 1, 0.5), f: n(q?.f, 0, 3) | 0, k: ['door', 'window', 'none'].includes(q?.k) ? q.k : 'window' })), ...(Array.isArray(o.iw) && o.iw.length ? { iw: o.iw.slice(0, 40).map(q => { const e = p => [n(p?.[0], -70, 70), n(p?.[1], -70, 70), n(p?.[2], -1, 3, -1) | 0]; return { f: n(q?.f, 0, F - 1) | 0, a: e(q?.a), b: e(q?.b), d: (Array.isArray(q?.d) ? q.d : []).slice(0, 8).map(p => [n(p?.[0], -70, 70), n(p?.[1], -70, 70), p?.[2] ? 1 : 0]) }; }) } : {}), ...(THEMES.includes(o.i) ? { i: o.i, r: n(o.r, 0, 999) | 0, g: n(o.g, 0, F, storeys(o)) | 0 } : {}), ...(o.ru ? { ru: 1 } : {}) };
   if (o.k === 'p') return { id, k: 'p', ...xy, a: n(o.a, -50, 50), f: n(o.f, 0, F) | 0, t: PROPS.includes(o.t) ? o.t : 'barrels', ...(n(o.s, 0, 9999) | 0 ? { s: o.s | 0 } : {}), ...(typeof o.h === 'string' ? { h: o.h.slice(0, 12) } : {}), ...(o.u === 1 || o.u === 2 ? { u: o.u } : {}) };
   if (o.k === 't') { const p = pts(4); return p && { id, k: 't', p: p.slice(0, p.length - p.length % 4) }; }
   if (['path', 'water', 'fence'].includes(o.k)) { const p = pts(2); return p && { id, k: o.k, p: p.slice(0, p.length - p.length % 2), w: n(o.w, 0.05, 6, 0.9), st: n(o.st, 0, 2) | 0, ...(o.k === 'fence' && Number.isFinite(o.h) ? { h: clamp(o.h, 0.3, 3) } : {}) }; }
