@@ -41,6 +41,8 @@ const ICE = () => { // a block that closes round the figure, and spikes that gre
 };
 const CHAIN = () => { const l = [], ring = new THREE.TorusGeometry(0.036, 0.0125, 5, 10); for (const [y, r, t, s] of [[0.28, 0.31, 0.2, 0], [0.47, 0.3, -0.24, 0.4], [0.62, 0.27, 0.18, 0.9]]) { const n = Math.round(r * 6.283 / 0.075); for (let i = 0; i < n; i++) { const a = i / n * 6.283 + s; l.push(bake(ring.clone(), M4(Math.sin(a) * r, y + Math.sin(a + s) * t * r, Math.cos(a) * r, i % 2 ? 1.45 : 0.1, a, 0, 1.45, 1, 1))); } } return flat(l); };
 
+const tip = (g, tall) => { const a = 1.57 + Math.atan(0.28 / tall), r = 0.42; g.rotation.z = a; g.position.set(r * Math.cos(a) + tall * 0.5, r * Math.sin(a), 0); }; // as in scene.js, lie()
+
 export class Afflictions {
   constructor(st) { this.st = st; this.made = new Map(); this.px = { value: 1 }; this.tone = { value: 1 }; this.on = new Set(); }
   share(k, f) { let v = this.made.get(k); if (!v) this.made.set(k, v = f()); return v; }
@@ -59,15 +61,15 @@ export class Afflictions {
   }
   /** Brings a mini in line with its conditions. Called for every change; does nothing when there is none. */
   put(e, m, [tall, wide]) {
-    const has = i => !!m?.cd?.includes(i), down = !!m && (m.hp <= 0 || has(OUT)), key = m?.cd?.length && e.body ? m.cd.join() + down + e.body.uuid : ''; if (e.body) e.body.rotation.x = down ? -1.35 : 0; if ((e.ill || '') === key) return; e.ill = key;
+    const has = i => !!m?.cd?.includes(i), down = !!m && (m.hp <= 0 || has(OUT)), key = m?.cd?.length && e.body ? m.cd.join() + down + e.body.uuid : ''; if ((e.ill || '') === key) return; e.ill = key;
     for (const [o, own, shade] of e.skins || []) { o.material.dispose(); o.material = own; o.castShadow = shade; o.layers.enable(2); } e.skins = null; if (e.aura) { e.tip.remove(e.aura); e.aura = e.halo = null; } if (e.body) e.body.position.x = 0; this.on.delete(e); this.st.shadow(); if (!key) return; this.on.add(e); e.shy = has(AFRAID) && !has(FROZEN) && !down;
     const U = { cA: { value: new THREE.Vector4(has(FROZEN), has(POISON), has(BURNING), has(UNSEEN)) }, cB: { value: new THREE.Vector4(has(BLESSED), has(CHARMED), has(AFRAID), has(OUT)) } };
     if (m.cd.some(i => ![STUNNED, BOUND, BLIND, FOCUS].includes(i))) { e.skins = []; e.body.traverse(o => { if (!o.isMesh || Array.isArray(o.material)) return; e.skins.push([o, o.material, o.castShadow]); o.material = this.skin(o.material, U, has(UNSEEN)); if (has(UNSEEN)) { o.castShadow = false; o.layers.disable(2); } }); }
-    const A = e.aura = new THREE.Group(), body = new THREE.Group(), air = new THREE.Group(), head = new THREE.Group(); A.add(body, air, head); e.tip.add(A); body.position.y = air.position.y = 0.07; body.scale.set(wide, tall, wide); body.rotation.x = down ? -1.35 : 0; air.scale.set(wide, tall * (down ? 0.5 : 1), wide * (down ? 1.5 : 1)); if (down) air.position.z = -tall * 0.42; down ? head.position.set(0, 0.34, -tall * 0.9) : head.position.set(0, tall + 0.09, 0); head.scale.setScalar(Math.max(1, wide));
+    const A = e.aura = new THREE.Group(), body = new THREE.Group(), air = new THREE.Group(), head = new THREE.Group(); A.add(body, air, head); e.tip.add(A); body.position.y = air.position.y = 0.07; body.scale.set(wide, tall, wide); if (down) { const p = new THREE.Group(); p.add(body); A.add(p); tip(p, tall); } air.scale.set(wide, tall * (down ? 0.5 : 1), wide); if (down) air.scale.x *= 1.5; down ? head.position.set(-tall * 0.5, 0.4, 0) : head.position.set(0, tall + 0.09, 0); head.scale.setScalar(Math.max(1, wide));
     for (const i of m.cd) if (FLOAT[i]) (FLOAT[i][2] ? head : air).add(this.floats(i)); if (has(FROZEN)) body.add(this.thing('ice')); if (has(BOUND)) body.add(this.thing('chain')); if (has(BLESSED)) { head.add(e.halo = this.thing('halo')); e.halo.position.y = 0; } if (has(FOCUS)) { const r = this.thing('rune'); r.position.y = 0.05; A.add(r); }
   }
   skin(own, U, glass) {
-    const m = this.st.patch(own.clone(), { mini: 1, ill: 1 }), was = m.onBeforeCompile; if (glass) { m.transparent = true; m.depthWrite = true; }
+    const m = this.st.patch(own.clone(), { mini: 1, ill: 1 }, 0, own.userData.sat || 1), was = m.onBeforeCompile; if (glass) { m.transparent = true; m.depthWrite = true; }
     m.onBeforeCompile = (sh, r) => { was.call(m, sh, r); Object.assign(sh.uniforms, U); sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec4 cA,cB;').replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n' + SKIN); }; return m;
   }
   frame() {

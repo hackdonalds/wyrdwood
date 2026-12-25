@@ -15,5 +15,5 @@ export default app => {
       ...(l.length ? l.map(([id, t]) => { const b = btn('<b></b><span></span>', () => miniNote(id), 'noted'); b.firstChild.textContent = app.t(w.minis.get(id).n); b.lastChild.textContent = app.t(t); return b; }) : [el('p', { textContent: 'None yet. Pick a mini on the board and tap its notebook to write one.' })]));
   }
   app.tools.push({ id: 'notes', icon: 'notes', name: 'Notes', gm: true, about: 'Private notes that stay on this device.', strip() { queueMicrotask(() => { if (app.playTool === 'notes') { app.pickTool(null); open(); } }); return []; } }); // straight to the book
-  app.hero.push(m => app.isGM ? btn(I.notes, () => miniNote(m.id), 'ntb' + (by.has(m.id) ? ' has' : ''), by.has(m.id) ? 'Read your note' : 'Write a note') : null);
+  app.hero.push(m => { if (!app.isGM) return null; const b = btn(I.notes + '<span>Note</span>', () => miniNote(m.id), 'ntb' + (by.has(m.id) ? ' has' : ''), by.has(m.id) ? 'Read your note' : 'Write a note'); b.dataset.more = 1; return b; });
 };

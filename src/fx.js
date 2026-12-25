@@ -25,6 +25,7 @@ const FLY = { // y, size, colour, alpha for each point; k runs 0..1 over its lif
   smoke: [26, 170, 'float t=uT*.12+seed.w*6.28;p.xz+=vec2(sin(t),cos(t*1.3))*.35;p.y=.15+seed.z*.95+sin(t*2.)*.08;sz=.95+seed.x*.75;vC=vec3(.6,.61,.65)*(.75+.35*seed.z)*tone;vA=.34;', 0],
   light: [30, 180, 'float k=fract(uT*(.22+seed.z*.2)+seed.w);p.y=k*1.7;p.xz+=vec2(sin(uT*1.3+seed.w*30.),cos(uT*1.1+seed.z*30.))*.06;sz=.05+.06*seed.x;vC=vec3(1.,.85,.45);vA=smoothstep(0.,.2,k)*(1.-k);', 1],
 };
+const GLOW = { fire: [1.3, [127, 68, 24]], light: [0.85, [127, 104, 58]], storm: [0.8, [78, 80, 127]], ice: [0.6, [56, 96, 127]], poison: [0.6, [62, 118, 34]] }; // how strong and in which colour an area lights the ground
 const PLACE = ['float g=q.y*6.2832,l=sqrt(q.x)*uR;return vec3(sin(g)*l,0.,cos(g)*l);', 'float g=(q.y-.5)*2.*' + CONE.toFixed(4) + ',l=sqrt(q.x)*uR;return vec3(sin(g)*l,0.,cos(g)*l);', 'return vec3(q.x-.5,0.,q.y*uR);', 'return vec3((q.x-.5)*uR,0.,(q.y-.5)*uR);'];
 const SDF = ['length(p)-uR', `max(length(p)-uR,abs(p.x)*${Math.cos(CONE).toFixed(4)}-p.y*${Math.sin(CONE).toFixed(4)})`, 'max(abs(p.x)-.5,max(-p.y,p.y-uR))', 'max(abs(p.x),abs(p.y))-uR*.5'];
 
@@ -44,7 +45,7 @@ export class Spells {
     this.synced = true; const k = JSON.stringify(this.lights); if (k !== this.lk) { this.lk = k; this.st.needBuild = true; } this.st.dirty = true;
   }
   burst(e) { const id = '!' + Math.random(), q = this.make(e); q.once = true; q.out = q.t0 + 1.9; this.live.set(id, q); if (e.k !== 'storm') this.st.snd('magic', { x: e.x, z: e.z, v: 0.75 }); if (e.k === 'storm') this.st.sky.strike(e.s % 3 ? e.x + Math.sin(e.a) * e.r * 0.8 : e.x, e.s % 3 ? e.z + Math.cos(e.a) * e.r * 0.8 : e.z); this.st.dirty = true; }
-  get lights() { const l = []; for (const e of this.st.w.fx.values()) if (['fire', 'light', 'storm'].includes(e.k)) l.push([e.x + (e.s % 3 ? Math.sin(e.a) * e.r / 2 : 0), e.z + (e.s % 3 ? Math.cos(e.a) * e.r / 2 : 0), (e.s ? e.r / 2 : e.r) + 1.8, e.k === 'fire' ? 1.3 : 0.8]); return l; }
+  get lights() { const l = []; for (const e of this.st.w.fx.values()) if (GLOW[e.k]) l.push([e.x + (e.s % 3 ? Math.sin(e.a) * e.r / 2 : 0), e.z + (e.s % 3 ? Math.cos(e.a) * e.r / 2 : 0), (e.s ? e.r / 2 : e.r) + 1.8, GLOW[e.k][0], 0, 0, 0, GLOW[e.k][1]]); return l; }
   frame() {
     if (!this.live.size) return; const st = this.st, t = st.u.uT.value, w = st.w, snow = st.u.uSnow.value * 0.06; this.px.value = st.r.domElement.height / (2 * Math.tan(st.cam.fov * Math.PI / 360)); this.tone.value = 0.3 + 0.7 * st.u.uDay.value + st.u.uFlash.value * 0.4;
     for (const [id, q] of this.live) { const e = q.e, age = t - q.t0, k = id === '~' || st.calm ? 1 : clamp(age / 0.45, 0.02, 1), sf = w.surface(e.x, e.z, e.f), gone = q.out === undefined ? 1 : 1 - clamp((t - q.out) / 0.6, 0, 1); if (!gone) { this.drop(q); this.live.delete(id); continue; }

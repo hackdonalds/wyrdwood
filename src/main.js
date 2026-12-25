@@ -16,6 +16,7 @@ import { cleanThrow, solid } from './dice.js';
 import { Sound } from './sound.js';
 import { MOODS } from './moods.js';
 import { app } from './app.js';
+import { Music } from './music.js';
 const THUMB = Object.fromEntries(Object.entries(import.meta.glob('./thumbs/*.webp', { eager: true, import: 'default' })).map(([k, v]) => [k.slice(9, -5), v]));
 const mods = import.meta.glob('./mods/*.js', { eager: true, import: 'default' });
 const COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'];
@@ -30,8 +31,8 @@ const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;',
 let sk = store.get('sk'); if (!sk) store.set('sk', sk = newKey());
 const me = pubOf(sk); let myName = store.get('name', ''), relays = store.get('relays', DEFAULT_RELAYS);
 const w = new World(); let table, isGM, net = null; const people = new Map();
-const stage = (() => { try { return new Stage($('view'), w); } catch (e) { let gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch { /* none */ } window.oops?.(gl ? 'start' : 'gl'); throw e; } })(); const sound = new Sound(stage, store.get('quiet') ? 0 : store.get('vol', 0.8), store.get('music', true)); stage.director.on = store.get('action', true);
-let mode = 'play', tool = 'sel', pi = 0, doors = false, rooms = false, shelf = 0, lays = new Map(), skyOpen = false, pics = null, style = 1, round = 0, picked = null, opt = { path: 0, water: 0, fence: 0, trees: 0, prop: 'table' }, playTool = null, fogHide = false, selected = null, pool = {}, mod = 0, undo = [], jitter = null, aim = false, spell = { k: 'fire', s: 0, once: false, ft: [10, 15, 30, 10] }, fxPick = null, basing = false;
+const stage = (() => { try { return new Stage($('view'), w); } catch (e) { let gl = null; try { gl = document.createElement('canvas').getContext('webgl2'); } catch { /* none */ } window.oops?.(gl ? 'start' : 'gl'); throw e; } })(); const sound = new Sound(stage, store.get('quiet') ? 0 : store.get('vol', 0.8), store.get('music', true)); stage.director.on = store.get('action', true); const score = new Music(sound, w, store.get('score', false));
+let mode = 'play', tool = 'sel', pi = 0, doors = false, rooms = false, shelf = 0, lays = new Map(), skyOpen = false, pics = null, style = 1, round = 0, picked = null, opt = { path: 0, water: 0, fence: 0, trees: 0, prop: 'table' }, playTool = null, fogHide = false, selected = null, pool = {}, mod = 0, undo = [], jitter = null, aim = false, spell = { k: 'fire', s: 0, once: false, ft: [10, 15, 30, 10] }, fxPick = null, basing = false, more = false, edge = 0, nameless = false;
 const gone = new Map(); // areas already cleared, so an old copy cannot bring them back
 
 function readLink() {
@@ -44,10 +45,19 @@ function nowAt(key, gm) { const w = store.get('went', {}); for (let i = 0; i < 4
 function rekey(key, more) { // same board, same people, new room: everything kept under the old key moves along
   const old = table.key; saveHere(); for (const k of Object.keys(localStorage)) if (k.startsWith('lh.') && k.endsWith('.' + old)) { const n = k.slice(0, -old.length) + key; if (localStorage[n] === undefined) store.set(n.slice(3), store.get(k.slice(3))); localStorage.removeItem(k); }
   store.set('went', Object.fromEntries([...Object.entries(store.get('went', {})), [old, { r: key, gm: table.gm }]].slice(-40)));
-  net?.stop(); net = null; if (more) relays = more; table = { ...table, key }; if (isGM) { names = store.get('names.' + key) || {}; if (store.get('mine')?.key === old) store.set('mine', { key, gm: me }); } if (/[#&]r=/.test(location.hash)) history.replaceState(null, '', linkOf()); goLive(); drawTop(); app.emit('rekey', old);
+  net?.stop(); net = null; if (more) relays = more; table = { ...table, key }; if (isGM) { names = store.get('names.' + key) || {}; if (store.get('mine')?.key === old) store.set('mine', { key, gm: me }); } if (/[#&]r=/.test(location.hash)) history.replaceState(null, '', linkOf()); if (!isGM) { store.set('recent', recent().filter(q => q.key !== old)); remember(table); } goLive(); drawTop(); app.emit('rekey', old);
 }
 function linkOf() { const q = new URLSearchParams({ r: table.key, g: table.gm }); if (relays.join() !== DEFAULT_RELAYS.join()) q.set('w', relays.join(',')); return location.href.split('#')[0] + '#' + q; }
 
+// Where to look first: at your own minis, or else at the group with the most around it.
+function home() {
+  const all = [...w.minis.values()].filter(m => isGM || !w.hidden(m, me)), own = isGM ? [] : all.filter(m => m.o === me), by = q => all.filter(m => Math.hypot(m.x - q.x, m.z - q.z) < 6), l = own.length ? own.filter(m => Math.hypot(m.x - own[0].x, m.z - own[0].z) < 6) : all.map(by).sort((a, b) => b.length - a.length)[0]; if (!l?.length) return;
+  const o = stage.orbit; o.x = l.reduce((s, q) => s + q.x, 0) / l.length; o.z = l.reduce((s, q) => s + q.z, 0) / l.length; if (own.length) { o.dist = Math.min(o.dist, innerWidth < innerHeight ? 17 : 13); const s = w.surface(l[0].x, l[0].z, l[0].f); if (s.b && !s.deck) setLevel(l[0].f, true); } stage.moveCam();
+}
+// Tables of others you played at, newest first, so there is a way back without the link.
+const recent = () => store.get('recent', []).filter(t => t && /^[\w-]{43}$/.test(t.key) && /^[0-9a-f]{64}$/.test(t.gm) && t.gm !== me);
+function remember(t, n) { const l = recent(), was = l.find(q => q.gm === t.gm && q.key === t.key); store.set('recent', [{ key: t.key, gm: t.gm, relays: t.relays, n: n || was?.n || '', at: Date.now() }, ...l.filter(q => q !== was)].slice(0, 8)); }
+function rejoin(t) { t = { ...t, key: nowAt(t.key, t.gm), live: true }; openTable(t); history.replaceState(null, '', linkOf()); }
 function openTable(t) {
   net?.stop(); net = null; people.clear(); table = t; isGM = t.gm === me; names = isGM && store.get('names.' + t.key) || {}; undo = []; picked = null; selected = stage.selected = null; w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); aim = false; fxPick = null; w.v = w.bd = 0; w.env = { ...FAIR }; app.loadShared(null, true); app.loadSecret(isGM ? store.get('s.' + t.key) : null); pi = 0; doors = skyOpen = false;
   if (t.relays?.length && !isGM) relays = t.relays;
@@ -56,7 +66,7 @@ function openTable(t) {
   if (fresh && isGM) { t.blank ? null : (starter(w), furnishAll(), [['knight', 'Brann', 12.2, 17.6, 20], ['mage', 'Odo', 13.6, 18.7, 14], ['goblin', 'Snik', 23.7, 17.5, 7], ['skeleton', 'Rattle', 26.1, 14.7, 13]].forEach(([k, n, x, z, hp], i) => addMini(k, x, z, 0, n, hp, i))); w.v = 1; }
   relay(); mode = 'play'; playTool = null; stage.me = me; stage.setFogMode(isGM); store.set('last', { key: t.key, gm: t.gm, relays: t.relays, live: t.live });
   Object.assign(stage.orbit, { yaw: 0.5, tilt: 0, dist: innerWidth < innerHeight ? 33 : 22, x: 14.5, z: 15 });
-  stage.view = { level: 0, cut: false }; stage.rebuild(true); stage.syncMinis(); stage.spells.sync(); stage.sky.set(w.env, true); stage.moveCam(); draw();
+  stage.view = { level: 0, cut: false }; stage.rebuild(true); stage.syncMinis(); stage.spells.sync(); stage.sky.set(w.env, true); stage.moveCam(); if (!isGM) { remember(t); if (w.v) home(); } draw();
   app.emit('open'); if (t.live) goLive(); if (isGM) persist();
 }
 function goLive() {
@@ -80,7 +90,7 @@ const look = m => ({ cd: conds(m.cd), ct: stamp(m.ct) || undefined, b: int(m.b, 
 function takeEnv(e, force) { e = cleanEnv(e); if (!force && e.at <= w.env.at) return; w.env = e; stage.sky.set(e, force); drawTop(); if (skyOpen) drawStrip(); }
 // Every board put on the table carries a number (when it was opened). A higher one replaces everything; anything about a lower one is old news.
 function clearBoard() { if (act) cancel(); undo = []; picked = fxPick = null; aim = basing = false; select(null); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); stage.syncMinis(); stage.spells.sync(); }
-function showBoard(p) { stage.view.level = 0; stage.view.cut = false; stage.rebuild(true); stage.syncMinis(); stage.spells.sync(); stage.sky.set(w.env, true); w.fog.forEach((v, i) => { stage.fogNow[i] = v ? 1 : 0; stage.fogTex.image.data[i] = v ? 255 : 0; }); stage.fogTex.needsUpdate = true; const l = [...w.minis.values()], own = l.filter(m => m.o === me), a = own.length ? own : l; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; } stage.moveCam(); draw(); }
+function showBoard(p) { stage.view.level = 0; stage.view.cut = false; stage.rebuild(true); stage.syncMinis(); stage.spells.sync(); stage.sky.set(w.env, true); w.fog.forEach((v, i) => { stage.fogNow[i] = v ? 1 : 0; stage.fogTex.image.data[i] = v ? 255 : 0; }); stage.fogTex.needsUpdate = true; home(); stage.moveCam(); draw(); }
 function openBoard(p) { applyScene({ ...p, bd: Math.max(Date.now(), w.bd + 1), v: w.v + 1 }); relay(); showBoard(); saveHere(); net?.send(pack()); net?.save(pack, 1); app.emit('scene'); }
 function stray(m) { // is this about another board? Old clients send no number: then only what is newer than this board counts
   if (!['mm', 'look', 'sw', 'fx', 'act', 'cast', 'turns', 'troll', 'tdone', 'ruler'].includes(m.t)) return false; if (Number.isFinite(m.bd)) return m.bd !== w.bd;
@@ -112,27 +122,28 @@ function assign(m, o) { if (!isGM) return; m.o = o === me ? '' : o; m.ot = Math.
 function takeLook(q, from) {
   const m = typeof q?.id === 'string' && w.minis.get(q.id), l = look(q || {}), gm = from === table.gm; if (!m) return; const was = m.o === me, b = (gm || m.o === from) && l.bt > (m.bt || 0), o = gm && l.ot > (m.ot || 0), c = (gm || m.o === from) && l.ct > (m.ct || 0); if (!b && !o && !c) return; if (c) Object.assign(m, { cd: l.cd, ct: l.ct });
   if (b) Object.assign(m, { b: l.b, bt: l.bt }); if (o) Object.assign(m, { o: l.o, ot: l.ot });
-  if (!isGM && was !== (m.o === me)) { if (was) { if (act?.id === m.id) cancel(); if (selected === m.id) aim = basing = false; } toast(was ? `The GM took ${m.n} back.` : `You play ${m.n} now.`); }
-  stage.syncMinis(); if (!isGM && selected && w.minis.has(selected) && w.hidden(w.minis.get(selected), me)) select(null); drawStrip(); persist(); seats?.();
+  if (!isGM && was !== (m.o === me)) { if (was) { if (act?.id === m.id) cancel(); if (selected === m.id) aim = basing = false; } if (was) toast(`The GM took ${m.n} back.`); else { app.emit('say', `You play ${m.n} now.`); toast([el('span', { className: 'token', style: `--c:${m.c}`, html: `<img alt="" src="${thumb(m.k)}">` }), el('b', { textContent: `You play ${m.n} now.` })], 5000, 'yours'); } drawTop(); }
+  stage.syncMinis(); if (!isGM && !was && m.o === me && free() && !w.hidden(m, me)) lookAt(m); if (!isGM && selected && w.minis.has(selected) && w.hidden(w.minis.get(selected), me)) select(null); drawStrip(); persist(); seats?.();
 }
 // Names of players who have been here, so their minis still say whose they are while they are away.
+const free = () => !pts.size && !act && !film && !$('sheet').open; // nobody is in the middle of something, so the camera may move
 let names = {}, seats = null; const nameOf = o => !o || o === table.gm ? 'the GM' : o === me ? 'you' : people.get(o)?.n || names[o] || 'a player who is away';
 function ownerSheet(m) {
   const pick = (o, n) => btn(esc(n), () => { assign(m, o); $('sheet').close(); }, 'btn' + ((m.o || '') === o ? ' go' : '')), ids = new Set([...people.keys(), ...(m.o ? [m.o] : [])]); ids.delete(me);
   sheet(`Who plays ${m.n}?`, el('p', { textContent: ids.size ? 'Only you and the player you pick can move this mini.' : 'Nobody has joined yet. Invite players first.' }), el('div', { className: 'line' }, pick('', 'Only me'), ...[...ids].map(k => pick(k, people.get(k)?.n || names[k] || 'A player who is away'))));
 }
-function attack(a, b) { stage.strike(a, b); net?.send({ t: 'act', a, b }); }
+function attack(a, b, o = {}) { stage.strike(a, b, o); net?.send({ t: 'act', a, b, ...(o.miss ? { m: 1 } : {}), ...(o.crit ? { c: 1 } : {}) }); }
 function receive(m, from) {
   if (m.t === 'open') { hello(true); return app.emit('link'); } const gm = from === table.gm; if (stray(m)) return;
   if (Array.isArray(m.o) && m.g && Array.isArray(m.m)) { // whole scene; only the GM's signature counts
     if (from !== table.gm) return; const had = w.v, was = w.bd;
-    if (applyScene(m)) { if (had && w.bd !== was) { showBoard(); toast('The GM opened another scene.'); } stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { stage.sky.set(w.env, true); const a = [...w.minis.values()]; if (a.length) { stage.orbit.x = a.reduce((s, q) => s + q.x, 0) / a.length; stage.orbit.z = a.reduce((s, q) => s + q.z, 0) / a.length; stage.moveCam(); } draw(); } }
+    if (applyScene(m)) { if (had && w.bd !== was) { showBoard(); toast('The GM opened another scene.'); } stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { stage.sky.set(w.env, true); home(); draw(); } }
     stage.syncMinis(); drawStrip(); persist(); app.emit('scene'); return;
   }
   if (m.t === 'title') { if (from === table.gm) opening(m); return; }
   if (m.t === 'env') { if (from === table.gm) { takeEnv(m); persist(); } return; }
   if (m.t === 'hi') {
-    const known = people.get(from); people.set(from, { n: String(m.n || 'Player').slice(0, 20), at: Date.now(), l: /^[a-z]{2}$/.test(m.l) ? m.l : 'en' }); if (known?.l !== people.get(from).l) app.emit('langs'); if (!known && m.q && from !== me) toast(`${people.get(from).n} joined`); if (isGM && from !== me && names[from] !== people.get(from).n) { delete names[from]; names[from] = people.get(from).n; names = Object.fromEntries(Object.entries(names).slice(-60)); store.set('names.' + table.key, names); } drawTop(); seats?.();
+    const known = people.get(from); people.set(from, { n: String(m.n || 'Player').slice(0, 20), at: Date.now(), l: /^[a-z]{2}$/.test(m.l) ? m.l : 'en', u: m.u === 1 }); if (gm && !isGM) remember(table, people.get(from).n); if (known?.l !== people.get(from).l) app.emit('langs'); if ((!known && m.q || known?.u) && m.u !== 1 && from !== me) { toast(`${people.get(from).n} joined`); app.emit('joined', from); } if (isGM && from !== me && names[from] !== people.get(from).n) { delete names[from]; names[from] = people.get(from).n; names = Object.fromEntries(Object.entries(names).slice(-60)); store.set('names.' + table.key, names); } drawTop(); seats?.();
     if (m.q) { const wait = isGM ? 100 : 500 + Math.random() * 1200; clearTimeout(jitter); jitter = setTimeout(() => { hello(false); if (!isGM) for (const q of w.minis.values()) if (q.o === me) net?.send({ t: 'look', id: q.id, ...look(q) }); if (isGM) net?.send(pack()); else { const own = [...w.minis.values()].filter(can); if (own.length) net?.send({ t: 'mm', m: own }); if (w.fx.size) net?.send({ t: 'fx', l: [...w.fx.values()] }); if (w.sw.size) net?.send({ t: 'sw', l: w.pack().d }); } }, wait); }
   } else if (m.t === 'bye') { people.delete(from); drawTop(); seats?.(); }
   else if (m.t === 'mm') { if (mergeMinis(m.m, from)) { stage.syncMinis(); drawStrip(); persist(); if (isGM) net?.save(pack); } }
@@ -140,11 +151,11 @@ function receive(m, from) {
   else if (m.t === 'sw' && Array.isArray(m.l)) { if (flips(m.l)) keep(); }
   else if (m.t === 'fx') { if (takeFx(m.l, m.x)) keep(); }
   else if (m.t === 'cast') { const e = cleanFx(m.e); if (e && stage.spells.live.size < 60) stage.spells.burst(e); }
-  else if (m.t === 'act') { if (typeof m.a === 'string' && typeof m.b === 'string' && (gm || w.minis.get(m.a)?.o === from)) stage.strike(m.a, m.b); }
-  else if (m.t === 'roll' && Array.isArray(m.d)) { const d = m.d.slice(0, 20).filter(q => q && [4, 6, 8, 10, 12, 20].includes(q.s) && int(q.v, 1, q.s)); if (d.length) showRoll(d, int(m.mod, -99, 99) ? m.mod : 0, String(m.n || 'Player').slice(0, 20), from, cleanThrow(m.h)); }
+  else if (m.t === 'act') { if (typeof m.a === 'string' && typeof m.b === 'string' && (gm || w.minis.get(m.a)?.o === from)) stage.strike(m.a, m.b, { miss: m.m === 1, crit: m.c === 1 }); }
+  else if (m.t === 'roll' && Array.isArray(m.d)) { const d = m.d.slice(0, 20).filter(q => q && [4, 6, 8, 10, 12, 20].includes(q.s) && int(q.v, 1, q.s)); if (d.length) showRoll(d, int(m.mod, -99, 99) ? m.mod : 0, String(m.n || 'Player').slice(0, 20), from, cleanThrow(m.h), cleanAim(m.x, d, from)); }
   else if (Object.hasOwn(app.msg, m.t)) app.msg[m.t](m, from, gm);
 }
-const hello = q => net?.send({ t: 'hi', n: myName || (isGM ? 'GM' : 'Player'), q: q ? 1 : 0, l: lang });
+const hello = q => net?.send({ t: 'hi', n: myName || (isGM ? 'GM' : 'Player'), q: q ? 1 : 0, l: lang, ...(nameless ? { u: 1 } : {}) });
 setInterval(() => { if (!net) return; hello(false); const now = Date.now(); for (const [k, p] of people) if (now - p.at > 110000) people.delete(k); drawTop(); seats?.(); }, 40000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden) { net?.wake(); hello(true); } else if (table) saveHere(); });
 addEventListener('pagehide', () => { net?.send({ t: 'bye' }); if (table) saveHere(); });
@@ -155,18 +166,32 @@ function addMini(k, x, z, f, n, hp = 10, i = w.minis.size) { const id = randomKe
 
 // Dice ----------------------------------------------------------------------
 function rollPool(aimed) { // aimed: a throw from the hand; otherwise the dice find their own open spot
-  const d = Object.entries(pool).flatMap(([s, n]) => Array.from({ length: n }, () => ({ s: +s, v: fair(+s) }))); if (!d.length) return; const h = aimed?.p ? aimed : stage.dice.aim();
-  if (isGM && app.hideRoll) { net?.send({ t: 'hroll' }); return showRoll(d, mod, 'Hidden roll', me, h); } // no dice, no throw: nothing to read
-  net?.send({ t: 'roll', d, mod, h, n: myName || (isGM ? 'GM' : 'Player') }); showRoll(d, mod, 'You', me, h);
+  const d = Object.entries(pool).flatMap(([s, n]) => Array.from({ length: n }, () => ({ s: +s, v: fair(+s) }))); if (!d.length) return; const x = edge && d.length === 1 && d[0].s === 20 ? { v: edge } : null; if (x) d.push({ s: 20, v: fair(20) }); edge = 0; const h = aimed?.p ? aimed : stage.dice.aim();
+  if (isGM && app.hideRoll) { net?.send({ t: 'hroll' }); return showRoll(d, mod, 'Hidden roll', me, h, x); } // no dice, no throw: nothing to read
+  net?.send({ t: 'roll', d, mod, h, n: myName || (isGM ? 'GM' : 'Player'), ...(x ? { x } : {}) }); showRoll(d, mod, 'You', me, h, x); if (x) drawStrip();
 }
 function fair(s) { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % s; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % s + 1; }
-function showRoll(d, m, who, from, h) {
-  app.emit('rolled', who, d.reduce((a, q) => a + q.v, 0) + m, d.map(q => 'd' + q.s).join('+') + (m ? (m > 0 ? '+' : '') + m : ''), from);
-  const wait = stage.dice.throw(d, h || stage.dice.aim(), from);
-  const d20 = d.filter(q => q.s === 20), luck = d20.length !== 1 ? 0 : d20[0].v === 20 ? 1 : d20[0].v === 1 ? -1 : 0;
-  setTimeout(() => { app.emit('say', `${who === 'Hidden roll' ? 'Hidden roll:' : who + ' rolled'} ${d.reduce((a, q) => a + q.v, 0) + m}${d.length > 1 || m ? ` with ${d.length} ${d.length > 1 ? 'dice' : 'die'}${m ? ` and ${m}` : ''}` : ` on a d${d[0].s}`}.${luck ? luck > 0 ? ' Critical hit!' : ' Critical miss.' : ''}`, 'roll' + from); if (luck) { if (luck > 0) { stage.snd('crit', { v: 0.8 }); stage.snd('cheer', { v: 0.16, wait: 0.35 }); } else stage.snd('hit', { v: 0.5, rate: 0.6 }); stage.director.kick(luck > 0 ? 0.13 : 0.05); } const tot = d.reduce((a, q) => a + q.v, 0) + m, by = {}; for (const q of d) (by[q.s] ||= []).push(q.v); const how = Object.entries(by).map(([s, v]) => `${v.length > 1 ? v.length : ''}d${s}: ${v.join(', ')}`).join('; ') + (m ? ` ${m > 0 ? '+' : '−'}${Math.abs(m)}` : ''); toast([el('div', { className: 'seal', html: dieSvg(Math.max(...d.map(q => q.s))) }, el('b', { className: 'tot', textContent: tot })), el('b', { className: 'by', textContent: who + ' ' }), el('span', { className: 'how', textContent: how }), ...(luck ? [el('em', { textContent: luck > 0 ? 'Critical hit!' : 'Critical miss' })] : [])], 6000, 'roll' + (luck > 0 ? ' crit' : luck ? ' miss' : '')); }, wait);
+// More about a throw. v: 1 or -1, the better or the worse of the first two d20 counts. a, b: an attack of mini a on mini b, where h goes on
+// the d20 and m on the other dice, which are the damage.
+const cleanAim = (x, d, from) => { if (!x || typeof x !== 'object' || d[0]?.s !== 20) return null; const v = (x.v === 1 || x.v === -1) && d[1]?.s === 20 ? x.v : 0; if (typeof x.a !== 'string' || typeof x.b !== 'string') return v && d.length === 2 ? { v } : null; const a = w.minis.get(x.a), b = w.minis.get(x.b); return a && b && a !== b && (from === table.gm || a.o === from) && int(x.h, -99, 99) && int(x.m, -99, 99) ? { v, a: x.a, b: x.b, h: x.h, m: x.m } : null; };
+function tally(d, m, x) {
+  const sum = l => l.reduce((a, q) => a + q.v, 0), said = (l, m) => { const by = {}; for (const q of l) (by[q.s] ||= []).push(q.v); return Object.entries(by).map(([s, v]) => `${v.length > 1 ? v.length : ''}d${s}: ${v.join(', ')}`).join('; ') + (m ? ` ${m > 0 ? '+' : '−'}${Math.abs(m)}` : ''); }, luck = v => v === 20 ? 1 : v === 1 ? -1 : 0;
+  if (!x) { const q = d.filter(q => q.s === 20); return { tot: sum(d) + m, how: said(d, m), luck: q.length === 1 ? luck(q[0].v) : 0 }; }
+  const two = x.v ? d.slice(0, 2) : d.slice(0, 1), n = Math[x.v < 0 ? 'min' : 'max'](...two.map(q => q.v)); if (!x.a) return { tot: n + m, how: said(two, m), luck: luck(n), v: x.v };
+  const rest = d.slice(two.length), dmg = Math.max(0, sum(rest) + x.m); return { tot: n + x.h, how: said(two, x.h), luck: luck(n), v: x.v, a: x.a, b: x.b, n, dmg, crit: Math.max(0, sum(rest) * 2 + x.m), hurts: said(rest, x.m) };
 }
-function toast(c, ms = 3000, cls = '') { if (typeof c === 'string') app.emit('say', c); const t = el('div', { className: cls }); t.append(...[].concat(c).map(q => typeof q === 'string' ? tx(q) : q)); $('toast').append(t); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => t.remove(), ms); }
+function showRoll(d, m, who, from, h, x) {
+  const R = tally(d, m, x), A = R.a && w.minis.get(R.a), B = R.b && w.minis.get(R.b), side = R.v ? R.v > 0 ? 'Advantage' : 'Disadvantage' : '';
+  app.emit('rolled', who, R.tot, d.map(q => 'd' + q.s).join('+') + (m ? (m > 0 ? '+' : '') + m : ''), from);
+  const wait = stage.dice.throw(d, h || stage.dice.aim(), from), one = d.length === 1 || !!x, luck = R.luck;
+  setTimeout(() => {
+    app.emit('landed', { who, from, at: Date.now(), ...R, an: A?.n, bn: B?.n, side });
+    app.emit('say', A && B ? `${A.n} attacks ${B.n}: ${R.tot} to hit, ${R.dmg} damage.` : `${who === 'Hidden roll' ? 'Hidden roll:' : who + ' rolled'} ${R.tot}${!one || m ? ` with ${d.length} ${d.length > 1 ? 'dice' : 'die'}${m ? ` and ${m}` : ''}` : ` on a d${d[0].s}`}.${luck ? luck > 0 ? ' Critical hit!' : ' Critical miss.' : ''}`, 'roll' + from);
+    if (luck) { if (luck > 0) { stage.snd('crit', { v: 0.8 }); stage.snd('cheer', { v: 0.16, wait: 0.35 }); } else stage.snd('hit', { v: 0.5, rate: 0.6 }); stage.director.kick(luck > 0 ? 0.13 : 0.05); }
+    toast([el('div', { className: 'seal', html: dieSvg(A ? 20 : Math.max(...d.map(q => q.s))) }, el('b', { className: 'tot', textContent: R.tot })), el('b', { className: 'by', textContent: A && B ? `${A.n} attacks ${B.n}` : who + ' ' }), el('span', { className: 'how', textContent: R.how }), ...(side ? [el('span', { className: 'how', textContent: side })] : []), ...(A && B ? [el('span', { className: 'how hurts', textContent: `Damage ${R.dmg}` })] : []), ...(luck ? [el('em', { textContent: luck > 0 ? 'Critical hit!' : 'Critical miss' })] : [])], 6000, 'roll' + (luck > 0 ? ' crit' : luck ? ' miss' : ''));
+  }, wait);
+}
+function toast(c, ms = 3000, cls = '') { if (typeof c === 'string') app.emit('say', c); const t = el('div', { className: cls }); t.append(...[].concat(c).map(q => typeof q === 'string' ? tx(q) : q)); $('toast').append(t); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => t.remove(), ms); return t; }
 
 // Interface -----------------------------------------------------------------
 const BUILD = [['sel', 'Select'], ['room', 'House'], ['wall', 'Walls'], ['path', 'Path'], ['water', 'Water'], ['fence', 'Fence'], ['trees', 'Trees'], ['prop', 'Props'], ['mini', 'Minis'], ['erase', 'Erase']];
@@ -192,11 +217,11 @@ setInterval(() => { if (w.env.run && table) { drawTop(); const s = document.quer
 function drawTop() {
   const st = net ? (net.up ? 'up' : 'down') : '', n = people.size + (people.has(me) ? 0 : 1);
   const h = hourOf(w.env), left = el('div', { className: 'pod plank rivets' }, btn(I.menu, () => openMenu(), '', 'Menu'), isGM ? btn(`<span class="sky24" style="transform:rotate(${-h * 15}deg)"></span><span class="face${dark(h) ? " n" : ""}">${I[w.env.wx === 'clear' ? (dark(h) ? 'moon' : 'clear') : w.env.wx]}</span>`, () => { skyOpen = !skyOpen; if (skyOpen) { choose(null); playTool = null; pool = {}; mod = 0; selected = stage.selected = null; stage.syncMinis(); drawDock(); } drawTop(); drawStrip(); }, 'dial' + (skyOpen ? ' on' : ''), 'Time and weather') : null, btn(net ? `<span class="dot ${st}"></span>${I.people}${n}` : `${I.people}Invite`, () => openPlayers(), '', net ? 'Players and invite link' : 'Invite players'));
-  left.querySelector('.dial')?.setAttribute('aria-expanded', skyOpen); left.lastChild.setAttribute('aria-description', tx(net ? `${n} here, ${net.up ? 'connected' : 'not connected'}` : 'Not shared yet')); const T = $('top'); let seg = T.querySelector('.seg'); T.querySelector('.pod:not(.seg)')?.remove(); T.prepend(left); if (!isGM) return seg?.remove(); // the switch stays, so its plate can slide
+  left.querySelector('.dial')?.setAttribute('aria-expanded', skyOpen); left.lastChild.setAttribute('aria-description', tx(net ? `${n} here, ${net.up ? 'connected' : 'not connected'}` : 'Not shared yet')); const T = $('top'); let seg = T.querySelector('.seg'); T.querySelector('.pod:not(.seg)')?.remove(); T.prepend(left); T.querySelector('.me')?.remove(); if (!isGM) { const m = [...w.minis.values()].find(q => q.o === me); if (m) T.append(el('div', { className: 'me' }, btn(`<span class="token" style="--c:${m.c}"><img alt="" draggable="false" src="${thumb(m.k)}"></span>`, () => { select(m.id); lookAt(m); }, '', `Find ${m.n}`))); return seg?.remove(); } // the switch stays, so its plate can slide
   if (!seg) T.append(seg = el('div', { className: 'pod seg plank' }, ...['play', 'build'].map(m => btn(m === 'play' ? 'Play' : 'Build', () => setMode(m)))));
   seg.classList.toggle('b', mode === 'build'); [...seg.children].forEach((b, i) => { const on = (i ? 'build' : 'play') === mode; b.className = on ? 'on' : ''; b.setAttribute('aria-pressed', on); });
 }
-function setMode(m) { mode = m; stage.sharp = m === 'build'; fxPick = null; aim = false; skyOpen = false; choose(null); select(null); playTool = seen = null; stage.dirty = true; draw(); }
+function setMode(m) { mode = m; edge = 0; stage.sharp = m === 'build'; fxPick = null; aim = false; skyOpen = false; choose(null); select(null); playTool = seen = null; stage.dirty = true; draw(); }
 function drawFloors() {
   const { level, cut } = stage.view, go = d => setLevel(level + d);
   const u = btn(I.up, () => go(1), '', 'Storey up'), d = btn(I.down, () => go(-1), '', 'Storey down'); u.disabled = level >= F - 1; d.disabled = level <= 0;
@@ -209,12 +234,13 @@ function lift(e, s) { if (e.button || hand) return; hand = { id: e.pointerId, x:
 const onTray = e => { const r = document.querySelector('#dock .tray')?.getBoundingClientRect(); return r && e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 14 && e.clientY < r.bottom + 14; };
 const eatClick = () => { const f = e => { e.stopPropagation(); e.preventDefault(); }; addEventListener('click', f, { capture: true, once: true }); setTimeout(() => removeEventListener('click', f, true), 60); };
 addEventListener('pointermove', e => {
-  if (e.pointerId !== hand?.id) return; if (!hand.up) { if (Math.hypot(e.clientX - hand.x, e.clientY - hand.y) < 12 || onTray(e)) return; hand.up = true; if (!pool[hand.s]) { if (!Object.keys(pool).length) hand.solo = true; pool[hand.s] = 1; } document.body.classList.add('holding'); stage.dice.hold(Object.entries(pool).flatMap(([s, n]) => Array(n).fill(+s))); }
+  if (e.pointerId !== hand?.id) return; if (!hand.up) { if (Math.hypot(e.clientX - hand.x, e.clientY - hand.y) < 12 || onTray(e)) return; hand.up = true; if (!pool[hand.s]) { if (!Object.keys(pool).length) hand.solo = true; pool[hand.s] = 1; } document.body.classList.add('holding'); stage.dice.hold(Object.entries(pool).flatMap(([s, n]) => Array(edge && n === 1 && +s === 20 && Object.keys(pool).length === 1 ? 2 : n).fill(+s))); }
   stage.dice.carry(e.clientX, e.clientY - (e.pointerType === 'mouse' ? 0 : 34), e.timeStamp);
 });
 for (const k of ['pointerup', 'pointercancel']) addEventListener(k, e => { if (e.pointerId !== hand?.id) return; const h = hand; hand = null; if (!h.up) return; document.body.classList.remove('holding'); eatClick(); const T = k === 'pointercancel' || onTray(e) ? stage.dice.drop() : stage.dice.letGo(e.timeStamp); if (T) rollPool(T); if (h.solo) pool = {}; skyOpen = false; playTool = null; if (selected) { const p = pool; select(null); pool = p; } drawTop(); drawDock(); drawStrip(); });
 // Everything in Play that is not dice, minis or spells sits behind one Tools button.
-app.tools.push({ id: 'fog', icon: 'fog', name: 'Fog', gm: true, about: 'Hide parts of the board and reveal them as the party explores.', strip: () => row('', btn('Reveal', () => { fogHide = false; drawStrip(); }, fogHide ? 'off' : 'on'), btn('Hide', () => { fogHide = true; drawStrip(); }, fogHide ? 'on' : 'off'), el('hr'), btn('Hide all', () => fogAll(1)), btn('Show all', () => fogAll(0))) });
+app.tools.push({ id: 'fog', icon: 'fog', name: 'Fog', gm: true, about: 'Hide parts of the board and reveal them as the party explores.', strip: () => el('div', { className: 'col' }, row('', app.scoutSwitch()), row('', btn('Reveal', () => { fogHide = false; drawStrip(); }, fogHide ? 'off' : 'on'), btn('Hide', () => { fogHide = true; drawStrip(); }, fogHide ? 'on' : 'off'), el('hr'), btn('Hide all', () => fogAll(1)), btn('Show all', () => fogAll(0)))) });
+const FIRST = ['scenes', 'story', 'notes', 'measure', 'rolls', 'ask', 'fog', 'turns']; // the last of these comes first
 const toolNow = () => app.tools.find(t => t.id === playTool);
 let toolWas; function pickTool(id) { skyOpen = false; playTool = id; fxPick = stage.spells.picked = null; pool = {}; mod = 0; select(null); drawDock(); drawStrip(); }
 const row = (c, ...k) => el('div', { className: 'row ' + c }, ...k);
@@ -233,13 +259,14 @@ function drawStrip() {
   if (skyOpen) out.push(skyPanel());
   else if (mode === 'build' && tool === 'mini' && !w.minis.has(selected)) out.push(row('mini scroll', ...(app.miniStrip?.() || []), ...Object.keys(KINDS).map(k => btn(`<img alt="" draggable="false" src="${thumb(k)}">`, () => dropMini(k), '', 'Add ' + KINDS[k]))));
   else if (mode === 'build' && tool !== 'mini') {
-    const o = w.o.get(picked), end = []; if (o) { out.push(row('scroll', ...editRow(o))); end.push(btn(I.trash, remove, '', 'Delete')); }
+    const o = w.o.get(picked), end = []; if (o) { const l = editRow(o); out.push(l.acts ? el('div', { className: 'col fill' }, row('acts2', ...l.acts), row('scroll', ...l)) : row('scroll', ...l)); end.push(btn(I.trash, remove, '', 'Delete')); }
     else if (tool === 'room') out.push(row('scroll', ...STYLES.map((n, i) => btn(n, () => { style = i + 1; drawStrip(); }, style === i + 1 ? 'on' : 'off')), el('hr'), btn(round ? I.round : I.square, () => { round = round ? 0 : 1; drawStrip(); }, '', round ? 'Make it square' : 'Make it round')));
     else if (OPTS[tool]) out.push(row('scroll', ...OPTS[tool].map((n, i) => btn(n, () => { opt[tool] = i; drawStrip(); }, opt[tool] === i ? 'on' : 'off'))));
     else if (tool === 'prop') { pics ||= {}; { const need = GROUPS[shelf][1].filter(k => !pics[k]); if (need.length) Object.assign(pics, stage.thumbs(need)); } const g = GROUPS[shelf][1], l = row('scroll pics', ...g.map(k => btn(`<img alt="" draggable="false" src="${pics[k]}">${NAME[k] || k[0].toUpperCase() + k.slice(1)}`, () => { opt.prop = k; const x = l.scrollLeft; drawStrip(); document.querySelector('#strip .scroll').scrollLeft = x; }, opt.prop === k ? 'on' : 'off'))); out.push(el('div', { className: 'col' }, row('tabs', ...GROUPS.map(([n], i) => btn(n, () => { shelf = i; opt.prop = GROUPS[i][1][0]; drawStrip(); }, shelf === i ? 'on' : 'off'))), l)); }
     else out.push(row('', el('span', { className: 'hint', textContent: HINT[tool] })));
     const u = btn(I.undo, doUndo, '', 'Undo'); u.disabled = !undo.length; u.style.opacity = undo.length ? 1 : 0.3; out.push(row('push', ...end, u));
-  } else if (selected && w.minis.has(selected) && aim) out.push(row('wide', el('span', { className: 'sum', textContent: 'Tap a target' }), btn(I.x, () => { aim = false; drawStrip(); }, '', 'Stop attacking')));
+  } else if (app.duel && w.minis.has(app.duel.a) && w.minis.has(app.duel.b)) out.push(app.duelStrip());
+  else if (selected && w.minis.has(selected) && aim) out.push(row('wide', el('span', { className: 'sum', textContent: 'Tap a target' }), btn(I.x, () => { aim = false; drawStrip(); }, '', 'Stop attacking')));
   else if (selected && basing && w.minis.has(selected) && can(w.minis.get(selected))) {
     const m = w.minis.get(selected), own = isGM && (!m.o || m.o === me) ? 'only me' : nameOf(m.o); pics ||= {}; if (!pics.base0) Object.assign(pics, stage.thumbs(BASES.map((_, i) => 'base' + i), (t, g, l) => { buildBase(+t.slice(4), g, l); g.mat = M.plain; g.lathe(0, 0.02, 0, [[0.426, 0], [0.394, 0.032]], 0xd9cbb0, 28); }));
     const l = row('scroll pics', ...BASES.map((n, i) => btn(`<img alt="" draggable="false" src="${pics['base' + i]}">${n}`, () => { const x = l.scrollLeft; setLook(m, { b: i }); const s = document.querySelector('#strip .pics'); if (s) s.scrollLeft = x; }, baseOf(m) === i ? 'on' : 'off')));
@@ -248,25 +275,28 @@ function drawStrip() {
     const m = w.minis.get(selected), k = m.hp / m.mx, max = el('span', { className: 'hp', textContent: `${m.hp}/${m.mx}` }); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
     out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${thumb(m.k)}">` }), el('div', { className: 'who' }, el('span', { className: 'sum', textContent: m.n }), el('span', { className: 'by', textContent: 'Played by ' + nameOf(m.o) })), ...app.hero.map(f => f(m, false)), el('div', { className: 'life' }, max)));
   } else if (selected && w.minis.has(selected)) {
-    const m = w.minis.get(selected), hp = d => () => { m.hp = Math.min(m.mx, Math.max(0, m.hp + d)); miniChanged(m); drawStrip(); };
+    const m = w.minis.get(selected), hp = d => () => { m.hp = Math.min(m.mx, Math.max(0, m.hp + d)); miniChanged(m); drawStrip(); }, hold = (b, d) => { // held down, it keeps counting; the others hear the total once
+      b.addEventListener('pointerdown', e => { if (e.button) return; let held = false, t; const go = () => { held = true; m.hp = Math.min(m.mx, Math.max(0, m.hp + d)); stage.syncMinis(); drawStrip(); t = setTimeout(go, 90); }, up = () => { clearTimeout(t); removeEventListener('pointerup', up); removeEventListener('pointercancel', up); if (held) { eatClick(); miniChanged(m); } }; t = setTimeout(go, 420); addEventListener('pointerup', up); addEventListener('pointercancel', up); }); return b; };
     const name = isGM ? el('input', { value: m.n, maxLength: 20, 'aria-label': 'Name', onchange: e => { m.n = e.target.value.trim() || kindName(m.k); sceneChanged(); stage.syncMinis(); }, onkeydown: e => { if (e.key === 'Enter') e.target.blur(); } }) : el('span', { className: 'sum', textContent: m.n });
-    const max = isGM ? btn(`${m.hp}/${m.mx}`, () => editMax(m), 'hp', `${m.hp}/${m.mx} hit points. Change the maximum`) : el('span', { className: 'hp', textContent: `${m.hp}/${m.mx}` });
-    const k = m.hp / m.mx, life = el('div', { className: 'life' }, btn(I.minus, hp(-1), '', 'Lose 1 hit point'), max, btn(I.plus, hp(1), '', 'Gain 1 hit point')); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
-    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${thumb(m.k)}">` }), el('div', { className: 'who' }, name, btn(I.sword, () => { aim = true; drawStrip(); }, '', 'Attack'), btn(I.base, () => { basing = true; drawStrip(); }, '', isGM ? 'Player and base' : 'Change base'), ...app.hero.map(f => f(m, true)), isGM ? btn(I.trash, () => { w.minis.delete(m.id); select(null); sceneChanged(); stage.syncMinis(); }, '', 'Remove mini') : null), life));
+    const max = btn(`${m.hp}/${m.mx}`, () => app.hpSheet([m]), 'hp', `${m.hp}/${m.mx} hit points. Damage or heal`);
+    const k = m.hp / m.mx, life = el('div', { className: 'life' }, hold(btn(I.minus, hp(-1), '', 'Lose 1 hit point'), -1), max, hold(btn(I.plus, hp(1), '', 'Gain 1 hit point'), 1)); max.style.setProperty('--k', k); max.style.setProperty('--k2', k > 0.5 ? '#3f9a4e' : k > 0.25 ? '#e0962a' : '#cf3b34');
+    const own = app.hero.map(f => f(m, true)).flatMap(n => n instanceof DocumentFragment ? [...n.childNodes] : n ? [n] : []), tags2 = own.filter(n => n.tagName !== 'BUTTON'), rest = own.filter(n => n.tagName === 'BUTTON'), main = [btn(I.sword + '<span>Attack</span>', () => { aim = true; drawStrip(); }, '', 'Attack'), ...rest.filter(n => !n.dataset.more)];
+    const side = [btn(I.base + `<span>${isGM ? 'Player, base' : 'Base'}</span>`, () => { basing = true; more = false; drawStrip(); }, '', isGM ? 'Player and base' : 'Change base'), ...rest.filter(n => n.dataset.more), isGM ? btn(I.trash + '<span>Remove</span>', () => dropOff(m), '', 'Remove mini') : null].filter(Boolean);
+    out.push(el('div', { className: 'hero plank rivets' }, el('span', { className: 'token' + (m.hp ? '' : ' dead'), style: `--c:${m.c}`, html: `<img alt="" draggable="false" src="${thumb(m.k)}">` }), el('div', { className: 'who' }, name, ...tags2), life, el('div', { className: 'acts' }, ...(more ? side : main), btn(I.more, () => { more = !more; drawStrip(); }, 'more ' + (more ? 'on' : 'off'), more ? 'Fewer buttons' : 'More buttons'))));
   } else if (playTool === 'mini') {
     const all = [...w.minis.values()].filter(m => isGM || !w.hidden(m, me)).sort((a, b) => (b.o === me) - (a.o === me)), l = row('scroll cast', ...all.map(m => { const k = m.hp / m.mx; const b = btn(`<span class="token${m.hp ? '' : ' dead'}" style="--c:${m.c}"><img alt="" draggable="false" src="${thumb(m.k)}"></span><b></b><u><s style="width:${k * 100}%;background:${k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'}"></s></u>`, () => { const x = l.scrollLeft; seen = m.id; lookAt(m); drawStrip(); const q = document.querySelector('#strip .cast'); if (q) q.scrollLeft = x; }, seen === m.id ? 'on' : 'off', `Look at ${m.n}, ${m.hp} of ${m.mx} hit points`); b.querySelector('b').textContent = tx(m.n); return b; }));
-    if (!isGM && all.length && !all.some(m => m.o === me)) out.push(row('', el('span', { className: 'hint', textContent: 'The GM has not given you a mini yet.' })));
-    out.push(all.length ? l : row('', el('span', { className: 'hint', textContent: isGM ? 'No minis yet. Add some in Build.' : 'No minis on the board yet.' })));
+    const none = !isGM && all.length && !all.some(m => m.o === me) && row('', el('span', { className: 'hint', textContent: 'The GM has not given you a mini yet.' }));
+    out.push(all.length ? none ? el('div', { className: 'col' }, none, l) : l : row('', el('span', { className: 'hint', textContent: isGM ? 'No minis yet. Add some in Build.' : 'No minis on the board yet.' })));
   }
   else if (playTool === 'spell') {
-    const p = w.fx.get(fxPick), cur = p || spell, set = o => { Object.assign(spell, o); if (p) putFx({ ...p, ...o }); drawStrip(); }, l = row('scroll', ...Object.entries(SPELLS).map(([k, n]) => btn(I['z_' + k] + n, () => { const x = l.scrollLeft; set({ k }); document.querySelector('#strip .scroll').scrollLeft = x; }, cur.k === k ? 'on' : 'off'))), end = p ? btn(I.trash, () => delFx([fxPick]), '', 'Clear this area') : w.fx.size ? btn('Clear all', () => delFx([...w.fx.keys()])) : null;
+    const p = w.fx.get(fxPick), cur = p || spell, set = o => { Object.assign(spell, o); if (p) putFx({ ...p, ...o }); drawStrip(); }, l = row('kinds', ...Object.entries(SPELLS).map(([k, n]) => btn(I['z_' + k] + n, () => set({ k }), cur.k === k ? 'on' : 'off'))), end = p ? btn(I.trash, () => delFx([fxPick]), '', 'Clear this area') : w.fx.size ? btn('Clear all', () => delFx([...w.fx.keys()])) : null;
     const turn = d => () => { putFx({ ...w.fx.get(fxPick), a: r2(deg(w.fx.get(fxPick).a + d * Math.PI / 12)) }); drawStrip(); }, ft = p ? r2(p.r * 5) : spell.ft[spell.s];
-    out.push(el('div', { className: 'col spells' }, l, row('scroll sizes', ...SHAPES.map((n, i) => btn([I.round, I.cone, I.beam, I.square][i], () => p ? (Object.assign(spell, { s: i }), putFx({ ...p, s: i, r: spell.ft[i] / 5 }), drawStrip()) : set({ s: i }), cur.s === i ? 'on' : 'off', n)), el('hr'), ...SIZES[cur.s].map(n => btn(n, () => { spell.ft[cur.s] = n; if (p) putFx({ ...w.fx.get(fxPick), r: n / 5 }); drawStrip(); }, ft === n ? 'on' : 'off', `${SHAPES[cur.s]} ${n} feet`)), el('span', { className: 'hint', textContent: SIZES[cur.s].includes(ft) ? 'ft' : `ft (${Math.round(ft)} now)` })), row('acts', el('span', { className: 'hint hits', role: 'status', hidden: true }), ...(p ? [] : [btn('Stays', () => set({ once: false }), spell.once ? 'off' : 'on'), btn('Once', () => set({ once: true }), spell.once ? 'on' : 'off')]), ...(p?.s ? [btn(I.undo, turn(1), '', 'Turn left'), btn(I.undo, turn(-1), 'flip', 'Turn right')] : []), end))); queueMicrotask(showHits);
+    out.push(el('div', { className: 'col spells' }, l, row('scroll sizes', ...SHAPES.map((n, i) => btn([I.round, I.cone, I.beam, I.square][i], () => p ? (Object.assign(spell, { s: i }), putFx({ ...p, s: i, r: spell.ft[i] / 5 }), drawStrip()) : set({ s: i }), cur.s === i ? 'on' : 'off', n)), el('hr'), ...SIZES[cur.s].map(n => btn(n, () => { spell.ft[cur.s] = n; if (p) putFx({ ...w.fx.get(fxPick), r: n / 5 }); drawStrip(); }, ft === n ? 'on' : 'off', `${SHAPES[cur.s]} ${n} feet`)), el('span', { className: 'hint', textContent: SIZES[cur.s].includes(ft) ? 'ft' : `ft (${Math.round(ft)} now)` })), row('acts', el('span', { className: 'hint hits', role: 'status', hidden: true }), ...(p ? [] : [btn('Stays', () => set({ once: false }), spell.once ? 'off' : 'on'), btn('Once', () => set({ once: true }), spell.once ? 'on' : 'off')]), ...(p?.s ? [btn(I.undo, turn(1), '', 'Turn left'), btn(I.undo, turn(-1), 'flip', 'Turn right')] : []), isGM && p && hitBy(p).length ? btn('Damage', () => app.hpSheet(hitBy(w.fx.get(fxPick) || p)), 'go', 'Damage everyone in it') : null, end))); queueMicrotask(showHits);
   }
-  else if (playTool === 'tools') out.push(row('scroll', ...app.tools.filter(t => isGM || !t.gm).map(t => btn(I[t.icon] + t.name, () => t.open ? t.open() : pickTool(t.id)))));
+  else if (playTool === 'tools') out.push(row('toolbox', ...app.tools.filter(t => isGM || !t.gm).sort((a, b) => FIRST.indexOf(b.id) - FIRST.indexOf(a.id)).map(t => btn(I[t.icon] + t.name, () => t.open ? t.open() : pickTool(t.id)))));
   else if (toolNow()) out.push(...[].concat(toolNow().strip?.() || []));
-  else if (Object.keys(pool).length) { const sum = Object.entries(pool).map(([s, n]) => (n > 1 ? n : '') + 'd' + s).join(' + ') + (mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}` : ''), md = d => () => { mod = Math.min(99, Math.max(-99, mod + d)); drawStrip(); }; out.push(row('wide', btn(I.x, () => { pool = {}; mod = 0; drawDock(); drawStrip(); }, '', 'Clear dice'), el('span', { className: 'sum', textContent: sum }), btn(I.minus, md(-1), '', 'Modifier down'), btn(I.plus, md(1), '', 'Modifier up'), isGM ? app.rollSide?.() : null, btn('Roll', () => rollPool(), 'go'))); }
-  S.replaceChildren(...out); arrive(S, [mode, skyOpen, mode === 'build' ? tool + (picked || '') + doors + rooms : [playTool, selected, aim, basing, !!Object.keys(pool).length]].join());
+  else if (Object.keys(pool).length) { const sum = Object.entries(pool).map(([s, n]) => (n > 1 ? n : '') + 'd' + s).join(' + ') + (mod ? ` ${mod > 0 ? '+' : '−'} ${Math.abs(mod)}` : ''), md = d => () => { mod = Math.min(99, Math.max(-99, mod + d)); drawStrip(); }; out.push(row('wide', btn(I.x, () => { pool = {}; mod = 0; drawDock(); drawStrip(); }, '', 'Clear dice'), el('span', { className: 'sum', textContent: sum }), btn(I.minus, md(-1), '', 'Modifier down'), btn(I.plus, md(1), '', 'Modifier up'), isGM ? app.rollSide?.() : null, btn('Roll', () => rollPool(), 'go'))); if (pool[20] === 1 && Object.keys(pool).length === 1) out = [el('div', { className: 'col fill' }, row('edge', ...[['Advantage', 1], ['Disadvantage', -1]].map(([n, v]) => btn(n, () => { edge = edge === v ? 0 : v; drawStrip(); }, edge === v ? 'on' : 'off'))), ...out)]; else edge = 0; }
+  S.replaceChildren(...out); for (const e of S.querySelectorAll('.scroll')) { const f = () => { const n = e.scrollWidth - e.clientWidth; e.classList.toggle('to-l', e.scrollLeft > 6); e.classList.toggle('to-r', e.scrollLeft < n - 6); }; e.addEventListener('scroll', f, { passive: true }); f(); queueMicrotask(f); } arrive(S, [mode, skyOpen, mode === 'build' ? tool + (picked || '') + doors + rooms : [playTool, selected, aim, basing, !!app.duel, !!Object.keys(pool).length]].join()); app.emit('strip');
 }
 // What can be done to the picked thing. Every kind gets copy, delete and undo in the same places.
 // Every storey is furnished once, when it is first built. From then on the pieces belong to the
@@ -300,7 +330,7 @@ const treeAt = o => o.p.slice(pi, pi + 4);
 function editRow(o) {
   const set = n => { edit({ ...w.o.get(o.id), ...n }); drawStrip(); }, copy = btn(I.copy, duplicate, '', 'Copy'), pick = (names, at, go) => names.map((n, i) => btn(n, () => go(i), at === i ? 'on' : 'off'));
   if (o.k === 'b') { if (rooms) return [btn(I.bed, () => { rooms = false; drawStrip(); }, ' on', 'Done with rooms'), ...THEMES.map(k => btn(ROOM[k] + (o.i === k ? I.look : ''), () => setRoom(w.o.get(o.id), k), o.i === k ? 'on' : 'off', o.i === k ? 'Shuffle ' + ROOM[k] : ROOM[k])), btn('Empty', () => setRoom(w.o.get(o.id), ''), o.i ? 'off' : 'on')]; if (doors) return [btn(I.open, () => { doors = false; drawStrip(); }, ' on', 'Done with doors'), el('span', { className: 'hint', textContent: HINT.open })];
-    return [...pick(STYLES, o.st - 1, i => { style = i + 1; set({ st: style, ...STYLE[style] }); }), el('hr'), btn(I[o.rf], () => { const l = o.rd ? ['hip', 'flat'] : ['gable', 'hip', 'flat']; set({ rf: l[(l.indexOf(o.rf) + 1) % l.length] }); }, '', 'Change roof shape'), btn(I.open, () => { doors = true; drawStrip(); }, '', 'Doors and windows'), btn(I.bed, () => { rooms = true; if (!stage.view.cut) setLevel(0, true); drawStrip(); }, '', 'Rooms and furniture'), btn(o.rd ? I.round : I.square, () => { round = o.rd ? 0 : 1; const q = Math.min(o.w, o.d); set(round ? { rd: 1, w: q, d: q, o: [] } : { rd: 0, o: [] }); }, '', o.rd ? 'Make it square' : 'Make it round'), copy]; }
+    const l = pick(STYLES, o.st - 1, i => { style = i + 1; set({ st: style, ...STYLE[style] }); }); l.acts = [btn(I[o.rf] + 'Roof', () => { const l = o.rd ? ['hip', 'flat'] : ['gable', 'hip', 'flat']; set({ rf: l[(l.indexOf(o.rf) + 1) % l.length] }); }, '', 'Change roof shape'), btn(I.open + 'Doors', () => { doors = true; drawStrip(); }, '', 'Doors and windows'), btn(I.bed + 'Rooms', () => { rooms = true; if (!stage.view.cut) setLevel(0, true); drawStrip(); }, '', 'Rooms and furniture'), btn((o.rd ? I.round : I.square) + 'Shape', () => { round = o.rd ? 0 : 1; const q = Math.min(o.w, o.d); set(round ? { rd: 1, w: q, d: q, o: [] } : { rd: 0, o: [] }); }, '', o.rd ? 'Make it square' : 'Make it round'), btn(I.copy + 'Copy', duplicate, '', 'Copy')]; return l; }
   if (o.k === 'p') return [el('span', { className: 'hint', textContent: NAME[o.t] || o.t[0].toUpperCase() + o.t.slice(1) }), btn(I.turn, () => set({ a: r3(o.a + Math.PI / 4) }), '', 'Turn 45 degrees'), btn(I.look + 'Vary', () => set({ s: ((o.s || 0) + 1) % 9999 }), '', 'New look'), copy];
   if (o.k === 't') { const [, , z, k] = treeAt(o), put = (j, v) => { const p = o.p.slice(); p[pi + j] = v; set({ p }); }; return [...pick(['Leafy', 'Pine'], k & 1, i => put(3, i)), el('hr'), btn(I.minus, () => put(2, r2(Math.max(0.4, z - 0.15))), '', 'Smaller'), btn(I.plus, () => put(2, r2(Math.min(1.8, z + 0.15))), '', 'Bigger'), copy]; }
   const wd = WIDE[o.k], step = d => () => set({ w: r2(clamp(o.w + d * wd[2], wd[0], wd[1])) }); return [...(o.k === 'water' ? [el('span', { className: 'hint', textContent: 'Width' })] : pick(OPTS[o.k], o.st, i => set({ st: i, ...(o.k === 'fence' ? { w: WIDTH.fence[i], ...(o.h ? { h: Math.min(o.h, FENCE_MAX[i]) } : {}) } : {}) }))), ...(wd ? [el('hr'), btn(I.minus, step(-1), '', 'Narrower'), btn(I.plus, step(1), '', 'Wider')] : []), copy];
@@ -314,7 +344,13 @@ function duplicate() {
   const o = w.o.get(picked); if (!o) return; const id = uid(), c = Math.cos(stage.orbit.yaw), s = -Math.sin(stage.orbit.yaw), far = o.k === 'b' ? o.w + 0.8 : o.k === 't' ? 1 : o.k === 'p' ? slotOf(o.t) || 0.9 : o.w + 0.7, dx = r2(c * far), dz = r2(s * far);
   change(() => { if (o.k === 'b') { const [x, z] = toWorld(o, far, 0), mx = x - o.x, mz = z - o.z; w.put({ ...o, id, x: r3(x), z: r3(z) }); for (const p of contents(o)) w.put({ ...p, id: uid(), ...(p.h ? { h: id } : {}), x: r3(p.x + mx), z: r3(p.z + mz) }); } else if (o.k === 'p') { const [x, z] = toWorld(o, far, 0); const q = { ...o, id, x: r2(x), z: r2(z) }; delete q.h; w.put(q); } else if (o.k === 't') { const t = treeAt(o); w.put({ ...o, id, p: [r2(t[0] + dx), r2(t[1] + dz), t[2], t[3]] }); } else w.put({ ...o, id, p: o.p.map((v, i) => r2(v + (i % 2 ? dz : dx))) }); }); choose(id); drawStrip();
 }
-function select(id) { basing = false; aim = false; if (document.activeElement?.tagName === 'INPUT' && $('strip').contains(document.activeElement)) document.activeElement.blur(); selected = stage.selected = id; if (id) { skyOpen = false; playTool = null; pool = {}; mod = 0; drawDock(); } stage.syncMinis(); drawStrip(); }
+// Taking a mini off the board can be taken back, like everything else.
+function dropOff(m) {
+  const u = { m, note: app.notes?.get(m.id) }; undo.push(u); w.minis.delete(m.id); select(null); sceneChanged(); stage.syncMinis();
+  const t = toast([el('span', { textContent: `${m.n} is off the board.` }), btn('Undo', () => { t.remove(); const i = undo.indexOf(u); if (i >= 0) { undo.splice(i, 1); putBack(u); } }, 'go')], 7000, 'ask');
+}
+function putBack({ m, note }) { w.minis.set(m.id, { ...m, t: Math.max(Date.now(), (m.t || 0) + 1) }); if (note) app.notes?.set(note, m.id); sceneChanged(); stage.syncMinis(); drawStrip(); }
+function select(id) { app.duel = null; if (id !== selected) more = false; basing = false; aim = false; if (document.activeElement?.tagName === 'INPUT' && $('strip').contains(document.activeElement)) document.activeElement.blur(); selected = stage.selected = id; if (id) { skyOpen = false; playTool = null; pool = {}; mod = 0; drawDock(); } stage.syncMinis(); drawStrip(); }
 // Flies the camera round to face a mini, from the side nothing stands in the way of.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 let flight = 0, seen = null; const land = () => { cancelAnimationFrame(flight); flight = 0; stage.director.cancel(); };
@@ -334,7 +370,7 @@ function dropMini(k) { // nearest free spot to the middle of the view
 const shot = () => [new Map(w.o), w.fog.slice()];
 function snap() { undo.push(shot()); if (undo.length > 80) undo.shift(); }
 function restore(u) { w.o = new Map(u[0]); w.stale = true; w.fog.set(u[1]); if (picked && !w.o.has(picked) || (w.o.get(picked)?.k === 't' && pi >= w.o.get(picked).p.length)) choose(null); stage.queue(); }
-function doUndo() { const u = undo.pop(); if (!u) return; restore(u); relay(); stage.rebuild(); stage.syncMinis(); sceneChanged(); drawStrip(); }
+function doUndo() { const u = undo.pop(); if (!u) return; if (u.m) return putBack(u); restore(u); relay(); stage.rebuild(); stage.syncMinis(); sceneChanged(); drawStrip(); }
 function edit(o, del) { snap(); if (del) w.del(del); if (o) w.put(o); tidy(undo[undo.length - 1][0]); stage.rebuild(); stage.syncMinis(); sceneChanged(); }
 function fogAll(v) { snap(); w.fog.fill(v); stage.syncMinis(); sceneChanged(); }
 
@@ -343,7 +379,6 @@ let refreshSheet = () => {}; for (const e of ['online', 'offline']) addEventList
 function sheet(title, ...kids) { const d = $('sheet'); refreshSheet = () => {}; seats = null; d.replaceChildren(btn(I.x, () => d.close(), 'x', 'Close'), el('h2', { id: 'sheetname', tabIndex: -1, textContent: title }), ...kids.filter(Boolean)); d.setAttribute('aria-labelledby', 'sheetname'); app.emit('sheet'); if (!d.open) d.showModal(); d.scrollTop = 0; d.children[1].focus({ preventScroll: true }); }
 const typeIn = i => { if (matchMedia('(pointer: fine)').matches) { i.focus(); i.select(); } }; // on a phone that would throw the keyboard over the sheet
 $('sheet').addEventListener('click', e => { if (e.target === $('sheet')) $('sheet').close(); });
-function editMax(m) { const i = el('input', { type: 'number', inputMode: 'numeric', min: 1, max: 999, value: m.mx, id: 'mx' }); sheet(m.n, el('label', { htmlFor: 'mx', textContent: 'Maximum hit points' }), i, el('p'), btn('Save', () => { m.mx = Math.min(999, Math.max(1, parseInt(i.value) || m.mx)); m.hp = m.mx; m.t = Math.max(Date.now(), m.t + 1); sceneChanged(); stage.syncMinis(); drawStrip(); $('sheet').close(); }, 'btn go')); typeIn(i); }
 function nameField() { return el('input', { id: 'nm', maxLength: 20, value: myName, placeholder: isGM ? 'GM' : 'Player', autocomplete: 'off', onchange: e => { myName = e.target.value.trim(); store.set('name', myName); hello(false); } }); }
 const langField = () => { const l = el('select', { id: 'lang', onchange: () => { if (table) saveHere(); setLang(l.value); } }, ...Object.entries(LANGS).map(([k, v]) => el('option', { value: k, textContent: v.n, selected: k === lang }))); return [el('label', { htmlFor: 'lang', textContent: 'Language' }), l]; };
 function relayBox() {
@@ -384,15 +419,20 @@ function titleSheet() {
 }
 function openMenu() {
   const kids = [el('img', { className: 'logo', src: './logo.svg', alt: 'Wyrdwood' }), el('label', { htmlFor: 'nm', textContent: 'Your name' }), nameField(), ...langField()];
-  if (!isGM) kids.push(el('p'), btn('Leave for my own table', () => { leave(); $('sheet').close(); }, 'btn'));
-  kids.push(...app.menu.flatMap(f => f() || []));
+  const back = recent().filter(t => t.key !== table.key), loose = app.menu.flatMap(f => f() || []);
+  if (!isGM || back.length) kids.push(el('div', { className: 'line back' }, isGM ? null : btn('Leave for my own table', () => { leave(); $('sheet').close(); }, 'btn'), ...back.slice(0, 3).map(t => btn(t.n ? `Back to the table of ${t.n}` : 'Back to the last table', () => { rejoin(t); $('sheet').close(); }, 'btn'))));
   const tick = (id, text, on, f) => { const i = el('input', { type: 'checkbox', id, checked: on, onchange: () => f(i.checked) }); return el('label', { htmlFor: id, className: 'check' }, i, text); };
   const vol = el('input', { type: 'range', id: 'vol', className: 'vol', min: 0, max: 100, value: Math.round(sound.vol * 100), 'aria-label': 'Volume', oninput: () => { sound.volume(vol.value / 100); store.set('vol', sound.vol || 0.8); store.set('quiet', !sound.vol); }, onchange: () => sound.play('dice', { v: 0.7 }) }), by = el('details', {}, el('summary', { textContent: 'Who recorded the sounds' }), el('div'));
   by.ontoggle = async () => { if (!by.open || by.lastChild.childNodes.length) return; try { const l = await (await fetch(import.meta.env.BASE_URL + 'sound/credits.json')).json(); by.lastChild.append(...l.map(c => el('p', { textContent: `${c.title}, ${c.author} (${c.licence})` }))); } catch { by.lastChild.textContent = tx('The list could not be loaded.'); } };
-  kids.push(el('h3', { textContent: 'Sound and camera' }), el('label', { htmlFor: 'vol', textContent: 'Volume' }), vol, tick('music', 'Lute in the tavern', sound.music, v => { sound.music = v; store.set('music', v); }), tick('action', 'Camera moves in on dice and attacks', stage.director.on, v => { stage.director.on = v; store.set('action', v); }), isGM ? tick('folk', 'Cats', !w.env.q, v => setSky({ q: v ? 0 : 1 })) : null, by);
-  kids.push(el('div', { className: 'line' }, btn('Cinema view', () => { $('sheet').close(); cinema(); }, 'btn')));
-  const [nodes, refresh] = relayBox(); sheet('Settings', ...kids, ...nodes); refreshSheet = refresh;
+  const [nodes, refresh] = relayBox(), quick = el('div', { className: 'line quick' }, btn('Cinema view', () => { $('sheet').close(); cinema(); }, 'btn'), isGM ? btn('Title card', titleSheet, 'btn') : null), parts = new Map([['', []]]); let at = '';
+  // Everything in sections that open one at a time: a heading starts one, and what comes before any heading stays on top.
+  const all = [...loose, el('h3', { textContent: 'Sound and camera' }), el('label', { htmlFor: 'vol', textContent: 'Volume' }), vol, tick('music', 'Lute in the tavern', sound.music, v => { sound.music = v; store.set('music', v); }), tick('score', 'Music that follows the game', score.on, v => { score.on = v; store.set('score', v); if (v) sound.wake(); }), ...loose.filter(n => n?.htmlFor === 'turnSound'), tick('action', 'Camera moves in on dice and attacks', stage.director.on, v => { stage.director.on = v; store.set('action', v); }), isGM ? tick('folk', 'Cats', !w.env.q, v => setSky({ q: v ? 0 : 1 })) : null, by, ...nodes].filter(Boolean);
+  for (const n of all) { if (n.tagName === 'H3') { at = n.textContent; parts.set(at, []); } else if (n.htmlFor === 'turnSound' && at !== tx('Sound and camera')) continue; else if (n.matches?.('.keys,.install,.top')) parts.get('').push(n); else parts.get(at).push(n); }
+  const top = parts.get(''); for (const n of top.filter(n => n.matches('.btn:not(.install)'))) quick.append(n); parts.delete(''); const ORDER = ['New scene', 'Scenes', 'Sound and camera', 'Picture quality', 'AI helper', 'Voices'].map(tx), rank = n => { const i = ORDER.indexOf(n); return i < 0 ? 99 : i; };
+  const secs = [...parts].sort((a, b) => rank(a[0]) - rank(b[0])).map(([n, l]) => { const d = el('details', { className: 'sec', open: openSec === n, ontoggle: () => { if (d.open) { openSec = n; for (const o of d.parentElement?.querySelectorAll('.sec[open]') || []) if (o !== d) o.open = false; } else if (openSec === n) openSec = ''; } }, el('summary', {}, document.createTextNode(n)), ...l); return d; });
+  kids.push(quick, ...top.filter(n => !quick.contains(n) && !n.matches('.keys')), ...secs, ...top.filter(n => n.matches('.keys'))); sheet('Settings', ...kids); refreshSheet = refresh;
 }
+let openSec = '';
 function leave() { history.replaceState(null, '', location.pathname + location.search); relays = store.get('relays', DEFAULT_RELAYS); openTable(store.get('mine') || newTable()); }
 function openPlayers() {
   if (!net) goLive(); const link = linkOf(), q = qrcode(0, 'M'); q.addData(link); q.make();
@@ -435,9 +475,9 @@ function down(e, handle) {
   const id = stage.pickMini(e.clientX, e.clientY); act = id ? { ...base, k: 'mini', id } : { ...base, k: 'pan', tap: true };
 }
 cv.addEventListener('pointermove', e => {
-  if (!pts.has(e.pointerId)) return; pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+  if (!pts.has(e.pointerId)) { if (e.pointerType === 'mouse') cv.style.cursor = aim ? 'crosshair' : mode === 'play' && playTool ? playTool === 'mini' ? 'grab' : 'crosshair' : mode === 'build' && tool !== 'sel' ? 'crosshair' : stage.pickMini(e.clientX, e.clientY) ? 'pointer' : 'grab'; return; } pts.set(e.pointerId, { x: e.clientX, y: e.clientY });
   if (pinch) return movePinch(); if (!act) return;
-  const far = Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > (act.fine ? 2 : 7); if (far) act.moved = true;
+  const far = Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > (act.fine ? 2 : 7); if (far) { act.moved = true; if (act.touch === false && act.k === 'pan') cv.style.cursor = 'grabbing'; document.body.classList.toggle('pulling', act.k === 'pull'); }
   if (act.k === 'mini' && act.moved && !aim && !can(w.minis.get(act.id))) act.k = 'pan'; // a drag across somebody else's mini moves the board
   if (act.k === 'orbit') { stage.orbit.yaw -= (e.clientX - act.lx) * 0.006; stage.orbit.tilt = Math.min(0.6, Math.max(-0.5, stage.orbit.tilt + (e.clientY - act.ly) * 0.004)); stage.moveCam(); }
   if (act.k === 'pan' && act.moved) panBy(act.lx, act.ly, e.clientX, e.clientY);
@@ -447,12 +487,12 @@ cv.addEventListener('pointermove', e => {
   act.lx = e.clientX; act.ly = e.clientY;
 });
 const up = e => {
-  if (!pts.delete(e.pointerId)) return; if (pinch) { pinch = null; act = null; return; } if (!act) return; const a = act;
+  if (!pts.delete(e.pointerId)) return; document.body.classList.remove('pulling'); if (pinch) { pinch = null; act = null; return; } if (!act) return; const a = act;
   if (e.type === 'pointercancel') { cancel(); return; }
   stage.live = null; if (WORK[a.k]) { if (a.moved || a.k === 'fog' || (a.k === 'trees' && !a.hit) || a.k === 'erase') { work(e); stage.live = null; } else tapBuild(a, e); if (a.start) { finish(a); if (a.changed && !a.none) { if (a.k !== 'fog') { if (a.fit) refitLive(a, true); tidy(a.start[0], a.fit || a.own ? a.b.id : null); } stage.rebuild(); stage.syncMinis(); sceneChanged(); } else undo.pop(); } drawStrip(); }
   if (a.k === 'tool') a.tool.up?.(e, a);
   if (a.k === 'face') { const m = w.minis.get(a.id); if (m) { if (!a.moved) m.a = r3(deg(facing(m) + Math.PI / 4)); miniChanged(m); } }
-  if (a.k === 'cast') castEnd(a); if (a.k === 'mini') a.from ? dropHeld() : a.moved ? 0 : aim && a.id !== selected ? (attack(selected, a.id), select(can(w.minis.get(a.id)) ? a.id : selected)) : select(a.id === selected ? null : a.id); if (a.k === 'pan' && !a.moved) { if (mode === 'build' && a.build) { tapBuild(a, e); drawStrip(); } else if (a.tap) tapPlay(e); }
+  if (a.k === 'cast') castEnd(a); if (a.k === 'mini') a.from ? dropHeld() : a.moved ? 0 : aim && a.id !== selected ? app.aimAt(selected, a.id) : select(a.id === selected ? null : a.id); if (a.k === 'pan' && !a.moved) { if (mode === 'build' && a.build) { tapBuild(a, e); drawStrip(); } else if (a.tap) tapPlay(e); }
   act = null; if (a.k !== 'pan' || a.moved) badge(); stage.cursor.visible = false; stage.dirty = true;
 };
 function tapPlay(e) { // the world answers a tap: doors swing, lamps go out, the picked mini walks over
@@ -462,7 +502,7 @@ function tapPlay(e) { // the world answers a tap: doors swing, lamps go out, the
 }
 function walk(m, c) { const go = route(w, m, c), [p, q] = go.slice(-2), far = Math.hypot(c.x - m.x, c.z - m.z) > 0.35; Object.assign(m, { x: c.x, z: c.z, f: c.f, ...(far ? { a: r3(Math.atan2(q[0] - p[0], q[1] - p[1])) } : {}) }); miniChanged(m); }
 function back() { // Escape: closes or lets go of one thing at a time
-  if (skyOpen) { skyOpen = false; drawTop(); } else if (aim || basing) aim = basing = false; else if (mode === 'build' && picked) { if (doors || rooms) doors = rooms = false; else choose(null); } else if (selected) select(null); else if (Object.keys(pool).length) { pool = {}; mod = 0; drawDock(); } else if (fxPick) { fxPick = stage.spells.picked = null; stage.spells.sync(); } else if (playTool) { pickTool(null); return true; } else return false;
+  if (skyOpen) { skyOpen = false; drawTop(); } else if (app.duel) app.duel = null; else if (aim || basing) aim = basing = false; else if (mode === 'build' && picked) { if (doors || rooms) doors = rooms = false; else choose(null); } else if (selected) select(null); else if (Object.keys(pool).length) { pool = {}; mod = 0; drawDock(); } else if (fxPick) { fxPick = stage.spells.picked = null; stage.spells.sync(); } else if (playTool) { pickTool(null); return true; } else return false;
   drawStrip(); return true;
 }
 let tapT;
@@ -493,8 +533,10 @@ function cancel() { // a second finger means "move the camera", so take back wha
 }
 function panBy(x0, y0, x1, y1) { const y = stage.view.level * H * 0.8, a = stage.hit(x0, y0, y), b = stage.hit(x1, y1, y); if (a && b) { const d = Math.hypot(a.x - b.x, a.z - b.z), k = d > 6 ? 6 / d : 1; stage.orbit.x += (a.x - b.x) * k; stage.orbit.z += (a.z - b.z) * k; stage.moveCam(); } }
 function pinchNow() { const [a, b] = [...pts.values()]; return { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y), a: Math.atan2(b.y - a.y, b.x - a.x) }; }
-function startPinch() { pinch = pinchNow(); }
-function movePinch() { if (pts.size < 2) return; const n = pinchNow(); let da = n.a - pinch.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; stage.orbit.dist *= pinch.d / Math.max(20, n.d); stage.orbit.yaw += da; stage.moveCam(); panBy(pinch.x, pinch.y, n.x, n.y); pinch = n; }
+const ys = () => [...pts.values()].map(p => p.y); function startPinch() { pinch = pinchNow(); pinch.ys = ys(); }
+function movePinch() { // two fingers sliding up or down side by side tilt the camera; anything else zooms, turns and moves
+  if (pts.size < 2) return; const n = pinchNow(); if (!pinch.how) { const [a, b] = ys().map((y, i) => y - pinch.ys[i]), spread = Math.abs(n.d - pinch.d), dx = Math.abs(n.x - pinch.x), turn = Math.abs(Math.sin(n.a - pinch.a)) * pinch.d; if (Math.max(Math.abs(a), Math.abs(b), spread, dx, turn) < 10) return; if (a * b > 0 && Math.min(Math.abs(a), Math.abs(b)) < 6 && Math.max(spread, dx, turn) < 10) return; pinch.how = a * b > 0 && Math.min(Math.abs(a), Math.abs(b)) >= 6 && Math.max(spread, dx, turn) < Math.abs(a + b) * 0.3 ? 'tilt' : 'free'; }
+  if (pinch.how === 'tilt') { stage.orbit.tilt = clamp(stage.orbit.tilt + (n.y - pinch.y) * 0.004, -0.5, 0.6); stage.moveCam(); pinch = { ...n, how: 'tilt' }; return; } let da = n.a - pinch.a; if (da > Math.PI) da -= 2 * Math.PI; if (da < -Math.PI) da += 2 * Math.PI; stage.orbit.dist *= pinch.d / Math.max(20, n.d); stage.orbit.yaw += da; stage.moveCam(); panBy(pinch.x, pinch.y, n.x, n.y); pinch = { ...n, how: 'free' }; }
 
 // Free-form building ----------------------------------------------------------
 // A tap picks whatever is there. A drag moves the thing already picked, or draws with
@@ -743,21 +785,24 @@ let lit = false; stage.onFrame = () => {
     const r = stage.minis.get(m.id); if (!r) continue; let t = tags.get(m.id); if (!t) { const s = el('s'), n = el('span'), e = el('div', { className: 'tag' }, n, el('u', {}, s)); $('labels').append(e); e.style.setProperty('--c', m.c); tags.set(m.id, t = { e, n, s }); }
     t.e.hidden = !r.root.visible; t.e.classList.toggle('hit', playTool === 'spell' && !!app.hit?.has(m.id)); if (!r.root.visible) continue;
     const key = m.n + m.hp + '/' + m.mx; if (t.key !== key) { t.key = key; t.n.textContent = tx(m.n); const k = m.hp / m.mx; t.s.style.width = k * 100 + '%'; t.s.style.background = k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'; }
-    const p = stage.project(r.root.position, tallness(m.k) + 0.05); t.e.style.transform = `translate(${p.x}px,${p.y - 24}px)`;
+    t.e.classList.toggle('down', !!r.down); const p = stage.project({ x: r.root.position.x + r.tip.position.x, y: r.root.position.y + r.tip.position.y, z: r.root.position.z + r.tip.position.z }, r.down ? 0.75 : tallness(m.k) + 0.05); t.e.style.transform = `translate(${p.x}px,${p.y - 24}px)`;
   }
 };
 
 // Feature modules --------------------------------------------------------------
-Object.assign(app, { pickedHouse: () => { const o = w.o.get(picked); return mode === 'build' && o?.k === 'b' ? o : null; }, picked() { const m = w.minis.get(selected), o = w.o.get(picked); return m ? `\nThe game master has picked the mini "${m.n}" (${m.id}).` : o ? `\nThe game master has picked ${o.k === 'b' ? 'the house' : o.k === 'p' ? 'the ' + o.t : 'the line or trees'} ${o.id}.` : ''; }, tallness, deck() { const d = $('dock').getBoundingClientRect(); return Math.min(innerHeight - 6, ...[...$('strip').children].map(c => c.getBoundingClientRect().top).filter(Boolean), d.height > d.width ? innerHeight : d.top); }, /* where the tools at the bottom begin; held sideways the dock is on the right */ drop, inArea: e => hitBy(e), burst(e) { stage.spells.burst(cleanFx(e)); net?.send({ t: 'cast', e }); }, relabel() { for (const t of tags.values()) t.key = ''; drawStrip(); stage.dirty = true; }, restore, relayNow: relay, seal: (pub, s) => sealTo(sk, pub, s), unseal: (pub, s) => openFrom(sk, pub, s), t: tx, tHtml, lang, setLang, LANGS, inMine, esc, setSky, setMood, miniChanged, addMini, attack, toggle, putFx, delFx, assign, opening, cinema, walk, titleSheet, change, snap, snug, lookAt, doUndo, setRoom, setLook, nameOf, contents, drop, linkOf, drawFloors, openMenu, cleanMini, openBoard, rekey, openPlayers, hourName, tint, kindName, dropMini, saveHere, w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, look, walk, back, rollPool, dicePicked: () => Object.keys(pool).length > 0, send: m => net?.send(m) });
-Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, names: { get: () => names }, sk: { get: () => sk }, mode: { get: () => mode }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
+Object.assign(app, { score, home, free, eatClick, recent, rejoin, typeIn, hitBy, tally, calm, addUndo: u => undo.push(u), pickedHouse: () => { const o = w.o.get(picked); return mode === 'build' && o?.k === 'b' ? o : null; }, picked() { const m = w.minis.get(selected), o = w.o.get(picked); return m ? `\nThe game master has picked the mini "${m.n}" (${m.id}).` : o ? `\nThe game master has picked ${o.k === 'b' ? 'the house' : o.k === 'p' ? 'the ' + o.t : 'the line or trees'} ${o.id}.` : ''; }, tallness, deck() { const d = $('dock').getBoundingClientRect(); return Math.min(innerHeight - 6, ...[...$('strip').children].map(c => c.getBoundingClientRect().top).filter(Boolean), d.height > d.width ? innerHeight : d.top); }, /* where the tools at the bottom begin; held sideways the dock is on the right */ drop, inArea: e => hitBy(e), burst(e) { stage.spells.burst(cleanFx(e)); net?.send({ t: 'cast', e }); }, relabel() { for (const t of tags.values()) t.key = ''; drawStrip(); stage.dirty = true; }, restore, relayNow: relay, seal: (pub, s) => sealTo(sk, pub, s), unseal: (pub, s) => openFrom(sk, pub, s), t: tx, tHtml, lang, setLang, LANGS, inMine, esc, setSky, setMood, miniChanged, addMini, attack, toggle, putFx, delFx, assign, opening, cinema, walk, titleSheet, change, snap, snug, lookAt, doUndo, setRoom, setLook, nameOf, contents, drop, linkOf, drawFloors, openMenu, cleanMini, openBoard, rekey, openPlayers, hourName, tint, kindName, dropMini, saveHere, w, stage, sound, store, el, btn, row, $, I, sheet, toast, badge, thumb, me, people, nameOf, can, int, num, clip, standAt, groundAt, sceneChanged, miniChanged, persist, keep, pack, applyScene, openTable, newTable, goLive, leave, linkOf, snap, select, choose, lookAt, setMode, setLevel, draw, drawTop, drawDock, drawStrip, pickTool, showRoll, fair, relay, tags, look, walk, back, rollPool, dicePicked: () => Object.keys(pool).length > 0, send: m => net?.send(m) });
+Object.defineProperties(app, { isGM: { get: () => isGM }, table: { get: () => table }, net: { get: () => net }, names: { get: () => names }, sk: { get: () => sk }, mode: { get: () => mode }, film: { get: () => film }, selected: { get: () => selected }, playTool: { get: () => playTool }, relays: { get: () => relays }, myName: { get: () => myName || (isGM ? 'GM' : 'Player') }, act: { get: () => act } });
 for (const f of Object.values(mods)) f(app);
 
 // Start ---------------------------------------------------------------------
 function newTable() { const t = { key: randomKey(), gm: me }; store.set('mine', t); return t; }
 function boot() {
   const link = readLink(), last = store.get('last');
-  if (link) { openTable(link.gm === me && last?.key === link.key ? { ...last, live: true } : link); if (!isGM && !myName) { const i = nameField(); sheet('Join the table', el('label', { htmlFor: 'nm', textContent: 'Your name' }), i, ...langField(), el('p'), btn('Join', () => $('sheet').close(), 'btn go')); typeIn(i); } }
-  else { const mine = store.get('mine') || newTable(); openTable({ ...mine, live: !!(last?.live && last.key === mine.key) }); }
+  if (link) { openTable(link.gm === me && last?.key === link.key ? { ...last, live: true } : link); if (!isGM && !myName) { const i = nameField(); nameless = true; $('sheet').addEventListener('close', () => { nameless = false; hello(false); }, { once: true }); sheet('Join the table', el('label', { htmlFor: 'nm', textContent: 'Your name' }), i, ...langField(), el('p'), btn('Join', () => $('sheet').close(), 'btn go')); typeIn(i); } }
+  else {
+    const mine = store.get('mine') || newTable(), was = last && last.gm !== me && recent().find(t => t.gm === last.gm); openTable({ ...mine, live: !!(last?.live && last.key === mine.key) });
+    if (was) { store.set('last', last); const stay = () => { if (table.key === mine.key) store.set('last', { key: table.key, gm: table.gm, relays: table.relays, live: table.live }); }; $('sheet').addEventListener('close', stay, { once: true }); sheet('Welcome back', el('p', { textContent: 'You last played at another table. Your mini is still there.' }), el('div', { className: 'line' }, btn(was.n ? `Back to the table of ${was.n}` : 'Back to the last table', () => { rejoin(was); $('sheet').close(); }, 'btn go'), btn('My own table', () => $('sheet').close(), 'btn'))); }
+  }
 }
 addEventListener('hashchange', () => { const l = readLink(); if (l && l.key !== table.key) boot(); });
 boot(); window.booted = true;

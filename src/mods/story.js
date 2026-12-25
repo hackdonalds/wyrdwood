@@ -82,5 +82,5 @@ export default function story(app) {
   app.sayLine = line; app.storyBook = book; app.ownMini = own;
   app.tools.push({ id: 'story', icon: 'story', name: 'Story', about: 'What was told and said, in your own language.', open: book });
   // On the panel of a mini: your own speaks for you; any other can be spoken to.
-  app.hero.push((m, mine) => app.isGM ? null : btn(I.speak, () => { const l = line(mine ? 'Say something' : 'What do you say?', s => { app.talk(s, own(), mine ? undefined : m.id); app.$('sheet').close(); }); app.sheet(mine ? m.n : `Talk to ${t(m.n)}`, l); l.field.focus(); }, 'ntb', mine ? 'Say something' : 'Talk'));
+  app.hero.push((m, mine) => app.isGM ? null : btn(I.speak + `<span>${mine ? 'Speak' : 'Talk'}</span>`, () => { const l = line(mine ? 'Say something' : 'What do you say?', s => { app.talk(s, own(), mine ? undefined : m.id); app.$('sheet').close(); }); app.sheet(mine ? m.n : `Talk to ${t(m.n)}`, l); l.field.focus(); }, 'ntb', mine ? 'Say something' : 'Talk'));
 }

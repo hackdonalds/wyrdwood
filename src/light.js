@@ -36,8 +36,11 @@ export function ambience(f) {
     // sun through the leaves
     {vec3 L=directLight.direction;float through=max(0.,-dot(normal,L))*.55+.9*pow(max(0.,dot(-V,normalize(L+normal*.35))),2.);reflectedLight.directDiffuse+=directLight.color*diffuseColor.rgb*vec3(1.25,1.3,.42)*through*.3*(1.-snK);}
     #endif` : ''}
+    // under the lifted roof of an opened house moon and sky stay out, and the walls hand the lamplight on
+    if(inK>.001){float nt=1.-uDay;reflectedLight.directDiffuse*=1.-inK*mix(.12,.86,nt);float lm=dot(reflectedLight.indirectDiffuse,vec3(.3,.5,.2));reflectedLight.indirectDiffuse=mix(reflectedLight.indirectDiffuse,lm*mix(vec3(1.),vec3(1.34,.94,.60),min(1.,nt*1.3)),inK*.9);}
     ${f.mini ? `// a rim of sky so minis stand out from the ground at any hour
-    {float rim=pow(1.-clamp(dot(normal,V),0.,1.),2.5)*(.35+.65*max(0.,wN.y+.3));totalEmissiveRadiance+=(diffuseColor.rgb+.08)*(uEnvH*.8+vec3(.10,.14,.24)*(1.-uDay))*rim*1.6;}` : ''}
+    {float rim=pow(1.-clamp(dot(normal,V),0.,1.),2.5)*(.35+.65*max(0.,wN.y+.3));totalEmissiveRadiance+=(diffuseColor.rgb+.1)*(uEnvH*.95+uEnvS*.5+vec3(.18,.25,.42)*(1.-uDay))*rim*2.;
+    float nv=clamp(dot(normal,V),0.,1.);totalEmissiveRadiance+=(diffuseColor.rgb*vec3(.5,.56,.7)+vec3(.012,.016,.028))*nv*(1.-uDay)*(1.-snK*.6)*${f.ring ? '1.1' : '.62'};}` : ''}
     ${std && !f.water ? `#if NUM_DIR_LIGHTS>0
     // hollows in the surface go dark before the surface itself turns away from the sun
     {float nd=clamp(dot(normal,directLight.direction),0.,1.);reflectedLight.directDiffuse*=mix(1.,clamp(nd+micro*micro*2.-1.,0.,1.),.75)*smoothstep(.02,.16,dot(nonPerturbedNormal,directLight.direction));}
@@ -51,7 +54,7 @@ export class Halos {
   constructor(st) {
     const g = this.g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); this.max = 260; this.a = new THREE.InstancedBufferAttribute(new Float32Array(this.max * 4), 4); this.k = new THREE.InstancedBufferAttribute(new Float32Array(this.max), 1); g.setAttribute('at', this.a); g.setAttribute('kind', this.k); this.dim = new THREE.InstancedBufferAttribute(new Float32Array(this.max), 1); g.setAttribute('dim', this.dim); g.instanceCount = 0;
     const u = st.u; this.m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false, uniforms: { uT: u.uT, uLamp: u.uLamp, uFogT: u.uFogT, uFogA: u.uFogA, uMist: u.uMist }, vertexShader: `attribute vec4 at;attribute float kind,dim;uniform float uT,uLamp,uFogA,uMist;uniform sampler2D uFogT;varying vec2 p;varying vec3 c;
-      void main(){p=position.xy;vec3 w=at.xyz,V=normalize(cameraPosition-w);float hid=smoothstep(.5,.7,texture2D(uFogT,w.xz/32.).r)*uFogA;float fl=kind>1.5?.88+.12*sin(uT*9.+w.x*3.)*sin(uT*5.3+w.z):1.;w+=V*(kind>.5?.12:.3);vec4 q=viewMatrix*vec4(w,1.);q.xy+=p*at.w*(1.+uMist*.7);gl_Position=projectionMatrix*q;
+      void main(){p=position.xy;vec3 w=at.xyz,V=normalize(cameraPosition-w);float hid=smoothstep(.5,.7,texture2D(uFogT,w.xz/32.).r)*uFogA;float fl=kind>1.5?.88+.12*sin(uT*9.+w.x*3.)*sin(uT*5.3+w.z):1.;w+=V*(kind>.5?.12:.3);vec4 q=viewMatrix*vec4(w,1.);q.xy+=p*at.w*(1.+uMist*.7)*(1.+smoothstep(16.,34.,-q.z)*.7);gl_Position=projectionMatrix*q;
       c=(kind>1.5?vec3(1.,.46,.13)*.42:kind>1.25?vec3(.3,.6,1.)*.42:kind>1.15?vec3(.8,.32,1.)*.42:kind>1.05?vec3(.3,1.,.45)*.36:kind>.5?vec3(1.,.62,.27)*.42:vec3(1.,.66,.32)*.17)*fl*(1.-hid)*uLamp*dim*(.62+uMist*.5);}`, fragmentShader: 'varying vec2 p;varying vec3 c;void main(){float d=max(0.,1.-length(p));gl_FragColor=vec4(c*d*d*(.35+.65*d)*.62,0.);}' })); this.m.frustumCulled = false; this.m.renderOrder = 4; this.u = u; st.s.add(this.m);
   }
   set(list) { const n = Math.min(this.max, list.length); for (let i = 0; i < n; i++) { const [x, y, z, r, k] = list[i]; let m = 0; for (let j = 0; j < n; j++) { const q = list[j]; if (j !== i && q[4] && k) m += Math.max(0, 1 - Math.hypot(q[0] - x, q[1] - y, q[2] - z) / 0.9); } const s = 1 / (1 + 1.5 * m); this.a.setXYZW(i, x, y, z, r * (0.55 + 0.45 * s)); this.k.setX(i, k); this.dim.setX(i, s); } this.g.instanceCount = n; this.a.needsUpdate = this.k.needsUpdate = this.dim.needsUpdate = true; }

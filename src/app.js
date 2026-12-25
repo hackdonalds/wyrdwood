@@ -1,6 +1,7 @@
 // What the feature modules in mods/ may use. main.js fills in the rest of `app` before any of them starts.
 //   app.msg[type] = (m, from, gm) => {}     a message on the table's channel; `gm` is true when the game master signed it. Check every field.
-//   app.on(event, f)                        'open' (a table was opened), 'link' (a relay connected), 'scene' (whole scene arrived or was replaced), 'minis', 'frame', 'people', 'select', 'mode', 'draw', 'sheet'
+//   app.on(event, f)                        'open' (a table was opened), 'link' (a relay connected), 'scene' (whole scene arrived or was replaced), 'minis', 'frame', 'people', 'select', 'mode', 'draw', 'sheet', 'strip' (the row above the dock was drawn),
+//                                         'joined' (a player arrived, by name), 'landed' (dice came to rest: what they say)
 //   app.emit('say', text, key)              reads something out to screen readers; a newer line with the same key replaces the older
 //   app.tools.push({ id, icon, name, gm, strip(), down(e), move(e), up(e), off() })   an entry under the Tools button in Play
 //   app.menu.push(() => node or [nodes])    a block in the menu sheet

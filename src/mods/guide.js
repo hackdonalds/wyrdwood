@@ -5,7 +5,7 @@ export default function guide(app) {
   let run = null, wait = 0;
   const q = s => document.querySelector(s), named = (s, t) => [...document.querySelectorAll(s)].find(b => b.textContent.trim() === t), dock = t => { const b = named('#dock > button', t); return b && !b.classList.contains('on') ? b : null; };
   const count = k => w.of(k).length, own = () => [...w.minis.values()].filter(m => m.o === app.me), seg = i => { const b = document.querySelectorAll('#top .seg button')[i]; return b && !b.classList.contains('on') ? b : null; };
-  const cam = { text: matchMedia('(pointer: coarse)').matches ? 'Drag to move around. Use two fingers to zoom and turn.' : 'Drag to move around. Scroll to zoom, and drag with the right button to turn.', start: () => ({ ...stage.orbit }), done: s => { const o = stage.orbit; return Math.hypot(o.x - s.x, o.z - s.z) > 1 || Math.abs(o.yaw - s.yaw) > 0.2 || Math.abs(o.dist / s.dist - 1) > 0.15; } };
+  const cam = { text: matchMedia('(pointer: coarse)').matches ? 'Drag to move around. Use two fingers to zoom and turn, or slide both up or down to look from lower or higher.' : 'Drag to move around. Scroll to zoom, and drag with the right button to turn.', start: () => ({ ...stage.orbit }), done: s => { const o = stage.orbit; return Math.hypot(o.x - s.x, o.z - s.z) > 1 || Math.abs(o.yaw - s.yaw) > 0.2 || Math.abs(o.dist / s.dist - 1) > 0.15; } };
   const sizes = () => JSON.stringify(w.of('b').map(b => [b.id, b.w, b.d, b.h])), openTools = id => app.playTool === 'tools' ? named('#strip button', app.tools.find(t => t.id === id)?.name) : seg(0) || dock('Tools');
   const GM = [cam,
     { text: 'Now build a house. Open Build, tap House, then drag across open ground.', at: () => seg(1) || dock('House'), start: () => count('b'), done: n => !app.act && count('b') > n },
@@ -40,7 +40,7 @@ export default function guide(app) {
     document.body.append(box, ring); run = { p, n, next, box, ring, steps: app.isGM ? GM : PLAYER, key: app.isGM ? 'guide.gm' : 'guide.player', t: setInterval(tick, 200) }; if (app.mode !== 'play') app.setMode('play'); go(0);
   }
   app.guide = { begin, stop, get step() { return run ? run.i : -1; } };
-  app.menu.push(() => btn('Show me around', () => { $('sheet').close(); begin(); }, 'btn'));
+  app.menu.push(() => btn('Show me around', () => { $('sheet').close(); begin(); }, 'btn top'));
   app.on('open', () => { // not over the splash, the name sheet or an opening title, and for players not before the board is there
     clearInterval(wait); if (run) stopQuiet(); if (quiet || store.get(app.isGM ? 'guide.gm' : 'guide.player')) return;
     let calm = 0; wait = setInterval(() => { calm = $('splash') || $('sheet').open || document.body.classList.contains('film') || !app.isGM && !w.v ? 0 : calm + 1; if (calm < 4) return; clearInterval(wait); if (!run) begin(); }, 250);

@@ -1,5 +1,37 @@
 # Changelog
 
+## 2.8.0
+
+**Fights**
+
+- **Attack has a result.** Pick a target and one card holds the d20, the damage and advantage; every mini remembers its own. The GM says with one tap whether it hits, and the blow, the hit points and the number over the mini follow on every screen. "Only show it" plays the blow without dice, as before.
+- Misses are dodged, critical hits knock harder, and whoever drops to 0 falls over, base and all.
+- Rangers shoot, priests cast light, dragons breathe fire, beasts pounce, and anybody else throws a knife at a target out of reach. Ghosts float, trolls stomp, wolves bound.
+- **Hit points by number:** tap the health bar, type, and choose Damage, Heal or Set. Hold − or + to keep counting. With a spell area picked, Damage goes to everyone in it.
+- The bar of a fight shows who comes next and how they are doing. On your turn the camera goes to your mini and picks it, you hear one turn ahead that you are next, and the screen stays on.
+
+**Players**
+
+- You start at your own mini, and a portrait at the top right brings you back to it. When a player joins, the GM gets a slip to hand over a mini with one tap.
+- **Back to the table without the link:** the game offers the table you last played at, and Settings lists the last ones.
+- **Ask**, under Tools: the GM asks for a roll, with or without a number to reach, and gets all results together. **Rolls** lists what was thrown. A single d20 can have advantage or disadvantage.
+- **Fog can open by itself** as the heroes walk; walls and houses stop the view.
+
+**Picture**
+
+- Minis are lit properly, stand out from the ground at any hour, and show through roofs and trees as hatching when they are yours or picked.
+- Opened houses are warm at night. Crystals, cauldrons and spells light the ground in their own colour, and fires glow deeper.
+- Rivers run on into the haze instead of ending in sand, and show woods, moon and lamplight. Leaves and grass have softer edges, shade is no longer black, and rain does not smear in front of the camera.
+
+**Controls**
+
+- Tools, spells and what you can do with a house are all in sight on a phone; rows that go on fade at the edge. The buttons of a mini have names. Settings open one section at a time.
+- Slide two fingers up or down to look from lower or higher.
+- On a computer the controls are larger, sheets open beside the board, and buttons answer to the mouse.
+- Removing a mini can be undone.
+- Music that follows the game, made on your device. It is off until you turn it on under Sound and camera.
+- Fixed: a miss by the AI helper looked like a hit, and players were announced before they had typed their name.
+
 ## 2.7.2
 
 - The frame of a house lies at its base, and so do the arrows. Height stands at the top of the wall that faces you and Roof on the ridge, both upright. New pictures show what each one does.

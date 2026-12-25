@@ -10,8 +10,3 @@ dialog:has(.cdgrid){padding-bottom:calc(10px + env(safe-area-inset-bottom))}dial
 /* The picked mini has more buttons now: name and tools on top, the rest beside the health bar */
 #strip .hero .cdl{position:absolute;bottom:calc(100% + 5px);left:76px;max-width:calc(100% - 80px);padding:2px 9px;font-weight:800;font-size:15px;line-height:18px;color:var(--ink);background:var(--paper) 0 0/192px;border:1.5px solid #7d5a31;border-radius:5px}
 #strip .hero .who:not(:has(.cdb)) .cdl{left:0;max-width:100%;bottom:calc(100% + 9px)}
-#strip .hero:has(.cdb) .who{display:contents}
-#strip .hero:has(.cdb) :is(.sum,input){flex:1 1 calc(100% - 126px)}
-#strip .hero .cdb,#strip .hero .ntb{order:2}
-#strip .hero:has(.cdb) .life{order:3;flex:1 1 120px}
-@media(orientation:landscape) and (max-height:560px){#strip .hero:has(.cdb) :is(.sum,input){flex:1 1 70px}#strip .hero:has(.cdb) .life{order:-1;flex:0 1 160px}}

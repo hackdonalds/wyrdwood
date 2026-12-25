@@ -39,5 +39,5 @@ export default function cast(app) {
     const auto = el('input', { type: 'checkbox', id: 'casta', checked: !!c().auto, onchange: () => app.setCast(m.id, { auto: auto.checked }) });
     app.sheet(m.n, line, moods, el('p', { className: 'soft', textContent: 'A mood holds from its place on. You can also type it: [angry] Get out! [whispering] Please.' }), own ? el('div', { className: 'line' }, own) : null, el('h3', { textContent: 'Who it is and how it talks' }), who, ...(canSpeak() || app.elOn() ? [el('h3', { textContent: 'Voice' }), slide('castp1', 'Deep to high', 'p', 0.3, 1.9), ...(pick ? [pick, el('div', { className: 'line' }, btn(I.loud + 'Listen', sample, 'btn'))] : [slide('castr', 'Slow to quick', 'r', 0.6, 1.6), g])] : []), ai ? el('label', { htmlFor: 'casta', className: 'check' }, auto, 'Answers by itself when a player talks to it') : null, tongues(app).length > 1 ? el('p', { className: 'soft', textContent: 'Each player reads and hears it in their own language.' }) : null); if (matchMedia('(pointer: fine)').matches) line.field.focus();
   }
-  app.castSheet = open; app.hero.push(m => app.isGM && !m.o ? btn(I.speak, () => open(m), 'ntb', 'Let it speak') : null); void store;
+  app.castSheet = open; app.hero.push(m => app.isGM && !m.o ? btn(I.speak + '<span>Speak</span>', () => open(m), 'ntb', 'Let it speak') : null); void store;
 }
