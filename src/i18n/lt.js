@@ -362,6 +362,7 @@ export default {
   "Put this map on the table? The board you have now is kept in your scenes.": "Padėti šį žemėlapį ant stalo? Dabartinė lenta liks tarp tavo scenų.",
   "Open it": "Atverti",
   "What only you should know is in your notes.": "Tai, ką turi žinoti tik tu, yra tavo užrašuose.",
+  "Someone": "Kažkas",
   "Not now": "Ne dabar",
   "Attack the nearest enemy": "Pulk artimiausią priešą",
   "Move to safety": "Pasitrauk į saugią vietą",

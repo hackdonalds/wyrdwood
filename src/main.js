@@ -181,14 +181,14 @@ function tally(d, m, x) {
   const rest = d.slice(two.length), dmg = Math.max(0, sum(rest) + x.m); return { tot: n + x.h, how: said(two, x.h), luck: luck(n), v: x.v, a: x.a, b: x.b, n, dmg, crit: Math.max(0, sum(rest) * 2 + x.m), hurts: said(rest, x.m) };
 }
 function showRoll(d, m, who, from, h, x) {
-  const R = tally(d, m, x), A = R.a && w.minis.get(R.a), B = R.b && w.minis.get(R.b), side = R.v ? R.v > 0 ? 'Advantage' : 'Disadvantage' : '';
+  const R = tally(d, m, x), A = R.a && w.minis.get(R.a), B = R.b && w.minis.get(R.b), known = q => q && (isGM || !w.hidden(q, me) ? q.n : tx('Someone')), an = known(A), bn = known(B), side = R.v ? R.v > 0 ? 'Advantage' : 'Disadvantage' : '';
   app.emit('rolled', who, R.tot, d.map(q => 'd' + q.s).join('+') + (m ? (m > 0 ? '+' : '') + m : ''), from);
   const wait = stage.dice.throw(d, h || stage.dice.aim(), from), one = d.length === 1 || !!x, luck = R.luck;
   setTimeout(() => {
-    app.emit('landed', { who, from, at: Date.now(), ...R, an: A?.n, bn: B?.n, side });
-    app.emit('say', A && B ? `${A.n} attacks ${B.n}: ${R.tot} to hit, ${R.dmg} damage.` : `${who === 'Hidden roll' ? 'Hidden roll:' : who + ' rolled'} ${R.tot}${!one || m ? ` with ${d.length} ${d.length > 1 ? 'dice' : 'die'}${m ? ` and ${m}` : ''}` : ` on a d${d[0].s}`}.${luck ? luck > 0 ? ' Critical hit!' : ' Critical miss.' : ''}`, 'roll' + from);
+    app.emit('landed', { who, from, at: Date.now(), ...R, an, bn, side });
+    app.emit('say', A && B ? `${an} attacks ${bn}: ${R.tot} to hit, ${R.dmg} damage.` : `${who === 'Hidden roll' ? 'Hidden roll:' : who + ' rolled'} ${R.tot}${!one || m ? ` with ${d.length} ${d.length > 1 ? 'dice' : 'die'}${m ? ` and ${m}` : ''}` : ` on a d${d[0].s}`}.${luck ? luck > 0 ? ' Critical hit!' : ' Critical miss.' : ''}`, 'roll' + from);
     if (luck) { if (luck > 0) { stage.snd('crit', { v: 0.8 }); stage.snd('cheer', { v: 0.16, wait: 0.35 }); } else stage.snd('hit', { v: 0.5, rate: 0.6 }); stage.director.kick(luck > 0 ? 0.13 : 0.05); }
-    toast([el('div', { className: 'seal', html: dieSvg(A ? 20 : Math.max(...d.map(q => q.s))) }, el('b', { className: 'tot', textContent: R.tot })), el('b', { className: 'by', textContent: A && B ? `${A.n} attacks ${B.n}` : who + ' ' }), el('span', { className: 'how', textContent: R.how }), ...(side ? [el('span', { className: 'how', textContent: side })] : []), ...(A && B ? [el('span', { className: 'how hurts', textContent: `Damage ${R.dmg}` })] : []), ...(luck ? [el('em', { textContent: luck > 0 ? 'Critical hit!' : 'Critical miss' })] : [])], 6000, 'roll' + (luck > 0 ? ' crit' : luck ? ' miss' : ''));
+    toast([el('div', { className: 'seal', html: dieSvg(A ? 20 : Math.max(...d.map(q => q.s))) }, el('b', { className: 'tot', textContent: R.tot })), el('b', { className: 'by', textContent: A && B ? `${an} attacks ${bn}` : who + ' ' }), el('span', { className: 'how', textContent: R.how }), ...(side ? [el('span', { className: 'how', textContent: side })] : []), ...(A && B ? [el('span', { className: 'how hurts', textContent: `Damage ${R.dmg}` })] : []), ...(luck ? [el('em', { textContent: luck > 0 ? 'Critical hit!' : 'Critical miss' })] : [])], 6000, 'roll' + (luck > 0 ? ' crit' : luck ? ' miss' : ''));
   }, wait);
 }
 function toast(c, ms = 3000, cls = '') { if (typeof c === 'string') app.emit('say', c); const t = el('div', { className: cls }); t.append(...[].concat(c).map(q => typeof q === 'string' ? tx(q) : q)); $('toast').append(t); while ($('toast').children.length > 3) $('toast').firstChild.remove(); setTimeout(() => t.remove(), ms); return t; }

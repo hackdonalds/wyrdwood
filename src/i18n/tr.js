@@ -362,6 +362,7 @@ export default {
   "Put this map on the table? The board you have now is kept in your scenes.": "Bu harita masaya konsun mu? Şimdiki tahtan sahnelerinde saklanır.",
   "Open it": "Aç",
   "What only you should know is in your notes.": "Yalnızca senin bilmen gerekenler notlarında.",
+  "Someone": "Biri",
   "Not now": "Şimdi değil",
   "Attack the nearest enemy": "En yakın düşmana saldır",
   "Move to safety": "Güvenli bir yere geç",

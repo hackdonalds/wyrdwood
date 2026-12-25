@@ -18,6 +18,8 @@ const d=await E(g,()=>+/^Hit −(\d+)/.exec([...document.querySelectorAll('#verd
 ck('hit points go down on both sides',await until(p,([i,v])=>__lh.w.minis.get(i).hp===v,[snik,7-d])&&await hp(g,'Snik')===7-d);ck('and the number shows',await until(p,()=>/−\d/.test(document.querySelector('#labels').innerText),null,15000));
 // a miss
 await E(g,([a,b])=>__lh.app.aimAt(a,b),[snik,brann]);await T(g,'Roll the attack');await until(g,()=>!document.querySelector('#verdict').hidden,null,12000);await T(g,'Miss','#verdict button');ck('a miss is seen as a miss',await until(p,()=>/Miss/.test(document.querySelector('#labels').innerText),null,15000)&&await hp(p,'Brann')===20);
+// a hidden attacker keeps its name
+await E(g,i=>__lh.app.setConds(__lh.w.minis.get(i),[7]),snik);await until(p,i=>__lh.w.hidden(__lh.w.minis.get(i),__lh.me),snik);await p.waitForTimeout(6500);await E(g,([a,b])=>__lh.app.aimAt(a,b),[snik,brann]);await T(g,'Roll the attack');ck('nobody reads the name of a hidden attacker',await until(p,()=>/Someone attacks Brann/.test(document.querySelector('#toast').innerText),null,12000)&&!/Snik/.test(await p.locator('#toast').innerText()),await p.locator('#toast').innerText());await until(g,()=>!document.querySelector('#verdict').hidden,null,12000);await L(g,'Leave it');await E(g,i=>__lh.app.setConds(__lh.w.minis.get(i),[]),snik);
 // somebody else's attack cannot be claimed
 await E(p,([a,b])=>__lh.net.send({t:'roll',d:[{s:20,v:20},{s:6,v:6}],mod:0,n:'Ayla',x:{a:b,b:a,h:0,m:0,v:0}}),[brann,snik]);await g.waitForTimeout(3500);ck('no attack with a mini that is not theirs',await E(g,()=>document.querySelector('#verdict').hidden));
 // hit points by number, and the fall
