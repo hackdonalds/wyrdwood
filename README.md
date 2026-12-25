@@ -30,6 +30,8 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
   <img src="docs/phone-inside.jpg" alt="Inside the tavern at night" width="32%">
 </p>
 
+<p align="center"><img src="docs/behind.jpg" alt="Standing behind a knight at the bridge, with a goblin and a skeleton waiting on the other side" width="100%"></p>
+
 - **Minis** walk around furniture and through doors. Tap to send them, drag to carry them, turn them with the handle at their feet.
 - **Everyone has their own.** In the Players menu the GM taps the minis each player controls. Nobody can move the rest.
 - **Behind your mini:** zoom all the way in and look over its shoulder.

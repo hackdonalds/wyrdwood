@@ -1,5 +1,5 @@
 // Takes the pictures of the README with the game itself, into docs. The loop is stopped and moved by hand, so every picture is sharp and still.
-//   npx vite build && npx vite preview --port 4173, then: node tools/readme-pics.cjs [banner play build inside moods ai gif]
+//   npx vite build && npx vite preview --port 4173, then: node tools/readme-pics.cjs [banner social behind play build inside moods ai gif]
 //   Needs ffmpeg for the animated one.
 const { chromium } = require('playwright'), { spawnSync } = require('child_process'), fs = require('fs'), os = require('os'), path = require('path'), docs = path.join(__dirname, '../docs');
 let browser; const only = process.argv.slice(2), jpg = { type: 'jpeg', quality: 88 };
@@ -23,6 +23,11 @@ const SHOTS = {
     const p = await open({ w: 1600, h: 720 }), pic = await take(p, `${bare}sky(1);put('Rattle',26.6,15.6,-.5);put('Snik',25,17.2,-1.2);cam({x:17.3,z:15.2,dist:26,yaw:.38,tilt:-.08});quick(30)`);
     await sheet(1600, 720, `<img src="data:image/png;base64,${pic}" style="position:fixed;inset:0;width:100%"><div style="position:fixed;inset:45% 0 0;background:linear-gradient(#0000,#1a0d06d9)"></div><img src="./logo.svg" style="position:fixed;left:50%;bottom:26px;width:860px;transform:translateX(-50%);filter:drop-shadow(0 4px 8px #0009)">`, 'banner.jpg'); await p.close();
   },
+  async social() { // what is shown when somebody shares the link
+    const p = await open({ w: 1200, h: 630 }), pic = await take(p, `${bare}sky(1);put('Rattle',26.6,15.6,-.5);put('Snik',25,17.2,-1.2);cam({x:16.6,z:15.6,dist:25,yaw:.38,tilt:-.08});quick(30)`);
+    await sheet(1200, 630, `<img src="data:image/png;base64,${pic}" style="position:fixed;inset:0;width:100%"><div style="position:fixed;inset:45% 0 0;background:linear-gradient(#0000,#1a0d06d9)"></div><img src="./logo.svg" style="position:fixed;left:50%;bottom:22px;width:760px;transform:translateX(-50%);filter:drop-shadow(0 4px 8px #0009)">`, '../public/social.jpg'); await p.close();
+  },
+  async behind() { const p = await open({ w: 1600, h: 760 }); await take(p, `${bare}sky(0,{h:17.4,wx:'clear',run:0});put('Brann',18,17.75,1.6);put('Odo',18.7,18.75,1.4);put('Snik',22.7,17.2,-1.5);put('Rattle',23.6,16.4,-1.3);await models();L.app.heroOn(mini('Brann'));L.stage.orbit.yaw=-1.62;quick(30);L.stage.orbit.yaw=-1.62;L.stage.orbit.tilt=-.02;for(const e of L.stage.minis.values())e.ring.visible=false`, 'behind.jpg'); await p.close(); },
   async play() { const p = await open({ w: 400, h: 800, dsf: 1.5, touch: true }); await take(p, "sky(0,{h:15.6,wx:'clear',run:0});cam({x:14.4,z:15.6,dist:29,yaw:.5});quick(30)", 'phone-play.jpg'); await p.close(); },
   async build() { const p = await open({ w: 400, h: 800, dsf: 1.5, touch: true }); await take(p, "sky(0,{h:15.6,wx:'clear',run:0});L.setMode('build');cam({x:12.6,z:14.2,dist:27,yaw:.5});L.picked=L.w.of('b').find(b=>b.i==='tavern'&&b.h>2).id;quick(30)", 'phone-build.jpg'); await p.close(); },
   async inside() { const p = await open({ w: 400, h: 800, dsf: 1.5, touch: true }); await take(p, "sky(2);put('Brann',12.1,12.1,.6);put('Odo',13.3,12.6,-.5);put('Snik',12.9,13.5,-2.6);put('Rattle',10.4,11.9,1.2);L.setLevel(0,true);await models();cam({x:11.9,z:12.7,dist:17.5,yaw:.32});quick(50)", 'phone-inside.jpg'); await p.close(); },
