@@ -30,6 +30,7 @@
 - On a computer the controls are larger, sheets open beside the board, and buttons answer to the mouse.
 - Removing a mini can be undone.
 - Music that follows the game, made on your device. It is off until you turn it on under Sound and camera.
+- Fixed: the board turned white for a moment when the AI helper made an attack.
 - Fixed: a miss by the AI helper looked like a hit, and players were announced before they had typed their name.
 
 ## 2.7.2

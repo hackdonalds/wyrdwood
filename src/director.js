@@ -7,7 +7,7 @@ export class Director {
   constructor(st) { this.st = st; this.on = true; this.shots = []; this.shake = 0; st.lean = null; st.pace = 1; }
   get off() { return !this.on || this.st.calm || this.st.sharp || document.body.classList.contains('film'); }
   // f: [x, z] to lean to, how close, how far to swing round, and the timing in seconds
-  shot(o) { if (this.off) return; const now = this.shots.at(-1); if (now && now.out === undefined) now.out = 0; this.shots.push({ t: 0, k: 0, in: 0.5, hold: 1, away: 0.7, close: 0.75, turn: 0, drop: 0, ...o }); if (this.shots.length > 3) this.shots.shift(); }
+  shot(o) { if (this.off) return; const now = this.shots.at(-1); if (now && now.out === undefined) now.out = 0; this.shots.push({ t: 0, k: 0, top: 0, in: 0.5, hold: 1, away: 0.7, close: 0.75, turn: 0, drop: 0, ...o }); if (this.shots.length > 3) this.shots.shift(); }
   cancel() { for (const s of this.shots) s.out ??= 0; this.shake = 0; this.slow = 0; }
   kick(k) { if (!this.off) this.shake = Math.max(this.shake, k); }
   // Time runs slow for `len` real seconds, starting after `wait`
