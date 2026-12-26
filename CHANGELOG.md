@@ -1,5 +1,15 @@
 # Changelog
 
+## 2.9.1
+
+Lighter on phones, with the same picture.
+
+- **Even on fast screens.** Screens of 120 Hz get a steady 60 pictures a second, which halves the work. After half a minute without a touch the board idles at 15 instead of 30, and wakes at the first touch.
+- **Less to draw.** Houses and trees keep their shadow while minis walk and dice roll, and flat ground takes far fewer triangles.
+- **A camera with some weight.** A swipe glides to a stop, and the mouse wheel eases in and out. With reduced motion set on the device it stops at once, as before.
+- **A smaller start.** The AI helper, the ready-made maps and the QR code are fetched when they are needed.
+- Choosing "My own table" is remembered at the tap, even if the page is closed right after.
+
 ## 2.9.0
 
 A world that answers. There are no new menus: you do things by touching the board.
