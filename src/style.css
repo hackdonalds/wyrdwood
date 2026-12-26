@@ -70,7 +70,7 @@ input{font:inherit;color:inherit;font-size:16px;border:0;border-bottom:2px solid
 #dock i{position:absolute;top:-6px;right:-2px;min-width:20px;height:20px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#e0566a,var(--wax) 55%,var(--wax2));color:#fff;font:700 15px/20px var(--disp);text-align:center;box-shadow:0 0 0 1.500px #4c0d18,0 2px 2px #0008;text-shadow:none}
 
 /* Options are slips of parchment laid above the hotbar */
-#strip{position:fixed;left:var(--l);right:var(--r);bottom:calc(var(--b) + 69px);display:flex;gap:6px;max-width:580px;margin-inline:auto;align-items:end;pointer-events:none}
+#strip{container:strip/inline-size;position:fixed;left:var(--l);right:var(--r);bottom:calc(var(--b) + 69px);display:flex;gap:6px;max-width:580px;margin-inline:auto;align-items:end;pointer-events:none}
 #strip>*{pointer-events:auto}
 #strip.fresh>*{animation:rise .2s cubic-bezier(.2,1.2,.5,1) backwards}
 #strip .row{display:flex;padding:2px 3px;height:44px;align-items:center;flex:0 1 auto;overflow:hidden}
@@ -115,7 +115,7 @@ input{font:inherit;color:inherit;font-size:16px;border:0;border-bottom:2px solid
 #strip .fresh .token,#strip.fresh .token{animation:coin .34s cubic-bezier(.2,1.3,.5,1)}
 .hero .who{display:flex;flex:1 1 92px;align-items:center}
 .hero .acts{display:flex;flex:1 0 100%;gap:5px;margin-top:1px}
-.hero .acts button{flex:1 1 0;width:auto;height:40px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 5px;font-weight:800;font-size:15px;white-space:nowrap;background:#1c0e0660;box-shadow:inset 0 0 0 1.5px #dba63f80;filter:none;text-shadow:0 1px 1px #000a}.hero .acts svg{width:21px;height:21px;flex:none}.hero .acts span{overflow:hidden;text-overflow:ellipsis}
+.hero .acts button{flex:1 1 auto;width:auto;height:40px;display:flex;align-items:center;justify-content:center;gap:5px;padding:0 5px;font-weight:800;font-size:15px;white-space:nowrap;background:#1c0e0660;box-shadow:inset 0 0 0 1.5px #dba63f80;filter:none;text-shadow:0 1px 1px #000a}.hero .acts svg{width:21px;height:21px;flex:none}.hero .acts span{overflow:hidden;text-overflow:ellipsis}
 .hero .acts .more{flex:none;width:42px}.hero .acts .on{background:#dba63f55}
 #strip .hero .sum,#strip .hero input{flex:1 1 60px;width:60px;height:38px;padding:0 8px;font:700 21px/38px var(--disp);color:var(--cream);background:none;border:0;text-shadow:0 1px 1px #000a}
 .hero button{width:40px;height:40px;flex:none;display:grid;place-items:center;border-radius:7px;filter:drop-shadow(0 1px 0 #0007)}
@@ -246,8 +246,10 @@ html:not(:lang(en)) #strip .pics button{white-space:normal;font-size:12px;line-h
 #sheet .sec{margin:0;border-top:1.5px solid var(--line)}#sheet .sec>summary{font:700 20px/24px var(--disp);min-height:48px;padding:12px 2px;list-style:none;display:flex;align-items:center}#sheet .sec>summary::-webkit-details-marker{display:none}#sheet .sec>summary::after{content:'';margin-left:auto;width:9px;height:9px;border:solid var(--soft);border-width:0 2.5px 2.5px 0;transform:rotate(45deg);margin-right:6px}#sheet .sec[open]>summary::after{transform:rotate(-135deg)}#sheet .sec[open]{padding-bottom:14px}
 /* Held sideways the figure in the middle stays free: rolls go to the side */
 @media(orientation:landscape) and (max-height:560px){#toast>.roll{justify-self:start}#strip .toolbox{grid-template-columns:repeat(5,1fr)}#strip .toolbox button{height:50px}#strip .acts2 button{height:44px}}
-@media(max-width:420px) and (orientation:portrait){.hero .acts{gap:4px}.hero .acts button{flex:1 1 auto;min-width:39px;font-size:14px;gap:3px;padding:0 3px}.hero .acts svg{width:17px;height:17px}.hero .acts .more{flex:none;width:38px}.hero .acts .more svg{width:21px;height:21px}}
-@media(max-width:385px) and (orientation:portrait){.hero .acts button:not(.more) svg{display:none}}html:not(:lang(en)) .hero .acts button:not(.more) svg{display:none}
+/* By the width of the card, not the screen: a notch or camera at the side takes some of it */
+@media(orientation:portrait){@container strip (max-width:404px){.hero .acts{gap:4px}.hero .acts button{min-width:39px;font-size:14px;gap:3px;padding:0 3px}.hero .acts svg{width:17px;height:17px}.hero .acts .more{flex:none;width:38px}.hero .acts .more svg{width:21px;height:21px}}
+@container strip (max-width:365px){.hero .acts button:not(.more) svg{display:none}}}
+html:not(:lang(en)) .hero .acts button:not(.more) svg{display:none}
 /* A desk: larger tools, everything in one row, sheets beside the board, and an answer to the mouse */
 @media(min-width:1000px) and (min-height:561px){
  #dock{max-width:760px;gap:5px;padding:6px 8px 8px}#dock button{height:64px;font-size:15px;line-height:16px;padding-bottom:5px}#dock svg{width:38px;height:38px}#dock .die svg{width:48px;height:48px}#dock .die b{font-size:21px}#dock .die:first-child b{font-size:19px}#dock .die:nth-child(2) b{font-size:22px}
