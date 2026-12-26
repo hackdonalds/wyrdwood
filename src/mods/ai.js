@@ -1,7 +1,7 @@
 // The helper on screen: a small ember that works in the background and shows how far it is, and a panel above the tools with the details.
 // Neither ever takes the table away: the board, the dice and the minis go on working. The agent itself is in ai/agent.js.
 import './ai.css';
-import { Helper } from '../ai/agent.js';
+let brain = null; const agent = () => brain ||= import('../ai/agent.js').catch(e => { brain = null; throw e; }); // fetched once an AI is linked
 import words from '../ai/words.js';
 import * as L from '../ai/link.js';
 import { veil } from '../ai/wire.js';
@@ -28,7 +28,7 @@ export default function ai(app) {
 
   // Shared with the table: whether there is an AI at all, and whether players may use it.
   const share = { on: false, play: false }; app.shared.ai = { on: () => share.on, pack: () => app.isGM && (L.link() || store.get('aiplay')) ? { on: L.link() ? 1 : 0, play: L.link() && store.get('aiplay', false) ? 1 : 0 } : share.on ? { on: 1, play: share.play ? 1 : 0 } : null, load(d) { share.on = !!d?.on; share.play = !!d?.play; draw(); } };
-  const linked = () => { if (app.isGM && app.table) { app.keep(); app.net && app.send(app.pack()); } draw(); };
+  const linked = () => { if (app.isGM && L.link()) agent().catch(() => {}); if (app.isGM && app.table) { app.keep(); app.net && app.send(app.pack()); } draw(); };
 
   // What happened, for recaps ---------------------------------------------------------
   let past = []; const log = s => { past.push([Date.now(), s]); past = past.slice(-160); }; const keepPast = () => app.table && store.set('past.' + app.table.key, past); setInterval(() => app.isGM && past.length && keepPast(), 20000); app.on('open', () => { const d = store.get('past.' + app.table.key, []); past = Array.isArray(d) ? d.filter(q => Array.isArray(q) && typeof q[1] === 'string') : []; board = null; }); // it belongs to the table, not to one scene
@@ -63,7 +63,7 @@ export default function ai(app) {
   }
   async function ask(text, pics = []) {
     text = text.trim(); if (!text && !pics.length) return; if (!app.isGM) { if (!share.play) return; begin(text, null); app.send({ t: 'ask', id: runs.at(-1).id = Math.random().toString(36).slice(2, 10), c: app.seal(app.table.gm, text.slice(0, 500)), l: app.lang }); setTimeout(() => { const r = run; if (r?.on && Date.now() - r.t0 > 44000) heard(r, () => '', 'end', { error: 'busy' }); }, 45000); return draw(); }
-    if (!L.link()) { open = true; return draw(); } if (run?.on && helper?.busy && run.who !== 'guest') { run.text += '\n' + text; helper.ask(mask(text), pics); return draw(); }
+    if (!L.link()) { open = true; return draw(); } let Helper; try { ({ Helper } = await agent()); } catch (e) { console.warn('AI helper', e); heard(begin(text, null), () => '', 'end', { error: 'busy' }); return; } if (run?.on && helper?.busy && run.who !== 'guest') { run.text += '\n' + text; helper.ask(mask(text), pics); return draw(); }
     open = false; if (!helper || helper.table !== app.table.key) { helper?.stop(); const names = labels(null), n = new Helper(app, null, (k, d) => n.run && heard(n.run, names, k, d)); n.table = app.table.key; helper = n; } const h = helper, r = h.run = begin(text, null); draw();
     try { await h.ask(mask(text), pics); } catch (e) { console.warn('AI helper', e); if (r.on) heard(r, () => '', 'end', { error: e.code || e.message }); }
   }
@@ -77,7 +77,7 @@ export default function ai(app) {
   // A player asks: it runs here, with no more rights than that player has.
   app.msg.ask = async (m, from) => {
     if (!app.isGM || !L.link() || !store.get('aiplay', false) || typeof m.c !== 'string' || from === app.me || !app.people.has(from)) return; let want; try { want = String(app.unseal(from, m.c)).slice(0, 500); } catch { return; } const tellP = (s, end, step) => app.send({ t: 'sealed', to: from, c: app.seal(from, JSON.stringify({ ask: String(m.id).slice(0, 12), s, end, step })) });
-    let g = guests.get(from); if (g?.h.busy || [...guests.values()].filter(q => q.h.busy).length > 2 || !app.spend()) return tellP('', 'too_fast'); if (g && g.n.filter(t => Date.now() - t < 60000).length >= 6) return tellP('', 'too_fast'); const l = /^(en|tr|lt|[a-z]{2})$/.test(m.l) && app.LANGS[m.l] ? m.l : 'en';
+    let Helper; try { ({ Helper } = await agent()); } catch { return tellP('', 'busy'); } let g = guests.get(from); if (g?.h.busy || [...guests.values()].filter(q => q.h.busy).length > 2 || !app.spend()) return tellP('', 'too_fast'); if (g && g.n.filter(t => Date.now() - t < 60000).length >= 6) return tellP('', 'too_fast'); const l = /^(en|tr|lt|[a-z]{2})$/.test(m.l) && app.LANGS[m.l] ? m.l : 'en';
     if (!g || g.table !== app.table.key || g.l !== l) { const names = labels(from); g = { n: g?.n || [], l, table: app.table.key, last: '', h: new Helper(app, { pub: from, n: nr(from), l }, (k, d) => { if (k === 'ready') tellP('', '', names(d.name, d.args || {})); if (k === 'text') g.last = d; if (k === 'end') { tellP(unmask(g.last), d.error || 'ok'); g.last = ''; } }) }; guests.set(from, g); } g.n.push(Date.now()); try { await g.h.ask(mask(want)); } catch (e) { tellP('', e.code || 'busy'); }
   };
   app.on('sealed', q => { const r = runs.find(r => r.id && r.id === q.ask); if (!r) return; if (q.step) { for (const s of r.steps) s.on = false, s.ok = true; r.steps.push({ id: r.steps.length, label: String(q.step).slice(0, 80), on: true }); } if (q.s) r.said = String(q.s).slice(0, 600); if (q.end) { for (const s of r.steps) s.on = false, s.ok = true; heard(r, () => '', 'end', { error: q.end === 'ok' ? '' : q.end }); } draw(); });

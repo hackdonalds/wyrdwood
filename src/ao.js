@@ -27,7 +27,7 @@ export class AO {
   draw(scene, cam, swap, stale) {
     const u = this.u; u.uAOk.value = this.on ? 1 : 0; if (!this.on) return; const r = this.r; r.getDrawingBufferSize(this.size); const w = Math.max(4, this.size.x * this.scale | 0), h = Math.max(4, this.size.y * this.scale | 0), fit = this.d.width === w && this.d.height === h;
     if (!stale && fit && this.prev.equals(cam.matrixWorld)) return; this.prev.copy(cam.matrixWorld); if (!fit) for (const t of [this.d, this.a, this.b]) t.setSize(w, h);
-    const sm = r.shadowMap.needsUpdate, L = cam.layers.mask; r.shadowMap.needsUpdate = false; cam.layers.set(2); swap(true); r.setRenderTarget(this.d); r.setClearColor(0, 1); r.clear(); r.render(scene, cam); swap(false); cam.layers.mask = L;
+    const sm = r.shadowMap.needsUpdate, L = cam.layers.mask; r.shadowMap.needsUpdate = false; cam.layers.set(2); swap(true); r.setRenderTarget(this.d); { const f = r.properties.get(this.d).__webglFramebuffer; if (f && f !== this.bare) { this.bare = f; const g = r.getContext(); g.drawBuffers([g.NONE]); } } /* only the depth is used, so no colour is written */ r.setClearColor(0, 1); r.clear(); r.render(scene, cam); swap(false); cam.layers.mask = L;
     const t = Math.tan(cam.fov * Math.PI / 360); this.shade.uniforms.nf.value.set(cam.near, cam.far); this.shade.uniforms.pr.value.set(t * cam.aspect, t, h / (2 * t)); this.pass(this.shade, this.a);
     const B = this.blur.uniforms; B.src.value = this.a.texture; B.dir.value.set(1, 0); this.pass(this.blur, this.b); B.src.value = this.b.texture; B.dir.value.set(0, 1); this.pass(this.blur, this.a); r.setRenderTarget(null); r.shadowMap.needsUpdate = sm; u.uAO.value = this.a.texture; u.uAOs.value.set(w / this.size.x, h / this.size.y);
   }

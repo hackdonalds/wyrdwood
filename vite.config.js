@@ -25,4 +25,15 @@ const fence = () => ({
     return html.replace('<meta charset="utf-8">', `$&\n<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval' ${own}; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob: https:; font-src 'self' data:; worker-src 'self' blob:; connect-src * data: blob:; object-src 'none'; base-uri 'self'; form-action 'none'">`);
   } },
 });
-export default { base: './', build: { chunkSizeWarningLimit: 1500, assetsInlineLimit: 4096 }, worker: { format: 'es', plugins: () => [cut()] }, plugins: [cut(), fence(), offline()] };
+// three.js carries things this game never uses: headsets, and comments and indents inside its shaders. A new three.js that looks different stops the build.
+const lean = () => ({
+  name: 'lean', apply: 'build', transform(code, id) {
+    if (!/three\/build\/three\.module(\.min)?\.js$/.test(id.split('?')[0])) return;
+    const from = code.indexOf('class WebXRManager extends EventDispatcher {'), to = code.indexOf('\n}\n', from); if (from < 0 || to < 0) throw new Error('lean: three.js has changed, look at vite.config.js');
+    const xr = "class WebXRManager extends EventDispatcher { constructor() { super(); this.enabled = this.isPresenting = this.cameraAutoUpdate = false; } setAnimationLoop() {} dispose() {} getEnvironmentBlendMode() { return null; } hasDepthSensing() { return false; } getDepthSensingMesh() { return null; } getCamera() { return null; } updateCamera() {} getFoveation() {} setFoveation() {}";
+    code = code.slice(0, from) + xr + code.slice(to);
+    code = code.replace(/^((?:const|var) \w+ = ")((?:[^"\\]|\\.)*)(";)$/gm, (m, a, s, z) => !s.includes('\\n') ? m : a + s.replace(/\\t/g, ' ').replace(/\/\*.*?\*\//g, '').replace(/\/\/.*?(?=\\n|$)/g, '').replace(/ +/g, ' ').replace(/(?: ?\\n ?)+/g, '\\n') + z);
+    return { code, map: null };
+  },
+});
+export default { base: './', build: { chunkSizeWarningLimit: 1500, assetsInlineLimit: 4096 }, worker: { format: 'es', plugins: () => [cut()] }, plugins: [lean(), cut(), fence(), offline()] };

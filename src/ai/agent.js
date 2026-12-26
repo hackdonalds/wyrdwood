@@ -1,7 +1,7 @@
 // The storyteller's helper: an agent (pi-agent-core) that runs in this page, next to the game, so the game never waits for it.
 // One for the GM, who may do everything; one for each player the GM allows, who may only do what that player could do by hand.
 import { Agent } from '@earendil-works/pi-agent-core';
-import { stream } from './wire.js';
+import { stream } from './stream.js';
 import { link } from './link.js';
 import { look, tools, tongues } from './tools.js';
 import { TERSE } from '../maps/plan.js';

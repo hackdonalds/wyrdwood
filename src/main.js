@@ -2,7 +2,6 @@ import { t as tx, tHtml, lang, setLang, LANGS, mine as inMine, misses } from './
 import { BASES, baseOf, buildBase } from './bases.js';
 import { M } from './geo.js';
 import './style.css'; import './mods/access.css'; // access last: it adjusts the others
-import qrcode from 'qrcode-generator';
 import { World, starter, W, F, H, FOG, STYLE, STYLES, thick, FY, innerWalls, inThick, faces,  PROPS, building, edges, inside, storeys, toLocal, toWorld, roofRise, curve, ringed, clamp, r2, r3, uid, strHash, nearCurve, fenceH, FENCE_MAX, onLine, cleanEnv, hourOf, WEATHER, SEASONS, FAIR, THEMES } from './world.js';
 import { Vector3 } from 'three';
 import { slotOf } from './build.js';
@@ -134,7 +133,7 @@ function ownerSheet(m) {
 }
 function attack(a, b, o = {}) { stage.strike(a, b, o); net?.send({ t: 'act', a, b, ...(o.miss ? { m: 1 } : {}), ...(o.crit ? { c: 1 } : {}) }); }
 function receive(m, from) {
-  if (m.t === 'open') { hello(true); return app.emit('link'); } const gm = from === table.gm; if (stray(m)) return;
+  if (m.t !== 'hi') stage.poke();  if (m.t === 'open') { hello(true); return app.emit('link'); } const gm = from === table.gm; if (stray(m)) return;
   if (Array.isArray(m.o) && m.g && Array.isArray(m.m)) { // whole scene; only the GM's signature counts
     if (from !== table.gm) return; const had = w.v, was = w.bd;
     if (applyScene(m)) { if (had && w.bd !== was) { showBoard(); toast('The GM opened another scene.'); } stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { stage.sky.set(w.env, true); home(); draw(); } }
@@ -354,7 +353,7 @@ function putBack({ m, note }) { w.minis.set(m.id, { ...m, t: Math.max(Date.now()
 function select(id) { app.duel = app.holding = null; if (stage.hero && id !== stage.hero) heroOff(); if (id !== selected) more = false; basing = false; aim = false; if (document.activeElement?.tagName === 'INPUT' && $('strip').contains(document.activeElement)) document.activeElement.blur(); selected = stage.selected = id; if (id) { skyOpen = false; playTool = null; pool = {}; mod = 0; drawDock(); } stage.syncMinis(); drawStrip(); }
 // Flies the camera round to face a mini, from the side nothing stands in the way of.
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
-let flight = 0, seen = null; const land = () => { cancelAnimationFrame(flight); flight = 0; stage.director.cancel(); };
+let flight = 0, seen = null; const land = () => { stage.glide = null; stage.zoomTo = 0; cancelAnimationFrame(flight); flight = 0; stage.director.cancel(); };
 function lookAt(m) {
   if (stage.hero === m.id) return; heroOff(); land(); const o = stage.orbit, s = w.surface(m.x, m.z, m.f), home = s.b && !s.deck ? s.b : null, D = 7, lv = home || s.deck ? m.f : 0; if (stage.view.level !== lv || stage.view.cut !== !!home) setLevel(lv, !!home);
   const face = stage.minis.get(m.id)?.tip.rotation.y ?? o.yaw, bs = w.of('b'), ts = w.of('t'), ps = w.of('p').filter(p => (p.f || 0) === m.f && (SIZE[p.t]?.[2] || ['statue', 'stairs', 'bunk', 'organ', 'armour', 'stall'].includes(p.t)) && Math.hypot(p.x - m.x, p.z - m.z) < 3), base = s.y - (home || s.deck ? m.f * H : 0);
@@ -436,9 +435,9 @@ function openMenu() {
 let openSec = '';
 function leave() { history.replaceState(null, '', location.pathname + location.search); relays = store.get('relays', DEFAULT_RELAYS); openTable(store.get('mine') || newTable()); }
 function openPlayers() {
-  if (!net) goLive(); const link = linkOf(), q = qrcode(0, 'M'); q.addData(link); q.make();
+  if (!net) goLive(); const link = linkOf(), qr = el('div', { className: 'qr' }); import('qrcode-generator').then(({ default: code }) => { const q = code(0, 'M'); q.addData(link); q.make(); qr.innerHTML = q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }, () => qr.remove());
   const st = el('p'), who = el('div', { className: 'seats' }), out = el('input', { readOnly: true, value: link, 'aria-label': 'Invite link', className: 'fill', onfocus: e => e.target.select() }), cp = btn('Copy', async () => { try { await navigator.clipboard.writeText(link); cp.textContent = tx('Copied'); } catch { out.focus(); out.select(); } }, 'btn go');
-  sheet('Players', who, el('h3', { textContent: 'Invite' }), st, el('div', { className: 'qr', html: q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }) }), el('div', { className: 'line' }, out, cp), navigator.share ? btn('Share link', () => navigator.share({ title: 'Wyrdwood', url: link }).catch(() => {}), 'btn') : null, ...app.invite.flatMap(f => f() || []));
+  sheet('Players', who, el('h3', { textContent: 'Invite' }), st, qr, el('div', { className: 'line' }, out, cp), navigator.share ? btn('Share link', () => navigator.share({ title: 'Wyrdwood', url: link }).catch(() => {}), 'btn') : null, ...app.invite.flatMap(f => f() || []));
   refreshSheet = () => { st.textContent = tx(!navigator.onLine ? 'You are offline. Inviting players needs an internet connection. You can keep building without one.' : net.up ? 'Scan or send the link. Anyone who has it can join, roll dice and cast spells.' + (isGM ? ' They only move the minis you give them.' : '') : 'No relay connected yet. If this stays, check the relay list in Settings. Embedded previews block relays, so players can only join from the hosted game.'); }; refreshSheet();
   // One row per player with every mini on the board: tap to hand it over, tap again to take it back.
   let was = ''; seats = () => {
@@ -482,7 +481,7 @@ cv.addEventListener('pointermove', e => {
   const far = Math.hypot(e.clientX - act.x0, e.clientY - act.y0) > (act.fine ? 2 : 7); if (far) { act.moved = true; if (act.touch === false && act.k === 'pan') cv.style.cursor = 'grabbing'; document.body.classList.toggle('pulling', act.k === 'pull'); }
   if (act.k === 'mini' && act.moved && !aim && !can(w.minis.get(act.id))) act.k = 'pan'; // a drag across somebody else's mini moves the board
   if (act.k === 'orbit') { stage.orbit.yaw -= (e.clientX - act.lx) * 0.006; stage.orbit.tilt = Math.min(0.6, Math.max(-0.5, stage.orbit.tilt + (e.clientY - act.ly) * 0.004)); stage.moveCam(); }
-  if (act.k === 'pan' && act.moved) panBy(act.lx, act.ly, e.clientX, e.clientY);
+  if (act.k === 'pan' && act.moved) { const o = stage.orbit, was = [o.x, o.z, o.yaw], T = e.timeStamp; panBy(act.lx, act.ly, e.clientX, e.clientY); const dt = Math.max(4, T - (act.t ?? T - 16)) / 1000, k = Math.min(1, dt / 0.05), v = act.v ||= [0, 0, 0]; act.t = T; [o.x - was[0], o.z - was[1], o.yaw - was[2]].forEach((d, i) => { v[i] += (d / dt - v[i]) * k; }); }
   if (WORK[act.k] && act.moved) work(e);
   if (act.k === 'tool') act.tool.move?.(e, act);
   if (act.k === 'face' && act.moved) faceMini(e); if (act.k === 'mini' && act.moved && !aim) dragMini(e); if (act.k === 'cast' && act.moved) castDrag(e);
@@ -492,6 +491,7 @@ const up = e => {
   if (!pts.delete(e.pointerId)) return; document.body.classList.remove('pulling'); if (pinch) { pinch = null; act = null; return; } if (!act) return; const a = act;
   if (e.type === 'pointercancel') { cancel(); return; }
   stage.live = null; if (WORK[a.k]) { if (a.moved || a.k === 'fog' || (a.k === 'trees' && !a.hit) || a.k === 'erase') { work(e); stage.live = null; } else tapBuild(a, e); if (a.start) { finish(a); if (a.changed && !a.none) { if (a.k !== 'fog') { if (a.fit) refitLive(a, true); tidy(a.start[0], a.fit || a.own ? a.b.id : null); } stage.rebuild(); stage.syncMinis(); sceneChanged(); } else undo.pop(); } drawStrip(); }
+  if (a.k === 'pan' && a.v && !calm.matches && e.timeStamp - a.t < 60) { const [x, z, yaw] = a.v, top = 1.6 * stage.orbit.dist, k = Math.min(1, top / (Math.hypot(x, z) || 1)); if (Math.hypot(x, z) > 1.2 || Math.abs(yaw) > 0.5) stage.glide = { x: x * k, z: z * k, yaw: clamp(yaw, -3, 3) }; }
   if (a.k === 'tool') a.tool.up?.(e, a);
   if (a.k === 'face') { const m = w.minis.get(a.id); if (m) { if (!a.moved) m.a = r3(deg(facing(m) + Math.PI / 4)); miniChanged(m); } }
   if (a.k === 'hold') { if (!a.moved) app.placeAt(e.clientX, e.clientY); }
@@ -525,7 +525,7 @@ function castEnd(a) {
   stage.spells.picked = fxPick; stage.spells.sync(); stage.syncMinis(); drawStrip();
 }
 cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up); cv.addEventListener('contextmenu', e => e.preventDefault());
-cv.addEventListener('wheel', e => { e.preventDefault(); land(); zoomBy(Math.exp(e.deltaY * 0.0012)); }, { passive: false });
+cv.addEventListener('wheel', e => { e.preventDefault(); const k = Math.exp(clamp(e.deltaY, -240, 240) * 0.0012), to = (stage.zoomTo || stage.orbit.dist) * k; land(); if (calm.matches || stage.hero || to < 4.6) zoomBy(k); else { stage.zoomTo = Math.min(58, to); stage.dirty = true; } }, { passive: false });
 addEventListener('keydown', e => { if (/INPUT|TEXTAREA/.test(e.target.tagName) || $('sheet').open) return; if ((e.ctrlKey || e.metaKey) && e.key === 'z' && isGM) { e.preventDefault(); doUndo(); } if (e.ctrlKey || e.metaKey || e.altKey) return; const R = e.key === 'r' && store.get('keys', true); if (R && can(w.minis.get(selected)) && !act) { const m = w.minis.get(selected); m.a = r3(deg(facing(m) + Math.PI / 4)); return miniChanged(m); } if (mode === 'build' && picked) { if (e.key === 'Delete' || e.key === 'Backspace') return remove(); const o = w.o.get(picked); if (R && (o.k === 'p' || o.k === 'b')) return edit({ ...o, a: r3(o.a + Math.PI / (o.k === 'p' ? 4 : 12)) }); } });
 function cancel() { // a second finger means "move the camera", so take back what the first one did
   stage.live = null; if (!act) return; if (act.start) { restore(act.start); undo.pop(); if (act.k === 'new' || act.k === 'line' || act.k === 'trees') choose(null); stage.rebuild(); }
@@ -785,7 +785,7 @@ const facing = m => m.a ?? stage.minis.get(m.id)?.tip.rotation.y ?? 0;
 function faceMini(e) {
   const m = w.minis.get(act.id), r = stage.minis.get(act.id); if (!m || !r) return; const p = r.root.position, g = stage.hit(e.clientX, e.clientY, p.y); if (!g || Math.hypot(g.x - p.x, g.z - p.z) < 0.12) return;
   let a = Math.atan2(g.x - p.x, g.z - p.z), bd = 0.13; for (const o of w.minis.values()) if (o !== m && o.f === m.f && Math.hypot(o.x - m.x, o.z - m.z) < 8 && (isGM || !w.hidden(o, me))) { const t = Math.atan2(o.x - m.x, o.z - m.z), d = Math.abs(deg(t - a)); if (d < bd) { bd = d; a = t; } } // settles on a mini it is nearly facing
-  m.a = r.a = r3(a); r.tip.rotation.y = a; stage.shadow(); stage.dirty = true;
+  m.a = r.a = r3(a); r.tip.rotation.y = a; stage.shade();
 }
 function dropHeld() { const m = w.minis.get(act.id); stage.held = null; if (m && act.from) { if (!can(m)) return; miniChanged(m); drawStrip(); } }
 
@@ -799,7 +799,7 @@ let lit = false; stage.onFrame = () => {
     const r = stage.minis.get(m.id); if (!r) continue; let t = tags.get(m.id); if (!t) { const s = el('s'), n = el('span'), e = el('div', { className: 'tag' }, n, el('u', {}, s)); $('labels').append(e); e.style.setProperty('--c', m.c); tags.set(m.id, t = { e, n, s }); }
     t.e.hidden = !r.root.visible || stage.hero === m.id; t.e.classList.toggle('hit', playTool === 'spell' && !!app.hit?.has(m.id)); if (!r.root.visible) continue;
     const key = m.n + m.hp + '/' + m.mx; if (t.key !== key) { t.key = key; t.n.textContent = tx(m.n); const k = m.hp / m.mx; t.s.style.width = k * 100 + '%'; t.s.style.background = k > 0.5 ? '#4cc27c' : k > 0.25 ? '#f0b23c' : '#ef5350'; }
-    t.e.classList.toggle('down', !!r.down); const p = stage.project({ x: r.root.position.x + r.tip.position.x, y: r.root.position.y + r.tip.position.y, z: r.root.position.z + r.tip.position.z }, r.down ? 0.75 : tallness(m.k) + 0.05); t.e.style.transform = `translate(${p.x}px,${p.y - 24}px)`;
+    t.e.classList.toggle('down', !!r.down); const p = stage.project({ x: r.root.position.x + r.tip.position.x, y: r.root.position.y + r.tip.position.y, z: r.root.position.z + r.tip.position.z }, r.down ? 0.75 : tallness(m.k) + 0.05); const at = `translate(${p.x.toFixed(1)}px,${(p.y - 24).toFixed(1)}px)`; if (t.at !== at) t.e.style.transform = t.at = at;
   }
 };
 
