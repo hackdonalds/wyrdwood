@@ -281,7 +281,7 @@ export class Stage {
       const nb = bs.filter(o => o !== b && Math.hypot(o.x - b.x, o.z - b.z) < (o.w + o.d + b.w + b.d) / 1.4).map(ref), st = w.of('p').filter(p => p.t === 'stairs' && inside(b, p.x, p.z)).map(ref), c = cut && level < storeys(b);
       ent('b' + b.id, [ref(b), nb, '/', st, JSON.stringify(w.openings.get(b.id))].join(), (c ? level + edges(b).map(e => +(Math.sin(e.a) * cam[0] + Math.cos(e.a) * cam[1] > 0.2)).join('') + innerWalls(b).filter(q => q.f === level).map(q => +lowIn(q, cam)).join('') : '') + (w.lit(b.id) ? '' : 'x'), (g, l) => { if (!b.ru) return buildHouse(w, b, g, l, cut ? { level, cam } : null); const a = strHash(b.id), o = buildHouse(w, b, g, l, { level: 0, cam: [Math.sin(a), Math.cos(a)] }); for (let i = 0; i < g.n; i++) { const q = i * 4, v = (g.c[q] * 0.3 + g.c[q + 1] * 0.6 + g.c[q + 2] * 0.1) * 0.3; for (let k = 0; k < 3; k++) g.c[q + k] = v + g.c[q + k] * 0.08; } o.length = 0; o.doors = []; o.panes = []; l.n = 0; return o; }, 0.13);
     }
-    this.doors = []; for (const b of bs) for (const d of this.ents.get('b' + b.id)?.out.doors || []) { const key = 'd' + d.id; ent(key, JSON.stringify(d), '', g => buildDoor(d, g)); const e = this.ents.get(key); if (!e) continue; e.d = d; e.k ??= w.open(d.id) ? 1 : 0; this.doors.push(e); this.swing(e); }
+    this.doors = []; for (const b of bs) for (const d of this.ents.get('b' + b.id)?.out.doors || []) { const key = 'd' + d.id; ent(key, JSON.stringify(d), '', g => buildDoor(d, g)); const e = this.ents.get(key); if (!e) continue; e.d = d; e.k ??= w.open(d.id) ? 1 : 0; this.doors.push(e); this.leaf(e); }
     for (const f of w.of('fence')) ent('f' + f.id, [ref(f), waters, near(f), JSON.stringify([w.fences.get(f.id)].map(q => [q.runs, q.gates, q.corner, q.P[0], q.P[q.P.length - 1]]))].join(), '', (g, l) => buildFence(w, f, g, l));
     for (const p of w.of('path')) ent('s' + p.id, [ref(p), waters, near(p)].join(), '', g => buildPath(w, p, g));
     for (const q of w.of('water')) ent('k' + q.id, [ref(q), waters, paths].join(), '', (g, l) => shoreRocks(w, q, g, l));
@@ -303,7 +303,7 @@ export class Stage {
   }
   // Between rebuilds a piece follows its house by moving the finished mesh.
   shift(e, p, y) { const q = e.at, da = p.a - q.a, c = Math.cos(da), s = Math.sin(da); for (const m of [e.a, e.b]) { m.rotation.y = da; m.position.set(p.x - q.x * c - q.z * s, y - q.y, p.z + q.x * s - q.z * c); m.updateMatrixWorld(); } }
-  swing(e) { const d = e.d; e.at = { x: d.x, z: d.z, a: 0, y: 0 }; this.shift(e, { x: d.x, z: d.z, a: -1.8 * e.k }, 0); }
+  leaf(e) { const d = e.d; e.at = { x: d.x, z: d.z, a: 0, y: 0 }; this.shift(e, { x: d.x, z: d.z, a: -1.8 * e.k }, 0); }
   // A soft top-down map of warm light, so any number of lamps costs one lookup.
   lamplight(lamps) {
     const c = this.glowC.getContext('2d'), S = 512 / SPAN, at = v => (v - LO) * S, blob = (x, z, r, k, y, id, key, hue) => { const g = c.createRadialGradient(at(x), at(z), 0, at(x), at(z), r * S), q = a => `rgb(${(hue || LAMP).map(v => Math.min(255, v * k * a) | 0).join()})`; g.addColorStop(0, q(0.8)); g.addColorStop(0.25, q(0.55)); g.addColorStop(0.6, q(0.2)); g.addColorStop(1, 'rgb(0,0,0)'); c.fillStyle = g; c.fillRect(at(x - r), at(z - r), 2 * r * S, 2 * r * S); };
@@ -582,7 +582,7 @@ export class Stage {
     for (const e of this.anim) { if (!this.stride(e, dt)) this.anim.delete(e); this.shade(); } if (this.bolts.length) this.fly(dt);
     for (const e of this.minis.values()) if (e.owed && !this.pending(e.id)) { const n = e.owed; e.owed = 0; if (!e.root.visible) continue; if (n < 0 && !e.ouch && !e.fall && !calm.matches) { e.ouch = { t: 0, x: 0, z: 0, big: 1 }; this.anim.add(e); } this.onHp(e.id, n); }
     this.stir(dt); this.follow(dt);
-    for (const e of this.doors) { const go = this.w.open(e.d.id) || this.near(e.d) ? 1 : 0; if (e.was !== undefined && e.was !== go) this.snd(go ? 'door1' : 'door2', { x: e.d.cx, z: e.d.cz, v: go ? 0.4 : 0.5, rate: go ? 1.25 : 1, wait: go ? 0 : 0.35 }); e.was = go; if (go !== e.k) { e.k = calm.matches ? go : go > e.k ? Math.min(go, e.k + dt * 2.6) : Math.max(go, e.k - dt * 2); const k = e.k; e.k = k * k * (3 - 2 * k); this.swing(e); e.k = k; this.shadow(); } }
+    for (const e of this.doors) { const go = this.w.open(e.d.id) || this.near(e.d) ? 1 : 0; if (e.was !== undefined && e.was !== go) this.snd(go ? 'door1' : 'door2', { x: e.d.cx, z: e.d.cz, v: go ? 0.4 : 0.5, rate: go ? 1.25 : 1, wait: go ? 0 : 0.35 }); e.was = go; if (go !== e.k) { e.k = calm.matches ? go : go > e.k ? Math.min(go, e.k + dt * 2.6) : Math.max(go, e.k - dt * 2); const k = e.k; e.k = k * k * (3 - 2 * k); this.leaf(e); e.k = k; this.shadow(); } }
     this.spells.frame(); this.ills.frame(); this.blaze.frame(dt);
     let moving = false; const d = this.fogTex.image.data;
     for (let i = 0; i < FOG * FOG; i++) { const a = this.w.fog[i] ? 1 : 0, b = this.fogNow[i]; if (a !== b) { this.fogNow[i] = Math.abs(a - b) < 0.04 ? a : b + (a - b) * Math.min(1, dt * 7); d[i] = this.fogNow[i] * 255; moving = true; } }
