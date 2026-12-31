@@ -1,5 +1,13 @@
 # Changelog
 
+## 2.13.0
+
+- **Pins.** In Direct, tap the pin button and then the board to put a cue there. A tap on a pin plays its cue, holding it changes it. Only the game master sees pins.
+- **A cue brings everybody to its place**, seen from the side and distance at which you set it. A cue on a mini goes to that mini.
+- **Cues stay in their own scene.** To go somewhere else, open the scene under Tools, Scenes; it has cues of its own. This replaces cues that opened another scene.
+- **Drag panels down to close them:** sheets, the notes, the tools and the AI panel. Dragging down the panel of a mini lets go of it.
+- In Direct nothing lies on top of anything else any more: the remote steps aside for the tools and the sky, and Tools leaves out what is in the bar already.
+
 ## 2.12.0
 
 - **Everybody to my view.** The eye in Direct brings every player, and the TV, to what you see: the same place, angle, distance and storey. After that they look around freely again.

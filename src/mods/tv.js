@@ -36,6 +36,7 @@ export default app => {
       const v = app.cleanView(m); if (v) { to = v; if (!app.film && v.l !== level) { level = v.l; if (level >= 0) app.setLevel(level, true); else stage.setView({ level: 0, cut: false }); } }
     };
     app.msg.view = (m, from, gm) => { if (gm) { busy = Date.now() + 12000; stop(); app.msg.cam({ ...m, m: way, b: curtain.classList.contains('on') ? 1 : 0 }, from, gm); } }; // the TV comes along too
+    app.msg.gaze = (m, from, gm) => { if (gm) { busy = Date.now() + 12000; stop(); to = null; level = undefined; app.gaze(m); } };
     app.on('scene', () => { level = undefined; }); app.on('tale', (e, live) => { if (!live) return; busy = Date.now() + 9000; stop(); if (e.k === 'note' && !e.to) page(e); }); app.on('landed', () => { busy = Date.now() + 7000; }); app.stopPage = () => document.getElementById('tvpage')?.remove();
     function page(e) { app.stopPage(); const t = app.inMine(e.t, e.l), b = el('div', { id: 'tvpage' }); if (e.h) { const h = el('b'); h.textContent = app.inMine(e.h, e.l); b.append(h); } b.append(document.createTextNode(t)); document.body.append(b); setTimeout(() => b.remove(), 7000 + t.length * 65); }
     const hush = app.msg.hush; app.msg.hush = (m, from, gm) => { if (gm) app.stopPage(); (hush || app.hushed)?.(m, from, gm); };
