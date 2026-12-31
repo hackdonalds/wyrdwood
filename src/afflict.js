@@ -1,4 +1,4 @@
-// What a condition does to the look of a mini: its colours, and what hangs on it or floats around it. The numbers are the places in CONDS (mods/conditions.js).
+// What a condition does to the look of a mini: its colours, and what hangs on it or floats around it. The numbers are the places in CONDITIONS (world.js).
 // Shapes, points and their materials are made once and shared, and move on the graphics chip; only the colours of the body are each mini's own.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';

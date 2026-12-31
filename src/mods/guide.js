@@ -12,7 +12,7 @@ export default function guide(app) {
     { text: 'Pull an arrow to move a wall. Tap a house first if you see no arrows.', at: () => app.act ? null : q('#grips .grip:not([hidden])'), start: sizes, done: s => !app.act && sizes() !== s },
     { text: 'Tap Path, then draw one with your finger.', at: () => seg(1) || dock('Path'), start: () => count('path'), done: n => !app.act && count('path') > n },
     { text: 'Add a mini: tap Minis, then pick one.', at: () => seg(1) || dock('Minis') || q('#strip .mini button'), start: () => w.minis.size, done: n => w.minis.size > n },
-    { text: 'Tap the ember: your AI helper builds, plays the monsters and tells the story while you play on.', at: () => q('#spark:not([hidden])'), done: () => !!q('#agent:not([hidden])') },
+    { text: 'Claude can run the game from your phone: open the menu, then Claude.', at: () => q('#top .pod:not(.seg) button'), done: () => $('sheet').open && $('sheet').querySelector('h2')?.textContent === 'Claude' },
     { text: 'Invite players here. Once they join, the same page lets you hand out minis.', at: () => q('#top .pod:not(.seg) button:last-child'), done: () => $('sheet').open && $('sheet').querySelector('h2')?.textContent === 'Players' },
     { text: 'In Play, Fog under Tools hides the board. Reveal it with a finger as the party explores.', at: () => openTools('fog'), done: () => app.playTool === 'fog' }];
   const PLAYER = [cam,

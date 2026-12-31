@@ -43,7 +43,7 @@ export default app => {
   const place = () => { clear(); if (box.hidden) return; const b = Math.round(innerHeight - deck() + 7) + 'px'; if (box.style.bottom !== b) box.style.bottom = b; };
 
   // The round buttons at the side give way when the panels below reach them.
-  const clear = () => { const y = on ? app.deck() - 3 : 1e9; for (const e of [$('spark'), eye, plus]) if (e) { const v = e.getBoundingClientRect().bottom > y ? 'hidden' : ''; if (e.style.visibility !== v) e.style.visibility = v; } };
+  const clear = () => { const y = on ? app.deck() - 3 : 1e9; for (const e of [$('claude'), eye, plus]) if (e) { const v = e.getBoundingClientRect().bottom > y ? 'hidden' : ''; if (e.style.visibility !== v) e.style.visibility = v; } };
 
   // Silence, for everybody
   const hush = () => { app.stopTale(); app.sound.cut(); app.sound.duck(false); if (document.getElementById('card')) document.getElementById('veil')?.click(); };
@@ -59,7 +59,7 @@ export default app => {
   const ghost = el('div', { id: 'pinning', hidden: true, html: `<i>${I.cues}</i>` }); document.body.append(ghost); const under = e => { const h = app.standAt(e.clientX, e.clientY); ghost.hidden = !h; if (h) { const p = stage.project({ x: h.x, z: h.z, y: w.surface(h.x, h.z, h.f).y }, 0.7); ghost.style.transform = `translate(${p.x - 20}px,${p.y - 20}px)`; } return h; };
   app.pinAt = f => { app.pickTool('pin'); spotting = f; };
   app.tools.push({ id: 'pin', icon: 'pin', name: 'Pin', gm: true, hid: true, strip: () => app.row('wide', el('span', { className: 'sum', textContent: 'Tap where the cue belongs' }), btn(I.x, () => app.pickTool(null), '', 'No pin')), down: e => { under(e); }, move: e => { under(e); }, cancel() { ghost.hidden = true; }, off() { ghost.hidden = true; spotting = null; },
-    up(e) { const h = under(e), f = spotting; ghost.hidden = true; if (!h) return; const { x, z, l, ...v } = app.myView(); app.pickTool(null); f?.({ at: [Math.round(h.x * 10) / 10, Math.round(h.z * 10) / 10], v: { ...v, l: h.b && !h.deck ? h.f : -1 } }); } });
+    up(e) { const h = under(e), f = spotting; ghost.hidden = true; if (!h) return; const v = app.myView(); for (const k of ['x', 'z']) delete v[k]; app.pickTool(null); f?.({ at: [Math.round(h.x * 10) / 10, Math.round(h.z * 10) / 10], v: { ...v, l: h.b && !h.deck ? h.f : -1 } }); } });
   app.goView = (m, n = 0) => { const v = app.cleanView(m); if (!v) return; if (app.film) { if (n) setTimeout(app.goView, 400, m, n - 1); return; } if (v.l >= 0) app.setLevel(v.l, true); else { stage.setView({ level: 0, cut: false }); app.drawFloors(); } app.flyTo(v); };
   app.gather = () => app.send({ t: 'view', ...app.myView() });
   app.msg.view = (m, from, gm) => { if (gm && !app.isGM) app.goView(m, 30); }; // a title card is not cut short

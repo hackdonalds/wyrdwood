@@ -2,7 +2,8 @@
 // animated entirely by the graphics chip.
 import * as THREE from 'three';
 import { W, clamp } from './world.js';
-export const SPELLS = { fire: 'Fire', ice: 'Ice', storm: 'Lightning', poison: 'Poison', smoke: 'Fog cloud', light: 'Holy light', mark: 'Marker' }, SHAPES = ['Circle', 'Cone', 'Line', 'Cube'], SIZES = [[5, 10, 15, 20, 30, 40], [15, 30, 60], [30, 60, 100], [5, 10, 15, 20]], CONE = Math.atan(0.5);
+const CONE = Math.atan(0.5);
+export const SPELLS = { fire: 'Fire', ice: 'Ice', storm: 'Lightning', poison: 'Poison', smoke: 'Fog cloud', light: 'Holy light', mark: 'Marker' }, SHAPES = ['Circle', 'Cone', 'Line', 'Cube'], SIZES = [[5, 10, 15, 20, 30, 40], [15, 30, 60], [30, 60, 100], [5, 10, 15, 20]];
 const num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
 export const cleanFx = e => e && typeof e.id === 'string' && SPELLS[e.k] && num(e.x, -4, W + 4) && num(e.z, -4, W + 4) && num(e.r, 0.2, 20) ? { id: e.id.slice(0, 12), k: e.k, s: [0, 1, 2, 3].includes(e.s) ? e.s : 0, x: e.x, z: e.z, f: num(e.f, 0, 4) ? e.f | 0 : 0, r: e.r, a: num(e.a, -50, 50) ? e.a : 0, c: /^#[0-9a-f]{6}$/.test(e.c) ? e.c : '#c92c5b', t: Math.min(+e.t || 0, Date.now() + 5000) } : null;
 export function within(e, x, z, grow = 0) { const dx = x - e.x, dz = z - e.z, c = Math.cos(e.a), s = Math.sin(e.a), u = dx * c - dz * s, v = dx * s + dz * c; if (!e.s) return Math.hypot(dx, dz) < e.r + grow; if (e.s === 3) return Math.max(Math.abs(u), Math.abs(v)) < e.r / 2 + grow; if (e.s === 1) return Math.hypot(dx, dz) < e.r + grow && Math.abs(u) * Math.cos(CONE) - v * Math.sin(CONE) < grow; return Math.abs(u) < 0.5 + grow && v > -grow && v < e.r + grow; }

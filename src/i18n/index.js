@@ -1,10 +1,11 @@
 // The languages of the game. The code says everything in English; this turns it into the language of the device just before it is shown.
-// To add a language: a line in LANGS, and a file next to this one with the same keys as tr.js. A key that is missing stays English.
+// To add a language: a line in langs.js, and a file next to it with the same keys as tr.js. A key that is missing stays English.
 //   'Undo': 'Geri al'                       a text as it is in the code
 //   '{0} joined': '{0} katıldı'             a text with something filled in; what is filled in is looked up as well
 //   '{0} minis': '{0} {0:mini|minis|minių}'   the form that goes with a number, in the order of Intl.PluralRules (one, few, many, other)
-export const LANGS = { en: { n: 'English', v: 'en-GB' }, tr: { n: 'Türkçe', v: 'tr-TR' }, lt: { n: 'Lietuvių', v: 'lt-LT' } };
-const files = import.meta.glob(['./*.js', '!./index.js'], { import: 'default' });
+import { LANGS } from './langs.js';
+export { LANGS };
+const files = import.meta.glob(['./*.js', '!./index.js', '!./langs.js'], { import: 'default' });
 const saved = (() => { try { return JSON.parse(localStorage.getItem('lh.lang')); } catch { return null; } })();
 export const lang = [saved, ...(navigator.languages || [navigator.language]).map(l => String(l).slice(0, 2).toLowerCase())].find(l => Object.hasOwn(LANGS, l)) || 'en';
 export const setLang = l => { try { localStorage.setItem('lh.lang', JSON.stringify(l)); } catch { /* not kept, so nothing changes */ } location.reload(); };

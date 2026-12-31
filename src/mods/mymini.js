@@ -1,9 +1,9 @@
-// Your own minis: a picture printed on thick card, or a 3D file on the GM's device with such a card for everybody else.
-//   The table's list (id, name, shape, colour) travels with the scene in app.shared.own. Pictures never do: each is its own message,
-//   { t: 'kpic', k: id, d: base64 picture, p: cut line }, sent live when somebody asks with { t: 'kask', l: [ids] } and saved on the relays under its own tag.
-//   An id is 'x' and a hash of shape, colour, cut line and picture, so a picture that does not belong is refused.
+// Your own minis: a picture printed on thick card, or a 3D file.
+//   The table's list (id, name, shape, colour, and for a 3D file its hash) travels with the scene in app.shared.own. Pictures and files do not: whoever misses one
+//   asks with { t: 'kask', l: [ids], f: 1 for the file, n: how often it asked }, and one of those who are there answers with { t: 'kpic', k, d: picture, p: cut line } or { t: 'kfile', k, d }.
+//   An id is 'x' and a hash of shape, colour, cut line and picture. So it does not matter who sends it: what does not belong is refused.
 //   app.minis = {
-//     list()      → [{ id, n: name, s: shape, c: colour, have: picture is here }] of this table
+//     list()      → [{ id, n: name, s: shape, c: colour, have: the picture is here, solid: it is shown in 3D }] of this table
 //     pack(ids?)  → { v: 1, l: [{ n, s, c, p, d }] }   plain JSON for a scene file, about 8–20 KB per mini (default: every kind of this table)
 //     make(file, name, shape)  → Promise of the id of a new kind, from a picture or a .glb, without asking anything; remove(id) takes one away for good
 //     load(data)  → Promise of the ids that were taken in. Everything is checked. Call it on the GM's device, before or after applyScene.
@@ -15,12 +15,13 @@ import { OWN } from '../scene.js';
 import { able, here, plain, figure as findFigure, SIZE as MB } from '../cut/cut.js';
 import { fresh, result, retouch } from '../cut/retouch.js';
 
-const MAX = 40, MINE = 60, CAP = 15000, AIM = 11000, GLB = 8e6, TRIS = 60000; // CAP keeps one encrypted event under 32 KB, which public relays take
+const MAX = 40, MINE = 60, CAP = 15000, AIM = 11000, GLB = 8e6, TRIS = 60000; // CAP keeps scene files small, as they hold the pictures too
 const SIZE = [[208, 260], [208, 260], [240, 240]], TALL = [1.08, 1.08, 0.94], SHAPE = ['Card', 'Arch', 'Round'], INKS = ['#f4ecd8', '#2b2320', '#a5273a', '#2f6d9c', '#3f7d3a', '#d39a2e', '#6d4391'];
 const ID = /^x[0-9a-f]{16}$/, HEX = /^#[0-9a-f]{6}$/;
 const b64 = u => { let s = ''; for (let i = 0; i < u.length; i += 8192) s += String.fromCharCode(...u.subarray(i, i + 8192)); return btoa(s); }, un64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
-async function idOf(q) { const h = new TextEncoder().encode(`${q.s}|${q.c}|${q.p}|`), a = new Uint8Array(h.length + q.b.length); a.set(h); a.set(q.b, h.length); return 'x' + [...new Uint8Array(await crypto.subtle.digest('SHA-256', a))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join(''); }
+const hash = async b => [...new Uint8Array(await crypto.subtle.digest('SHA-256', b))].slice(0, 8).map(x => x.toString(16).padStart(2, '0')).join('');
+async function idOf(q) { const h = new TextEncoder().encode(`${q.s}|${q.c}|${q.p}|`), a = new Uint8Array(h.length + q.b.length); a.set(h); a.set(q.b, h.length); return 'x' + await hash(a); }
 // Width, height and type from the first bytes, so nothing strange or enormous ever reaches a decoder.
 export function sizeOf(b) {
   const s = (i, n) => String.fromCharCode(...b.subarray(i, i + n)), v = new DataView(b.buffer, b.byteOffset, b.length);
@@ -58,7 +59,7 @@ function cutOut(cv) {
 }
 
 export default function (app) {
-  const { stage, w, store, el, btn, I, sheet, toast, clip } = app;
+  const { stage, w, el, btn, I, sheet, toast, clip } = app;
   I.own = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" d="M7 17V9a5 5 0 0 1 10 0v8M4 20.500h16M12 8v6M9 11h6"/></svg>';
   const pics = new Map(), mine = new Map(), thumbs = new Map(), solid = new Set(); let at = 0; // pictures here; the GM's own collection; little portraits; kinds shown in 3D on this device
 
@@ -85,7 +86,7 @@ export default function (app) {
   function free(k) { const g = stage.models[k]; g?.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) m.map?.dispose(); }); } // the materials stay: the first compile may still be waiting for them
   function show(k, model) { const old = stage.models[k]; if (old) free(k); stage.remodel(k, model); }
   const info = k => OWN.get(k) || mine.get(k);
-  function dress(k) { const q = info(k), d = pics.get(k); if (!q) return; if (d) { setThumb(k, portrait(d, d.img)); if (OWN.has(k) && !solid.has(k)) show(k, cardOf(d, d.img)); } else { const c = blank(q); setThumb(k, portrait({ s: q.s }, c)); if (OWN.has(k) && !solid.has(k)) show(k, cardOf({ s: q.s, c: q.c }, c)); } if (app.isGM && OWN.has(k)) solidify(k); }
+  function dress(k) { const q = info(k), d = pics.get(k); if (!q) return; if (d) { setThumb(k, portrait(d, d.img)); if (OWN.has(k) && !solid.has(k)) show(k, cardOf(d, d.img)); } else { const c = blank(q); setThumb(k, portrait({ s: q.s }, c)); if (OWN.has(k) && !solid.has(k)) show(k, cardOf({ s: q.s, c: q.c }, c)); } if (OWN.has(k)) solidify(k); }
   app.kindThumb = k => { if (!info(k)) return null; if (!thumbs.has(k)) { const q = info(k), d = pics.get(k); thumbs.set(k, d ? portrait(d, d.img) : portrait({ s: q.s }, blank(q))); } return thumbs.get(k); };
 
   // A picture is only taken when it matches its id and really is a small picture.
@@ -96,9 +97,9 @@ export default function (app) {
   const unpack = (d, q) => { if (typeof d?.d !== 'string' || d.d.length > CAP * 4 / 3 + 4 || !/^[\w+/]+=*$/.test(d.d)) return null; try { return { s: q.s, c: q.c, p: d.p, b: un64(d.d) }; } catch { return null; } };
 
   // The table's list ---------------------------------------------------------
-  const cleanInfo = r => Array.isArray(r) && ID.test(r[0]) && typeof r[1] === 'string' && [0, 1, 2].includes(r[2]) && HEX.test(r[3]) ? [r[0], { n: clip(r[1], 20) || 'Mini', s: r[2], c: r[3] }] : null;
+  const cleanInfo = r => Array.isArray(r) && ID.test(r[0]) && typeof r[1] === 'string' && [0, 1, 2].includes(r[2]) && HEX.test(r[3]) ? [r[0], { n: clip(r[1], 20) || 'Mini', s: r[2], c: r[3], g: /^[0-9a-f]{16}$/.test(r[4]) ? r[4] : '' }] : null;
   app.shared.own = {
-    pack: () => OWN.size || at ? { at, l: [...OWN].map(([k, q]) => [k, q.n, q.s, q.c]) } : null,
+    pack: () => OWN.size || at ? { at, l: [...OWN].map(([k, q]) => [k, q.n, q.s, q.c, q.g]) } : null,
     load(d, force) {
       if (!force && !(Number.isFinite(d?.at) && d.at > at)) return; at = force && app.isGM ? Date.now() : Math.min(+d?.at || 0, Date.now() + 5000);
       const was = new Map(OWN); OWN.clear(); if (Array.isArray(d?.l)) for (const r of d.l.slice(0, MAX)) { const q = cleanInfo(r); if (q) OWN.set(...q); }
@@ -108,49 +109,43 @@ export default function (app) {
   function forget(k) { solid.delete(k); const g = stage.models[k]; if (g) { free(k); delete stage.models[k]; } if (!mine.has(k)) { pics.delete(k); thumbs.delete(k); } }
   function changed() { at = Math.max(Date.now(), at + 1); app.sceneChanged(); app.drawStrip(); }
 
-  // Fetching what is missing: this device, then the relays, then the GM, each time after a longer wait -------
-  let tries = 0, timer = 0; const missing = () => [...OWN.keys()].filter(k => !pics.has(k));
+  // Fetching what is missing: this device first, then the others, the GM before anybody else, each time after a longer wait. Files come one at a time.
+  let tries = 0, timer = 0; const missing = () => [...OWN.keys()].filter(k => !pics.has(k)), files = () => [...OWN].filter(([k, q]) => q.g && !solid.has(k) && pics.has(k)).map(([k]) => k);
   async function fetchAll(first) {
-    if (first) tries = 0; clearTimeout(timer); for (const k of missing()) { const q = await get('pics', k) || await get('mine', k); if (q) await take(k, q); }
-    const l = missing(); clearTimeout(timer); if (app.isGM) publish(); if (!l.length || !app.net || app.isGM || tries > 6) return;
-    app.net.want(l); const n = app.net; timer = setTimeout(() => { if (app.net !== n) return; const m = missing(); if (m.length) app.send({ t: 'kask', l: m }); timer = setTimeout(fetchAll, 6000 * 2 ** tries++); }, 2500);
+    if (first) tries = 0; clearTimeout(timer); for (const k of missing()) { const q = await get('pics', k) || await get('mine', k); if (q) await take(k, q); } for (const k of files()) await solidify(k);
+    clearTimeout(timer); const l = missing(), f = files(); if (!l.length && !f.length || !app.net || tries > 9) return; if (l.length) app.send({ t: 'kask', l, n: tries }); else app.send({ t: 'kask', l: f.slice(0, 1), f: 1, n: tries }); timer = setTimeout(fetchAll, (l.length ? 3000 : 12000) * 1.4 ** tries++);
   }
-  app.on('link', () => fetchAll(true)); app.on('rekey', () => { store.set('kp.' + app.table.key, {}); fetchAll(true); }); // another room, other tags
-  const said = new Map(), queue = []; let busy = false; const message = k => { const q = pics.get(k); return { t: 'kpic', k, p: q.p, d: b64(q.b) }; };
-  app.msg.kask = m => { if (!app.isGM || !Array.isArray(m.l)) return; for (const k of m.l.slice(0, MAX)) if (OWN.has(k) && pics.has(k) && !queue.includes(k) && Date.now() - (said.get(k) || 0) > 20000) queue.push(k); if (!busy) answer(); };
-  function answer() { const k = queue.shift(); busy = !!k; if (!k) return; if (OWN.has(k) && pics.has(k)) { said.set(k, Date.now()); app.send(message(k)); } setTimeout(answer, 600); }
-  let checking = 0; app.msg.kpic = async (m, from, gm) => { if (!gm || !ID.test(m.k) || !OWN.has(m.k) || pics.has(m.k) || checking > 8) return; const q = unpack(m, OWN.get(m.k)); if (!q) return; checking++; try { if (await take(m.k, q)) { const d = pics.get(m.k); if (d) stash(m.k, d); } } finally { checking--; } };
-  // The GM leaves every picture on every relay once a fortnight, one a second, so late joiners find them while the GM is away.
-  let pub = 0; const done = () => store.get('kp.' + app.table.key, {}) || {}, tried = new WeakMap();
-  async function publish() {
-    if (pub || !app.isGM || !app.net?.tag) return; pub = 1; const n = app.net; n.onAside = (u, k) => { if (app.net !== n) return; const d = done(); (d[u] ||= {})[k] = Date.now(); store.set('kp.' + app.table.key, d); };
-    try { for (const k of [...OWN.keys()]) { if (app.net !== n || !pics.has(k)) continue; const d = done(), to = [...n.links.values()].filter(l => l.ws?.readyState === 1 && !(Date.now() - d[l.url]?.[k] < 12096e5) && !tried.get(l.ws)?.has(k)); if (!to.length) continue; const s = await n.aside(k, message(k)); for (const l of to) if (l.ws.readyState === 1) { if (!tried.has(l.ws)) tried.set(l.ws, new Set()); tried.get(l.ws).add(k); l.ws.send(s); } await new Promise(r => setTimeout(r, 1000)); } } finally { pub = 0; if (app.net && app.net !== n) publish(); }
-  }
+  app.on('link', () => fetchAll(true));
+  const queue = [], told = new Map(); let busy = false; const turn = (from, n) => { const gm = app.table.gm, l = [...new Set([...app.people.keys(), app.me])].filter(k => k !== from).sort((a, b) => (b === gm) - (a === gm) || (a < b ? -1 : 1)); return l[n % l.length] === app.me; };
+  app.msg.kask = (m, from) => { if (!Array.isArray(m.l) || !app.int(m.n, 0, 20) || !turn(from, m.n)) return; for (const k of m.l.slice(0, m.f ? 1 : MAX)) { const id = k + from + !!m.f; if (!OWN.has(k) || Date.now() - (told.get(id) || 0) < (m.f ? 10000 : 2500)) continue; told.set(id, Date.now()); queue.push({ k, from, file: !!m.f }); } if (!busy) answer(); };
+  async function answer() { busy = true; for (let q; (q = queue.shift());) { const { k, from } = q, d = pics.get(k), b = q.file && await get('glb', k); if (b) app.send({ t: 'kfile', k, d: b64(new Uint8Array(b)) }, from); else if (d && !q.file) app.send({ t: 'kpic', k, p: d.p, d: b64(d.b) }, from); await new Promise(ok => setTimeout(ok, 60)); } busy = false; }
+  let checking = 0; app.msg.kpic = async m => { if (!OWN.has(m.k) || pics.has(m.k) || checking > 8) return; const q = unpack(m, OWN.get(m.k)); if (!q) return; checking++; try { if (await take(m.k, q)) { stash(m.k, pics.get(m.k)); if (!missing().length) fetchAll(true); } } finally { checking--; } };
+  app.msg.kfile = async m => { const g = OWN.get(m.k)?.g; if (!g || solid.has(m.k) || typeof m.d !== 'string' || m.d.length > GLB * 4 / 3 + 4) return; let b; try { b = un64(m.d).buffer; } catch { return; } if (await hash(b) !== g) return; await put('glb', m.k, b); await making.get(m.k); await solidify(m.k, b); for (const k of (await keysOf('glb')).filter(k => !OWN.has(k) && !mine.has(k))) drop('glb', k); fetchAll(true); };
 
   // The GM's collection ------------------------------------------------------
-  (async () => { for (const k of (await keysOf('mine')).slice(0, MINE)) { const q = await get('mine', k); if (q && ID.test(k)) { mine.set(k, { n: clip(String(q.n), 20) || 'Mini', s: q.s, c: q.c, g: !!q.g }); await take(k, q); } } if (app.isGM) { for (const k of OWN.keys()) solidify(k); app.drawStrip(); } })();
-  function register(k) { if (OWN.has(k)) return true; if (OWN.size >= MAX) { toast(`A table holds ${MAX} of your own minis. Delete one first.`); return false; } const q = mine.get(k); OWN.set(k, { n: q.n, s: q.s, c: q.c }); dress(k); return true; }
-  function add(k) { const fresh = !OWN.has(k); if (!register(k)) return; if (fresh) at = Math.max(Date.now(), at + 1); app.dropMini(k); if (fresh) publish(); }
+  (async () => { for (const k of (await keysOf('mine')).slice(0, MINE)) { const q = await get('mine', k); if (q && ID.test(k)) { mine.set(k, { n: clip(String(q.n), 20) || 'Mini', s: q.s, c: q.c, g: q.g }); await take(k, q); } } if (app.isGM) app.drawStrip(); })();
+  function register(k) { if (OWN.has(k)) return true; if (OWN.size >= MAX) { toast(`A table holds ${MAX} of your own minis. Delete one first.`); return false; } const q = mine.get(k); OWN.set(k, { n: q.n, s: q.s, c: q.c, g: q.g }); dress(k); return true; }
+  function add(k) { const fresh = !OWN.has(k); if (!register(k)) return; if (fresh) at = Math.max(Date.now(), at + 1); app.dropMini(k); }
   app.miniStrip = () => /* first in the row, and it stays there; then your own, the newest first */ [btn(I.own + 'Your own', manage, 'own-new', 'Your own minis')].concat([...new Set([...OWN.keys(), ...mine.keys()])].reverse().map(k => btn(`<img alt="" draggable="false" src="${app.thumb(k)}">`, () => add(k), '', 'Add ' + info(k).n)));
   async function keepMine(q, glb) {
     const k = await idOf(q); if (!mine.has(k) && mine.size >= MINE) throw Error(`You can keep ${MINE} of your own minis. Delete one first.`); if (!await take(k, q)) throw Error('This picture could not be used. Try another one.');
-    mine.set(k, { n: q.n, s: q.s, c: q.c, g: !!glb }); if (glb) await put('glb', k, glb); await put('mine', k, { n: q.n, s: q.s, c: q.c, p: q.p, b: q.b, g: !!glb }); return k;
+    const g = glb ? await hash(glb) : ''; mine.set(k, { n: q.n, s: q.s, c: q.c, g }); if (glb) await put('glb', k, glb); await put('mine', k, { n: q.n, s: q.s, c: q.c, p: q.p, b: q.b, g }); return k;
   }
   function manage() {
     const say = el('div', { className: 'msg', role: 'status' }), pick = (accept, f) => { const i = el('input', { type: 'file', accept, hidden: true, onchange: async () => { const q = i.files[0]; i.value = ''; if (!q) return; say.textContent = app.t('One moment…'); try { await f(q); } catch (e) { say.textContent = app.t(e.message); } } }); return i; };
     const a = pick('image/*', async f => editor(await openPicture(f), f.name)), b = pick('.glb,model/gltf-binary', async f => { const raw = await openGlb(f); editor(raw.shot, f.name, raw.buf); });
     const list = el('div', { className: 'own-list' }, ...[...new Set([...OWN.keys(), ...mine.keys()])].map(k => { const n = el('input', { value: info(k).n, maxLength: 20, 'aria-label': 'Name', className: 'fill', onchange: () => { rename(k, n.value = clip(n.value, 20) || info(k).n); manage(); } }); return el('div', { className: 'line' }, el('img', { alt: '', src: app.thumb(k) }), n, btn(I.trash, () => ask(k), '', 'Delete ' + info(k).n)); }));
-    sheet('Your own minis', el('p', { textContent: 'Turn a photo or drawing into a standing card. Everyone at the table sees it.' }), el('div', { className: 'line' }, btn('From a picture', () => a.click(), 'btn go'), btn('From a 3D file', () => b.click(), 'btn')), a, b, say, el('p', { textContent: 'A 3D file (.glb) stays on this device, because it is too large to send. You see the 3D mini, the others see a card with a picture of it.' }), list.children.length ? el('h3', { textContent: 'Your collection' }) : null, list);
+    sheet('Your own minis', el('p', { textContent: 'Turn a photo or drawing into a standing card. Everyone at the table sees it.' }), el('div', { className: 'line' }, btn('From a picture', () => a.click(), 'btn go'), btn('From a 3D file', () => b.click(), 'btn')), a, b, say, el('p', { textContent: 'A 3D file (.glb) goes to everyone at the table. Until it has arrived they see a card with a picture of it.' }), list.children.length ? el('h3', { textContent: 'Your collection' }) : null, list);
   }
   // Without the editor, for Claude: the figure as large as fits, with a paper edge.
   async function make(f, name, s = 0) {
     const h = new TextDecoder().decode(await f.slice(0, 4).arrayBuffer()), glb = h === 'glTF' ? await openGlb(f) : null, src = glb ? glb.shot : await openPicture(f), fig = figure(src), { c, cut } = printed(src, fig, s, INKS[0], fitted(src, fig, s)), n = clip(String(name ?? ''), 20) || 'Mini';
-    const k = await keepMine({ n, s, c: INKS[0], p: cut, b: await squeeze(c) }, glb?.buf); if (OWN.has(k)) { OWN.get(k).n = n; return k; } if (!register(k)) throw Error(`A table holds ${MAX} of your own minis. Delete one first.`); changed(); publish(); return k;
+    const k = await keepMine({ n, s, c: INKS[0], p: cut, b: await squeeze(c) }, glb?.buf); if (OWN.has(k)) { OWN.get(k).n = n; return k; } if (!register(k)) throw Error(`A table holds ${MAX} of your own minis. Delete one first.`); changed(); return k;
   }
   async function rename(k, n) { const q = mine.get(k); if (OWN.has(k)) { OWN.get(k).n = n; changed(); } if (!pics.has(k)) dress(k); if (q) { q.n = n; const r = await get('mine', k); if (r) put('mine', k, { ...r, n }); } app.drawStrip(); }
   async function remove(k) {
     const on = [...w.minis.values()].filter(m => m.k === k); for (const m of on) w.minis.delete(m.id); if (on.some(m => m.id === app.selected)) app.select(null); const here = OWN.delete(k); mine.delete(k); forget(k); drop('mine', k); drop('glb', k); drop('pics', k); stage.syncMinis();
-    if (here) { changed(); const d = done(); for (const l of Object.values(d)) delete l[k]; store.set('kp.' + app.table.key, d); if (app.net) app.net.push(await app.net.aside(k, { t: 'kpic' })); } app.drawStrip();
+    if (here) changed(); app.drawStrip();
   }
   function ask(k) {
     const on = [...w.minis.values()].filter(m => m.k === k), n = info(k).n;
@@ -195,7 +190,7 @@ export default function (app) {
     }, 'btn') : null; if (off && !easy) here().then(h => { if (h) off.textContent = app.t('Remove background'); });
     const hand = btn('Crop and erase', () => retouch(app, pic, again, () => again(pic)), 'btn');
     let going = false; const save = btn('Add to the table', async () => { if (going) return; going = true; say.textContent = ''; try { const c = print(), p = cut, q = { n: clip(name.value, 20) || 'Mini', s, c: ink, p, b: await squeeze(c) }, id = await keepMine(q, glb); if (OWN.has(id)) OWN.get(id).n = q.n; $close(); add(id); app.drawStrip(); } catch (e) { say.textContent = app.t(e.message); } going = false; }, 'btn go');
-    sheet(glb ? 'The card others see' : 'Make a mini', glb ? el('p', { textContent: 'You see the 3D mini on this device. Everyone else sees this card.' }) : null, view, zoom, el('div', { className: 'line' }, off, hand), bar, el('label', { textContent: 'Shape' }), shapes, el('label', { textContent: 'Edge' }), inks, el('label', { htmlFor: 'ownn', textContent: 'Name' }), name, say, save); fit();
+    sheet(glb ? 'Its card' : 'Make a mini', glb ? el('p', { textContent: 'The others see this card until the 3D mini has reached them.' }) : null, view, zoom, el('div', { className: 'line' }, off, hand), bar, el('label', { textContent: 'Shape' }), shapes, el('label', { textContent: 'Edge' }), inks, el('label', { htmlFor: 'ownn', textContent: 'Name' }), name, say, save); fit();
   }
   const $close = () => app.$('sheet').close();
 
@@ -224,13 +219,15 @@ export default function (app) {
       const cam = new THREE.PerspectiveCamera(26, 0.8, 0.05, 50), a = 0.35; cam.position.set(mid.x + Math.sin(a) * R * 5.4, mid.y + R * 0.9, mid.z + Math.cos(a) * R * 5.4); cam.lookAt(mid); r.render(s, cam); const shot = canvas(416, 520); shot.getContext('2d').drawImage(cv, 0, 0); return { shot, buf };
     } finally { m.traverse(o => { o.geometry?.dispose(); o.material?.map?.dispose(); o.material?.dispose(); }); r.dispose(); r.forceContextLoss(); }
   }
-  async function solidify(k) { if (solid.has(k) || !mine.get(k)?.g) return; solid.add(k); const b = await get('glb', k); try { if (!b) throw 0; const m = await modelOf(b); if (OWN.has(k) && app.isGM) return show(k, m); } catch { /* the card will do */ } solid.delete(k); }
+  const making = new Map(); /** Shows a kind in 3D when its file is here. Once at a time for each. */
+  function solidify(k, b) { if (!making.has(k)) making.set(k, build3D(k, b).finally(() => making.delete(k))); return making.get(k); }
+  async function build3D(k, b) { const g = OWN.get(k)?.g; if (!g || solid.has(k)) return; try { b ||= await get('glb', k); if (!b || await hash(b) !== g) return; const m = await modelOf(b); if (!OWN.has(k)) return; solid.add(k); show(k, m); } catch { /* the card will do */ } }
 
   // For scene files ----------------------------------------------------------
   app.minis = {
     make, remove,
-    list: () => [...OWN].map(([id, q]) => ({ id, ...q, have: pics.has(id) })),
+    list: () => [...OWN].map(([id, q]) => ({ id, ...q, have: pics.has(id), solid: solid.has(id) })),
     pack: (ids = [...OWN.keys()]) => ({ v: 1, l: ids.filter(k => info(k) && pics.has(k)).slice(0, MAX).map(k => { const q = pics.get(k); return { n: info(k).n, s: q.s, c: q.c, p: q.p, d: b64(q.b) }; }) }),
-    async load(d) { const got = []; if (!app.isGM || !Array.isArray(d?.l)) return got; let fresh = false; for (const r of d.l.slice(0, MAX)) { if (!r || ![0, 1, 2].includes(r.s) || !HEX.test(r.c) || !cleanCut(r.p)) continue; const q = unpack(r, r); if (!q) continue; q.n = clip(String(r.n ?? ''), 20) || 'Mini'; const k = await idOf(q); if (!await take(k, q)) continue; stash(k, q); if (!OWN.has(k)) { if (OWN.size >= MAX) continue; OWN.set(k, { n: q.n, s: q.s, c: q.c }); fresh = true; } dress(k); got.push(k); } if (fresh) changed(); if (got.length) publish(); return got; },
+    async load(d) { const got = []; if (!app.isGM || !Array.isArray(d?.l)) return got; let fresh = false; for (const r of d.l.slice(0, MAX)) { if (!r || ![0, 1, 2].includes(r.s) || !HEX.test(r.c) || !cleanCut(r.p)) continue; const q = unpack(r, r); if (!q) continue; q.n = clip(String(r.n ?? ''), 20) || 'Mini'; const k = await idOf(q); if (!await take(k, q)) continue; stash(k, q); if (!OWN.has(k)) { if (OWN.size >= MAX) continue; OWN.set(k, { n: q.n, s: q.s, c: q.c, g: mine.get(k)?.g || '' }); fresh = true; } dress(k); got.push(k); } if (fresh) changed(); return got; },
   };
 }

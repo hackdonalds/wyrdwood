@@ -4,7 +4,7 @@ export const id = 'dungeon', name = 'Dungeon', about = 'Cells, a crypt and a thr
 export function make() {
   const k = kit('du'), { p, back, inner } = k, x3 = 3, h = 1.5;
   k.path([14.5, 40, 15.4, 33, 16, 29, 16, 26.6], 1.3, 0);
-  let A = k.house(11.95, 14, 17.9, 18, h, 3), B = k.house(24.85, 14, 9.1, 18, h, 3), C = k.house(16, 24.4, 6, 4, h, 3), D = k.house(7.4, 25, 6.4, 5.2, h, 3); const T = k.house(28.8, 6, 5.6, 5.6, 3, 3, { rd: 1 });
+  let A = k.house(11.95, 14, 17.9, 18, h, 3), B = k.house(24.85, 14, 9.1, 18, h, 3), C = k.house(16, 24.4, 6, 4, h, 3), D = k.house(7.4, 25, 6.4, 5.2, h, 3); k.house(28.8, 6, 5.6, 5.6, 3, 3, { rd: 1 });
   k.blind(A); k.blind(B); k.blind(C, [0, 0]); k.blind(D);
   // West: three cells, their guards, the mess
   inner(A, 12.5, 5, 12.5, 23, [12.5, 9.8], [12.5, 14.2], [12.5, 20]); inner(A, x3, 8.4, 12.5, 8.4, [4.6, 8.4], [7.7, 8.4], [10.9, 8.4]); inner(A, 6.1, 5, 6.1, 8.4); inner(A, 9.3, 5, 9.3, 8.4); inner(A, x3, 11.3, 12.5, 11.3, [8.6, 11.3]); inner(A, x3, 17, 12.5, 17, [5, 17]);

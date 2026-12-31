@@ -1,9 +1,9 @@
 // Small lives that are only for show: a cat or two, and boats that ride the water. Every player sees their own; nothing here is sent, picked up or saved.
 import * as THREE from 'three';
-import { Geo, M, tint } from './geo.js';
+import { M } from './geo.js';
 import { route } from './walk.js';
 import { SIZE } from './rooms.js';
-import { clamp, edges, inside, storeys, roofRise } from './world.js';
+import { clamp, inside, storeys, roofRise } from './world.js';
 const FUR = [[0xc9803c, 0xf0dcc0], [0x3b3a3f, 0xd9d5cc], [0x9a938a, 0xe8e2d6], [0xefe6d8, 0xd08a4a]];
 
 function cat(g, i) { // body with head, four legs, tail

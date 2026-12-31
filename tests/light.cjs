@@ -1,8 +1,8 @@
 // Light on the phone: how often a picture is drawn, what is drawn again for it, how the camera runs out, and what a first visit fetches.
 const{chromium}=require('playwright'),fs=require('fs'),path=require('path');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':typeof x==='string'?x:JSON.stringify(x))};
 (async()=>{const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({viewport:{width:390,height:760},hasTouch:true,isMobile:true}),got=[];
-await c.addInitScript(()=>{localStorage['lh.relays']='["ws://localhost:1"]'});const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>{bad++;console.log('ERR',e.stack)});p.on('request',r=>got.push(r.url().split('/').pop()));
-await p.goto('http://localhost:'+(process.env.PORT||4173)+'/?debug',{timeout:60000});await p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000});await p.waitForFunction(()=>!document.getElementById('splash'));
+const p=await c.newPage();p.setDefaultTimeout(20000);p.on('pageerror',e=>{bad++;console.log('ERR',e.stack)});p.on('request',r=>got.push(r.url().split('/').pop()));
+await p.goto('http://localhost:'+(process.env.PORT||8000)+'/?debug',{timeout:60000});await p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000});await p.waitForFunction(()=>!document.getElementById('splash'));
 ck('the AI agent, the maps and the QR code wait until they are wanted',!got.some(n=>/^(agent|maps|qrcode)-/.test(n)),got.filter(n=>/\.js/.test(n)));
 const r=await p.evaluate(()=>{const s=__lh.stage,o=s.orbit,R={};s.gov=null;s.r.setAnimationLoop(null);let T=performance.now()+1000,n=0,casts=0;performance.now=()=>T;const d=s.lens.draw;s.lens.draw=()=>{n++;return false};s.ao.draw=()=>{};const go=(hz,sec,f)=>{n=0;const c0=s.casts||0;for(let i=0;i<hz*sec;i++){T+=1000/hz;f?.();s.step(T)}casts=(s.casts||0)-c0;return n/sec};
 __lh.setSky({m:0,run:0,h:15,wx:'clear'});s.poke();go(120,3);const turn=()=>{s.poke();o.yaw+=.004;s.moveCam()};R.fast=go(120,2,turn);R.at60=(go(60,1),go(60,2,turn));R.idle=(go(60,2),go(60,2));T+=31000;R.quiet=(go(60,1),go(60,4));s.poke();R.back=go(60,2);

@@ -15,8 +15,5 @@ export default function (app) {
   }
   let maps = null; const load = () => maps ||= import('../maps/index.js').catch(e => { maps = null; throw e; }); // fetched when the menu that leads here opens
   app.maps = async () => { let MAPS; try { ({ MAPS } = await load()); } catch { return app.toast('This map could not be opened. Nothing was changed.'); } return app.sheet('New scene', el('p', { textContent: 'Pick a map and everyone at the table sees it. The board you have now is kept in your scenes first.' }), app.scenes.bring(), el('div', { className: 'maps' }, ...[...MAPS, blank].map(m => { const b = btn('', () => open(m, b), 'map'); b.append(el('img', { src: pic(m.id), alt: '', width: 184, height: 138 }), el('b', { textContent: m.name }), el('small', { textContent: m.about })); return b; }))); };
-  /** A ready-made map by name or id, as a scene to offer. */
-  app.mapScene = async n => { const { MAPS } = await load(), s = String(n || '').toLowerCase(), m = s && (MAPS.find(m => m.id === s || m.name.toLowerCase() === s || app.t(m.name).toLowerCase() === s) || MAPS.find(m => m.name.toLowerCase().includes(s) || app.t(m.name).toLowerCase().includes(s))); return m ? { n: m.name, s: m.make(), k: m.secret?.(app.lang) } : null; };
-  app.mapNames = async () => (await load()).MAPS.map(m => m.name);
   app.menu.push(() => app.isGM ? (load().catch(() => {}), [el('h3', { textContent: 'New scene' }), el('p', { textContent: 'Start from a dungeon, a town, a castle and more, or from an empty field.' }), el('div', { className: 'line' }, btn('Choose a map', app.maps, 'btn go'))]) : null);
 }

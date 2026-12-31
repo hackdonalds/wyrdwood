@@ -1,0 +1,20 @@
+# Keeps the game running on a Linux machine, also after a restart. See "Put it online" in README.md.
+[Unit]
+Description=Wyrdwood
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/wyrdwood
+ExecStart=/usr/local/bin/bun server/index.js
+Environment=PORT=8000
+DynamicUser=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+NoNewPrivileges=yes
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -39,14 +39,14 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 - **Elements:** fire spreads and leaves ruins, ice bridges a river, lightning runs through water. One undo repairs it all.
 - **Dice** are real 3D dice that bounce off your walls. A natural 20 gets the slow-motion it deserves.
 - **Fights:** attacks rolled on one card, where the GM says with a tap whether they hit; turn order with rounds, conditions that show on the minis (ice, flames, chains, stars…), hit points, spell areas in exact feet that say who is hit, and a ruler everyone sees.
-- **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file.
+- **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file that everyone at the table sees in 3D.
 - **Game master tools:** fog of war that you brush away or that opens as the heroes walk, rolls you ask players for, hidden rolls, private notes, the hour and weather, a title card on every screen, and a shelf of scenes to switch between or save as files.
 - **Direct:** a third mode for telling the story. A remote plays the next cue with one tap, your notes stay beside the board, the heroes are one tap away, pins on the board play a cue and bring every camera there, a cue turns up when a hero comes near its pin, and Stop silences every device. The eye brings everybody's camera to your view.
 - **Sounds:** a soundtrack of fourteen tracks that blend into each other, and a board of sound effects that pile up. Play them on every device, only on the TV or only on yours, let the music follow the game, or give a cue its own.
 - **On a TV:** open the TV link on any device plugged into a television. It shows what players see, without buttons, and you move its camera, let it wander, or keep it dark.
 - **Cues:** moments you prepared, such as a title, words read aloud, a sound and a sky, played on every screen with one tap.
 - **A Christmas story to play:** pick *Christmas village* under New scene. Notes, secrets and cues are in it, for about two hours with the family.
-- **Your table, your guests.** Remove a player and the invite link changes; the others follow by themselves.
+- **Your table, your guests.** Give the table a name, take a player off it, and copy a link that makes you the game master on another device too.
 
 ## Set the mood in one tap
 
@@ -60,49 +60,53 @@ A Christmas mood brings snow, bells and carols. Any hour, six kinds of weather a
 2. Tap **Invite** and share the link or QR code.
 3. Players open it on their phones. No accounts, no installs.
 
-Tables sync, encrypted, over public [Nostr](https://nostr.com) relays, so there is no game server. The key is only in the invite link: anyone with the link can join.
+Boards, scenes, notes and minis are saved in your browser. The server passes on what happens at a table, and keeps the tables that are in use in memory: players can join and play on while the GM is away. A table that nobody used for half a day is forgotten there; it comes back when the GM opens the game.
 
 > [!NOTE]
-> The GM's key lives in the browser that made the table. Clearing that browser's data gives up GM rights to it. Fog is applied on each player's device, so a player with developer tools could look behind it.
+> Being the GM of a table is tied to the browser that made it. Copy "the link for me" under Invite to be the GM elsewhere as well, or to keep a way back. Fog is applied on each player's device, so a player with developer tools could look behind it.
 
 ## Run it yourself
 
+You need [Node](https://nodejs.org) to build it and [Bun](https://bun.sh) to run it.
+
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm run build    # static files in dist/, for any HTTPS host
+npm run build    # the game, in dist/
+npm start        # the server, on http://localhost:8000 (PORT, HOST and DIR can be set)
+npm run dev      # or, to work on it: vite on http://localhost:5173, with the server behind it
 ```
 
-Every push to `main` deploys to GitHub Pages.
+### Put it online
 
-## The AI helper
+One process serves the game, connects the tables and lets AI agents in. It has to be reached over HTTPS, and there may only be one of it, as it knows the tables in memory. On a Linux machine with systemd, such as a VM of [exe.dev](https://exe.dev):
 
-<p align="center"><img src="docs/ai.jpg" alt="The helper stages an ambush while play goes on; the innkeeper speaks Turkish to one player; another reads the story in Lithuanian" width="100%"></p>
+```bash
+sudo git clone https://github.com/hackdonalds/wyrdwood /opt/wyrdwood && cd /opt/wyrdwood
+sudo npm ci && sudo npm run build
+sudo cp server/wyrdwood.service /etc/systemd/system/ && sudo systemctl enable --now wyrdwood
+```
 
-Open the menu and tap **Connect an AI** (game master only). OpenRouter connects with one tap; any other service that speaks OpenAI's chat format and allows web pages works with its address, key and model. The default model is a quick and cheap one: most requests take one to five seconds and cost a fraction of a cent.
+After an update, build again and run `sudo systemctl restart wyrdwood`. Tables that are open connect again by themselves within seconds.
 
-Then tap the ember and say what should happen: *"Two goblins ambush them at the bridge"*, *"Add a smithy next to the tavern"*, *"Let the innkeeper refuse, but nervously"*, *"What happened so far?"*, *"Play the wolves"*, *"Write a cue for when they open the chest"*, *"Make the TV dark"*. It runs in the background while everyone plays on.
+## Let Claude be the game master
 
-A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answers.
+<p align="center"><img src="docs/claude.jpg" alt="The code for Claude; an ambush that Claude stages while play goes on; the innkeeper speaks Turkish to one player" width="100%"></p>
 
-## Game master from the Claude app
+Run the table from the Claude app on your phone, or be the GM yourself with Claude as your right hand: *"Two goblins ambush them at the bridge"*, *"Make it a stormy night"*, *"Let the innkeeper refuse, but nervously"*, *"Sculpt a stone golem with a lantern and put it by the well"*. Claude sees the board, takes pictures of it, and does whatever a game master can do by hand. What it tells is written in every language at the table.
 
-Run the table from the Claude app on your phone: *"Two goblins ambush them at the bridge"*, *"Make it a stormy night"*, *"Sculpt a stone golem with a lantern and put it by the well"*. Claude sees the board, takes pictures of it, and can do whatever a game master can by hand. It needs no AI account in the game.
+1. Once: on claude.ai, open Settings, then Connectors, and add a custom connector with the address of the game and `/mcp` at the end. It works in the app on your phone too.
+2. In the game, open the menu, then **Claude**, and tap **Let Claude in**. You get a code such as `K7QM-4XPD`.
+3. Tell Claude: *"Join my Wyrdwood table with the code K7QM-4XPD."* It answers with the name of the table. Another code is another table.
 
-1. Put the connector in [`mcp/`](mcp) on your own Cloudflare account: `npx wrangler deploy -c mcp/wrangler.jsonc`.
-2. Open the game on a laptop or tablet that stays on. Menu → **Claude app** → enter the address of the connector. You get a code.
-3. On claude.ai, add a custom connector with the address of yours and `/mcp` at the end, choose Connect and type the code. It then works in the app on your phone too.
+A badge on the board shows whether Claude can reach the table and what it is doing. *Undo the last one* takes back what it did. A new code shuts out whoever had the old one.
 
-Claude plays at the table that is open in the browser that gave the code; if there are several tabs, the one opened last. A phone stops web pages in the background, so the game cannot run on the phone you talk to Claude on. Opening another map, deleting things and removing players is asked on the screen of the game, unless you turn on *Full control* there. Models Claude makes or fetches are 3D on that device; players see a card with their picture.
+- You can put the game away, or close it: switch from the browser to the Claude app on the same phone, and Claude goes on. Nobody has to be connected. When you come back, the board shows what it did.
+- Four things need the game open on your device, as they are drawn or kept there: pictures of the board, your camera, new models, and your saved scenes. Without it, players also cannot pick up, search or throw things.
+- The table has to be opened in the game again after half a day without use, or when the server was restarted.
+- Claude does things at once. The board is saved to your scenes before another one opens; before it deletes something or removes a player it is told to check with you in the chat.
+- Claude acts when you write to it. It does not listen in by itself: after a roll, or when a player says something, tell it to go on.
 
-## Voices
-
-Characters and the narrator are read aloud on every player's device, each in their own language. Out of the box each device uses its own voices. For lifelike ones the game master picks [ElevenLabs](https://elevenlabs.io) or [Fish Audio](https://fish.audio) under **Voices** in the menu and enters a key:
-
-- The key stays on the game master's device, encrypted. That device makes the sound and sends it to the players, encrypted like the rest of the table.
-- Each character keeps one voice; pick another on its panel. Copies of real people's voices are never given out by themselves.
-- Every language at the table is made and paid for separately. With Eleven v4 Turbo a character of text costs half a credit. Fish Audio has a free model, which takes 10 to 15 seconds before it speaks, and a paid one. Lines typed by players use the voice of the device.
-- Moods go in the text: `[angry] Get out! [whispering] They are listening.`
+Any other agent that speaks MCP over HTTP works in the same way.
 
 ## Minis of your own
 
@@ -110,7 +114,7 @@ Turn a photo or drawing into a standing card. Crop it, rub parts away or take th
 
 ## Languages
 
-English, Turkish and Lithuanian. To add one, write `src/i18n/<code>.js` with the same keys as `tr.js` and add a line to `LANGS` in `src/i18n/index.js`. The AI helper picks the new language up by itself. `npm test -- lang` finds texts that were missed or do not fit.
+English, Turkish and Lithuanian. To add one, write `src/i18n/<code>.js` with the same keys as `tr.js` and add a line to `src/i18n/langs.js`. Agents pick the new language up by themselves. `npm test -- lang` finds texts that were missed or do not fit.
 
 <details>
 <summary><b>How the code fits together</b></summary>
@@ -129,21 +133,22 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/director.js` | The camera moves for dice, attacks and openings. |
 | `src/walk.js`, `src/folk.js`, `src/birds.js` | Routes for minis; cats, boats and birds. |
 | `src/sound.js`, `src/jukebox.js`, `src/tracks.js` | Ambient mix and one-shot sounds; the soundtrack, which blends from track to track; the lists of both. |
-| `src/net.js` | Nostr client. The default relays are at the top. |
+| `src/net.js` | The connection to the server. |
+| `server/` | The server, on Bun: who sits where (`tables`), a table in memory (`board`), agents over MCP (`mcp`), what they can do (`spec`), how (`tools`, `undo`, `plan`), files from the web for them (`bring`), the built game (`site`). |
+| `src/table/` | The rules that the game and the server share: minis, furniture that follows its house, turn order, cues, the story, voices. |
 | `src/quality.js` | Trades detail for speed on slow phones. |
 | `src/main.js` | Interface, touch input and table state. |
 | `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, attacks and hit points (`fight`), fog that opens (`scout`), asked rolls (`checks`), arriving players (`welcome`), carrying and secrets (`hands`), fire, ice and lightning (`elements`), conditions, notes, ruler, own minis, tour. |
-| `src/ai/` | The AI helper: the connection (`link`, `wire`), the agent (`agent`, on [pi-agent-core](https://github.com/earendil-works/pi)), what it can see and do (`tools`), translation (`words`), voices (`voice`). |
-| `mcp/worker.js`, `src/mods/claude.js`, `src/ai/claude.js` | The Claude app: the remote connector (a Cloudflare Worker), the tab's end of it, and the tools only Claude needs. |
+| `src/mods/agent.js` | An AI agent as the game sees it: the code, the badge, undo, and what needs a screen: pictures, models (`src/sculpt.js`), saved scenes. |
+| `src/voice/` | Reading aloud and listening with what the device has, and moods in a text. |
 | `src/mods/direct.js`, `src/mods/tv.js` | Direct mode, a layer over Play; and the screen that only watches. |
 | `src/i18n/` | The languages. |
 | `src/yule.js`, `src/chime.js`, `src/maps/tale.js` | Christmas: its props, its bells, and the story of its two maps. |
-| `src/maps/plan.js` | Turns a written plan into a map, or adds it to the board. |
 | `tests/` | Browser tests. `npm test` runs them all. |
 
-**Sync.** Live messages are ephemeral events (kind 21117); the GM's latest scene is a replaceable event (kind 30078), so players can join while the GM is away. Content is NIP-44 encrypted. Scene, time and weather changes only count when signed by the GM's key, and so does who controls which mini. Every device ignores moves for a mini the sender does not control.
+**Sync.** A table is a random name plus the id of its GM, both in the invite link. An id is the hash of a secret that only one browser has. The server checks the secret and marks every message with the true id of its sender, so nobody can speak for another. Scene, time, weather and who controls which mini only count when they come from the GM, and every device ignores moves for a mini the sender does not control. The server keeps the board up to date from the same messages, and the GM's device sends it the whole state after every change. If an agent changed the table meanwhile, that wins, and the other version goes to the GM's scenes. See `server/tables.js`, `server/board.js`, and `receive` and `fromServer` in `src/main.js`.
 
-**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/scene.js` and `KIND` in `src/maps/plan.js` (so the AI knows it), with a 112 px picture in `src/thumbs`. Its first base is set in `src/bases.js`, its voice in `src/mods/cast.js`.
+**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/table/mini.js` and `KIND` in `server/plan.js` (so agents know it), with a 112 px picture in `src/thumbs`. Its first base is set in `src/bases.js`, its voice in `src/table/cast.js`.
 
 </details>
 

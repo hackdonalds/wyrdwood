@@ -2,7 +2,7 @@
 // Every layer tiles. matA: colour multiplier (half of it, so 0.5 leaves the vertex colour alone) and height.
 // matB: normal, roughness, cavity.
 import * as THREE from 'three';
-export const LAYER = { stone: 0, wood: 1, plaster: 2, tile: 3, soil: 4, grass: 5, metal: 6 };
+// Layers of the texture: stone: 0, wood: 1, plaster: 2, tile: 3, soil: 4, grass: 5, metal: 6.
 const N = 512, NL = 7, VS = 'varying vec2 q;void main(){q=uv;gl_Position=vec4(position.xy,0.,1.);}';
 const LIB = `varying vec2 q;uniform float layer;
 uint H(uvec2 v){v=v*uvec2(1597334673u,3812015801u);uint n=(v.x^v.y)*1597334673u;n^=n>>15;return n*2246822519u;}

@@ -5,7 +5,7 @@
 @font-face{font-family:Almendra;font-weight:700;font-display:swap;src:url(./fonts/almendra-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F}
 @font-face{font-family:Almendra;font-weight:700;font-display:swap;src:url(./fonts/almendra-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2212}
 /* The interface is things on a game table: carved planks, parchment slips, a stone stair tower, brass and wax. */
-:root{--ink:#3a2314;--soft:#6d4f35;--line:#c5a26d;--wax:#a5273a;--wax2:#7c1828;--cream:#fbeccb;--brass:#dba63f;--brass2:#8d5d1b;--dark:#27150b;--green:#4c9a4a;
+:root{--ink:#3a2314;--soft:#6d4f35;--line:#c5a26d;--wax:#a5273a;--wax2:#7c1828;--cream:#fbeccb;--brass:#dba63f;--dark:#27150b;
  --disp:Almendra,'Alegreya Sans',serif;--wood:url(./ui/wood.webp);--paper:url(./ui/paper.webp);--stone:url(./ui/stone.webp);
  --l:max(8px,env(safe-area-inset-left));--r:max(8px,env(safe-area-inset-right));--t:max(8px,env(safe-area-inset-top));--b:max(8px,env(safe-area-inset-bottom));
  --drop:0 3px 0 #1c0e06,0 7px 12px #1c0e0670;
@@ -175,7 +175,6 @@ dialog h3{padding-top:12px;background:linear-gradient(90deg,#0000,#8a642f 20% 80
 dialog p{color:#5a3d26;margin:4px 0 10px}
 .btn{height:46px;border-radius:7px;font:700 18px/1 var(--disp);padding:0 16px;color:var(--cream);background:linear-gradient(#ffd79a33,#0000 40%,#0004),var(--wood);box-shadow:0 0 0 1.500px var(--dark),inset 0 1px 0 #e9b87877,0 3px 0 1px var(--dark);text-shadow:0 1px 1px #000a;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;margin-bottom:4px}
 .line{display:flex;gap:9px;align-items:center;margin-bottom:6px;flex-wrap:wrap}.line>.fill{flex:1}
-.relay{height:44px;gap:9px;border-bottom:1px solid var(--line);margin:0;flex-wrap:nowrap}.relay div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.relay small{display:block;color:var(--soft);font-size:13px;overflow:hidden;text-overflow:ellipsis}.relay button{width:44px;height:44px;display:grid;place-items:center;color:var(--soft)}
 .qr{width:min(56vw,30dvh,220px);display:block;margin:8px auto 14px;padding:9px;background:#fffaf0;box-shadow:0 0 0 2px var(--dark),0 0 0 6px var(--brass),0 0 0 7.500px var(--dark)}.qr svg{width:100%;height:auto}
 .seat{display:flex;align-items:baseline;gap:10px;margin-top:10px}.seat b{font:700 20px/26px var(--disp);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.seat small{color:var(--soft);font-size:15px}
 .give{display:flex;gap:4px;overflow-x:auto;margin:2px -6px 8px;padding:6px 6px 4px;scrollbar-width:none}.give button{flex:none;width:72px;display:flex;flex-direction:column;align-items:center;gap:3px;font-size:14px;line-height:16px;color:var(--ink);position:relative}
@@ -241,7 +240,7 @@ html:not(:lang(en)) #strip .pics button{white-space:normal;font-size:12px;line-h
 #strip .edge{align-self:start}#strip .col.fill>.wide{width:100%}
 .scroll.to-r{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 30px),#0003);mask:linear-gradient(90deg,#000 calc(100% - 30px),#0003)}.scroll.to-l{-webkit-mask:linear-gradient(90deg,#0003,#000 30px);mask:linear-gradient(90deg,#0003,#000 30px)}.scroll.to-l.to-r{-webkit-mask:linear-gradient(90deg,#0003,#000 30px calc(100% - 30px),#0003);mask:linear-gradient(90deg,#0003,#000 30px calc(100% - 30px),#0003)}
 #strip .tabs.to-r{-webkit-mask:linear-gradient(90deg,#000 calc(100% - 10px),#0003);mask:linear-gradient(90deg,#000 calc(100% - 10px),#0003)}#strip .tabs.to-l{-webkit-mask:linear-gradient(90deg,#0003,#000 10px);mask:linear-gradient(90deg,#0003,#000 10px)}#strip .tabs.to-l.to-r{-webkit-mask:linear-gradient(90deg,#0003,#000 10px calc(100% - 10px),#0003);mask:linear-gradient(90deg,#0003,#000 10px calc(100% - 10px),#0003)}
-.pulling :is(#labels,#spark,#floors){opacity:.15}.tag.down{opacity:.6}
+.pulling :is(#labels,#claude,#floors){opacity:.15}.tag.down{opacity:.6}
 .roll .hurts{font-weight:800}.roll .how{grid-column:2}
 /* Settings: one section open at a time */
 .quick{margin:14px 0 6px}.quick .btn{flex:1 1 auto}.back{margin:14px 0 0}
@@ -257,14 +256,16 @@ html:not(:lang(en)) .hero .acts button:not(.more) svg{display:none}
  #dock{max-width:760px;gap:5px;padding:6px 8px 8px}#dock button{height:64px;font-size:15px;line-height:16px;padding-bottom:5px}#dock svg{width:38px;height:38px}#dock .die svg{width:48px;height:48px}#dock .die b{font-size:21px}#dock .die:first-child b{font-size:19px}#dock .die:nth-child(2) b{font-size:22px}
  #strip{max-width:760px;bottom:calc(var(--b) + 87px)}#strip .toolbox{grid-template-columns:repeat(5,1fr)}#strip .toolbox button{height:62px;font-size:16px}#strip .pics button{width:72px;height:72px}#strip .pics{height:84px}#strip .pics img{width:60px;height:54px}
  .pod button{height:46px;min-width:48px;font-size:17px}#top>div:not(.me){height:52px}.seg button{height:41px;width:78px}.seg{font-size:20px}.pod .dial{width:64px;height:64px;margin-top:-4px}.dial .face{inset:13px}.dial .face svg{width:30px;height:30px}
- #floors{top:calc(var(--t) + 78px)}#spark{top:calc(var(--t) + 262px)}#turnbar{top:var(--t);left:50%;right:auto;width:440px;max-width:440px;transform:translateX(-50%);height:52px}body.fight #toast{top:calc(var(--t) + 66px)}#toast{top:calc(var(--t) + 74px)}
+ #floors{top:calc(var(--t) + 78px)}#claude{top:calc(var(--t) + 262px)}#turnbar{top:var(--t);left:50%;right:auto;width:440px;max-width:440px;transform:translateX(-50%);height:52px}body.fight #toast{top:calc(var(--t) + 66px)}#toast{top:calc(var(--t) + 74px)}
  .tag span{font-size:16px}
  dialog{inset:0 0 0 auto;margin:0;height:100%;max-height:none;max-width:440px;padding-inline:26px}dialog::before{margin-inline:-26px}dialog[open]{animation-name:side}dialog::backdrop{background:#1c0e0644}
 }
 @media(hover:hover) and (pointer:fine){
- #strip .row button:not(.on,.go,:disabled):hover,dialog .opts button:hover,.chips button:hover,.cdgrid button:not(.on):hover,.pad button:hover,.chipline .chip:hover{background-color:#dba63f55}
+ #strip .row button:not(.on,.go,:disabled):hover,dialog .opts button:hover,.cdgrid button:not(.on):hover,.pad button:hover,.chipline .chip:hover{background-color:#dba63f55}
  #dock button:not(.on,.die):hover,.pod:not(.seg) button:not(.dial):hover,.hero button:not(.hp):hover,#turnbar button:not(.go):hover,.do .plain:hover,.duel .set button:hover{background-color:#ffd79a38;border-radius:7px}
  #dock .die:hover svg{transform:translateY(-3px) scale(1.08)}#floors button:not(:disabled):hover{background:#fff4}#floors .cut.on:hover{background:var(--wax)}
- .btn:hover,.go:hover,#spark:hover i,.dial:hover,.me button:hover{filter:brightness(1.13)}.give button:not(.on):hover .token{opacity:1;filter:none}.sec>summary:hover{color:var(--wax)}
+ .btn:hover,.go:hover,#claude:hover i,.dial:hover,.me button:hover{filter:brightness(1.13)}.give button:not(.on):hover .token{opacity:1;filter:none}.sec>summary:hover{color:var(--wax)}
 }
 .hero:not(:has(.acts)) :is(.who,.life){flex-basis:100%}
+select{font:inherit;font-size:16px;height:44px;width:100%;color:inherit;background:#fff6;border:0;border-bottom:2px solid var(--soft);padding:0 8px;border-radius:4px 4px 0 0}
+#wait{position:fixed;z-index:3;left:50%;top:42%;translate:-50% -50%;width:max-content;max-width:calc(100vw - 40px);padding:16px 22px;display:grid;gap:12px;justify-items:center;text-align:center;color:var(--ink);background:var(--paper) 0 0/192px;border:2px solid var(--dark);border-radius:9px;box-shadow:inset 0 0 0 1px #fff5,var(--drop)}#wait[hidden]{display:none}#wait b{font:700 20px/25px var(--disp)}

@@ -3,7 +3,7 @@
 //   b building {x,z,a,w,d,h,st,rf,rd,p,ox,oz,o[]}   path/water/fence {p:[x,z,..],w,st}
 //   t trees {p:[x,z,size,kind,..]}                  p prop {x,z,a,f,t}
 // Objects are immutable: an edit replaces the object, so caches can key on it.
-export const UNSEEN = 7; // the condition Invisible, see mods/conditions.js
+export const CONDITIONS = ['Poisoned', 'Frozen', 'Stunned', 'Restrained', 'Frightened', 'Charmed', 'Blinded', 'Invisible', 'Unconscious', 'Concentrating', 'Blessed', 'Burning'], UNSEEN = 7; // the order is what is stored, so only ever add at the end; UNSEEN is the place of Invisible
 export const W = 32, F = 4, H = 1.5, FY = 0.05, FOG = 64;
 export const hash = (a, b = 0, c = 0, d = 0) => { let h = (a * 374761393 + b * 668265263 + c * 2147483647 + d * 1274126177) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h = Math.imul(h ^ (h >>> 15), 2246822519); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
 export const strHash = s => { let h = 7; for (let i = 0; i < s.length; i++) h = Math.imul(h, 31) + s.charCodeAt(i) | 0; return h; };
@@ -16,7 +16,7 @@ export const storeys = b => clamp(Math.round(b.h / H), 1, F);
 export const toLocal = (b, x, z) => { const c = Math.cos(b.a), s = Math.sin(b.a), dx = x - b.x, dz = z - b.z; return [dx * c - dz * s, dx * s + dz * c]; };
 export const toWorld = (b, u, w) => { const c = Math.cos(b.a), s = Math.sin(b.a); return [b.x + u * c + w * s, b.z - u * s + w * c]; };
 export const inside = (b, x, z, grow = 0) => { const [u, w] = toLocal(b, x, z); return b.rd ? Math.hypot(u, w) < b.w / 2 + grow : Math.abs(u) < b.w / 2 + grow && Math.abs(w) < b.d / 2 + grow; };
-export const RSEG = 16;
+const RSEG = 16;
 export function edges(b) { // outline as walls: midpoint, outward angle, length
   if (b.rd) { const R = b.w / 2 * Math.cos(Math.PI / RSEG), L = b.w * Math.sin(Math.PI / RSEG); return Array.from({ length: RSEG }, (_, i) => { const a = b.a + i / RSEG * Math.PI * 2; return { i, x: b.x + Math.sin(a) * R, z: b.z + Math.cos(a) * R, a, L, ph: 0 }; }); }
   return [[0, b.d / 2, 0, b.w, b.ox], [b.w / 2, 0, 1, b.d, -b.oz], [0, -b.d / 2, 2, b.w, -b.ox], [-b.w / 2, 0, 3, b.d, b.oz]].map(([u, w, i, L, ph]) => { const [x, z] = toWorld(b, u, w); return { i, x, z, a: b.a + i * Math.PI / 2, L, ph }; });
@@ -160,11 +160,12 @@ export function cleanObj(o) { // scenes come over the network
   return null;
 }
 // Sky and weather, set by the GM. h: hour, wx: weather, run: clock running since `at`.
-export const WEATHER = ['clear', 'cloud', 'rain', 'storm', 'snow', 'fog'], SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'], FAIR = { h: 15, wx: 'clear', run: 0, at: 0, s: 1, m: 0, q: 0 }, DAY = 10 * 60000;
+const DAY = 10 * 60000;
+export const WEATHER = ['clear', 'cloud', 'rain', 'storm', 'snow', 'fog'], SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'], FAIR = { h: 15, wx: 'clear', run: 0, at: 0, s: 1, m: 0, q: 0 };
 export const cleanEnv = e => e && typeof e === 'object' ? { h: Number.isFinite(e.h) ? ((e.h % 24) + 24) % 24 : 15, wx: WEATHER.includes(e.wx) ? e.wx : 'clear', run: e.run ? 1 : 0, at: Number.isFinite(e.at) ? Math.min(e.at, Date.now() + 5000) : 0, s: [0, 1, 2, 3].includes(e.s) ? e.s : 1, m: [1, 2, 3, 4, 5].includes(e.m) ? e.m : 0, q: e.q ? 1 : 0 } : { ...FAIR };
 export const hourOf = e => (e.h + (e.run ? (Date.now() - e.at) / DAY * 24 : 0)) % 24;
 export function rle(a) { const o = []; for (let i = 0; i < a.length;) { let j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i].toString(36) + (j - i > 1 ? '*' + (j - i).toString(36) : '')); i = j; } return o.join(','); }
-export function unrle(s, out) { if (typeof s !== 'string') throw new Error('bad scene'); let i = 0; for (const t of s.split(',')) { const [v, n] = t.split('*'); let k = n ? parseInt(n, 36) : 1; const x = parseInt(v, 36); if (!(k > 0) || !(x >= 0) || i + k > out.length) throw new Error('bad scene'); while (k--) out[i++] = x; } if (i !== out.length) throw new Error('bad scene'); }
+function unrle(s, out) { if (typeof s !== 'string') throw new Error('bad scene'); let i = 0; for (const t of s.split(',')) { const [v, n] = t.split('*'); let k = n ? parseInt(n, 36) : 1; const x = parseInt(v, 36); if (!(k > 0) || !(x >= 0) || i + k > out.length) throw new Error('bad scene'); while (k--) out[i++] = x; } if (i !== out.length) throw new Error('bad scene'); }
 
 export const STYLE = { 1: { rf: 'gable', p: 1.05 }, 2: { rf: 'gable', p: 0.9 }, 3: { rf: 'flat', p: 1 }, 4: { rf: 'gable', p: 0.85 }, 5: { rf: 'gable', p: 1.3 } }, STYLES = ['Cottage', 'Stone', 'Castle', 'Log cabin', 'Plank house'], thick = st => [0, 0.16, 0.24, 0.3, 0.2, 0.15][st]; // wall thickness
 export const building = (x, z, a, w, d, h, st, more = {}) => ({ id: uid(), k: 'b', x: r3(x), z: r3(z), a: r3(a), w: r3(w), d: r3(d), h, st, rf: STYLE[st].rf, rd: 0, p: STYLE[st].p, ox: 0, oz: 0, o: [], ...more });

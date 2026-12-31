@@ -1,6 +1,6 @@
 // The soundtrack. One track at a time, and never a hard change: the next one comes in while the last one goes out. A track is joined to its own
 // beginning in the same way, so it goes on for as long as it is wanted. Tracks are fetched when they are first played.
-export const BLEND = 5; // seconds
+const BLEND = 5; // seconds
 const RATE = 32000; // unpacked at this rate, a track takes a third less memory than it would otherwise; there is little to hear above 16 kHz
 export class Jukebox {
   constructor(sound, url) { this.sound = sound; this.url = url; this.voices = []; this.bufs = new Map(); this.id = ''; this.vol = 0.6; this.asked = 0; this.last = 0; setInterval(() => this.tick(), 60); }

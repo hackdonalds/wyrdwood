@@ -6,7 +6,7 @@ import { SIZE } from '../rooms.js';
 import { SCORCH, ICE } from '../blaze.js';
 const SAFE = new Set(['well', 'fountain', 'rock', 'grave', 'anvil', 'statue', 'font', 'altar', 'brazier', 'forge', 'oven', 'fire', 'cauldron', 'alembic', 'orb', 'crystals', 'cage', 'armour', 'bath', 'snag', 'lamp', 'stairs', 'grindstone']), LAST = { t: 9, f: 6, p: 7, b: 22 }, MOST = 44;
 /** Everything that would burn, with where it is. A house is one thing, a fence or hedge many. */
-export function fuel(w) {
+function fuel(w) {
   const l = []; for (const t of w.of('t')) for (let i = 0; i < t.p.length; i += 4) l.push({ k: `t${t.p[i]},${t.p[i + 1]}`, kind: 't', x: t.p[i], z: t.p[i + 1], r: 0.42 * t.p[i + 2], h: 1.5 * t.p[i + 2] });
   for (const f of w.of('fence')) if (f.st) { let far = 1; const c = curve(f); c.forEach(([x, z], i) => { if (i) far += Math.hypot(x - c[i - 1][0], z - c[i - 1][1]); if (far < 0.9) return; far = 0; l.push({ k: `f${r2(x)},${r2(z)}`, kind: 'f', x, z, r: 0.34, h: 0.55 }); }); }
   for (const p of w.of('p')) if (!SAFE.has(p.t) && !w.surface(p.x, p.z, p.f).b) l.push({ k: 'p' + p.id, kind: 'p', id: p.id, x: p.x, z: p.z, r: Math.min(0.6, Math.max(...(SIZE[p.t] || [0.3]).slice(0, 2)) * 0.8), h: 0.6 });
@@ -23,7 +23,7 @@ export default app => {
   const icy = () => JSON.stringify(marks.filter(m => m[0] === ICE)); let ice = '[]';
   function show() { stage.blaze.scar(marks); const n = icy(); if (n !== ice) { ice = n; w.ice = marks.filter(m => m[0] === ICE).map(m => m.slice(1)); w.stale = true; stage.syncMinis(); } }
   function mark(k, x, z, r) { const near = marks.find(m => m[0] === k && Math.hypot(m[1] - x, m[2] - z) < (k === ICE ? 0.3 : 0.5) && m[3] >= r); if (!near) marks = [...marks, [k, r2(x), r2(z), r2(r)]].slice(-90); }
-  const tellMarks = () => { show(); app.send({ t: 'marks', l: marks }); app.keep(); };
+  const tellMarks = () => { show(); app.send({ t: 'marks', l: marks }); app.persist(); };
   app.shared.marks = { pack: () => marks.length ? marks : null, load(d) { marks = clean(d); show(); } };
   app.msg.marks = (m, from, gm) => { if (gm && m.bd === w.bd) { marks = clean(m.l); show(); app.persist(); } };
   app.rubOut = (x, z, r) => { const n = marks.filter(m => Math.hypot(m[1] - x, m[2] - z) > r + m[3] * 0.6); if (n.length === marks.length) return false; marks = n; show(); return true; }; // the eraser takes them away as well

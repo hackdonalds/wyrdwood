@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { W, F, H, FOG, hash, strHash, inside, nearCurve, curve, edges, storeys, clamp, roofRise, toLocal, innerWalls, clipEdge, fenceH } from './world.js';
+import { W, H, FOG, hash, strHash, inside, nearCurve, curve, edges, storeys, clamp, roofRise, toLocal, innerWalls, clipEdge, fenceH } from './world.js';
 import { Geo, M, settle } from './geo.js';
 import { Sky } from './sky.js';
 import { AO } from './ao.js';
@@ -21,7 +21,8 @@ import { Spells, Prints, within } from './fx.js';
 import { Blaze } from './blaze.js';
 import { buildHouse, lowIn, buildDoor, buildProp, propContext, buildFence, buildBridge, buildPath, shoreRocks, treeModel } from './build.js';
 
-export const KINDS = { knight: 'Knight', mage: 'Wizard', sorceress: 'Sorceress', ranger: 'Ranger', rogue: 'Rogue', dwarf: 'Dwarf', priest: 'Priest', bard: 'Bard', farmer: 'Farmer', villager: 'Villager', innkeeper: 'Innkeeper', merchant: 'Merchant', guard: 'Guard', queen: 'Queen', goblin: 'Goblin', orc: 'Orc', skeleton: 'Skeleton', ghost: 'Ghost', wolf: 'Wolf', spider: 'Giant spider', bear: 'Bear', troll: 'Troll', golem: 'Snow golem', dragon: 'Dragon', santa: 'Santa Claus', rudolph: 'Rudolph' };
+import { KINDS } from './table/mini.js';
+export { KINDS };
 const FIRST = ['knight', 'mage', 'goblin', 'skeleton'], TALL = { goblin: [0.92], dwarf: [0.92], wolf: [0.95, 1.35], spider: [0.8, 1.3], bear: [1.4, 1.25], troll: [1.5, 1.45], orc: [1.25, 1.25], dragon: [1.75, 1.6], golem: [1.15], ghost: [1.25], rudolph: [1.35, 1.2], santa: [1.2, 1.2] }; // height and width at most; the first ones come with the game, the others when they are needed
 export const OWN = new Map(); // kinds the GM made for this table: id → { n, s, c }, see mods/mymini.js
 const sizeOf = k => [TALL[k]?.[0] || 1.15, (TALL[k]?.[1] || 1.15) / 1.15];
@@ -254,7 +255,7 @@ export class Stage {
   settleCam() { // what follows from where the camera is: once per picture, however often it moved
     if (!this.camMoved) return; this.camMoved = false; const o = this.seat, el = this.seatEl;
     // The shadow map covers only what is on screen, so it sharpens as you move in.
-    const R = o.dist < 13 && !this.hero ? 11 : o.dist < 24 ? 17 : 26, st = R / 4, sx = Math.round(o.x / st) * st, sz = Math.round(o.z / st) * st, k = [R, sx, sz].join(), sun = this.sun;
+    const R = o.dist < 13 && !this.hero ? 11 : o.dist < 24 ? 17 : 26, st = R / 4, sx = Math.round(o.x / st) * st, sz = Math.round(o.z / st) * st, k = [R, sx, sz].join();
     if (k !== this.sunKey) { this.sunKey = k; this.sunBox = [R, sx, sz]; this.placeSun(); }
     this.u.uNear.value = o.dist * 0.72; for (const e of this.ents.values()) for (const m of [e.a, e.b]) { const c = m.geometry.boundingSphere?.center; if (c) m.userData.d = c.distanceToSquared(this.cam.position); }
     if (this.grove && (!this.seenAt || Math.hypot(o.x - this.seenAt[0], o.z - this.seenAt[1]) > 1.2 || Math.abs(o.yaw - this.seenAt[2]) > 0.06 || Math.abs(o.dist / this.seenAt[3] - 1) > 0.06 || el !== this.seenAt[4] && Math.abs(el - this.seenAt[4]) > 0.04)) this.recull = true;
@@ -305,7 +306,7 @@ export class Stage {
     this.smoke = []; this.fires = []; const lamps = []; for (const [k, e] of this.ents) if (e.out) { if (k[0] === 'b') this.smoke.push(...e.out); else if (k[0] === 'p' && e.a.visible && !e.peep) { this.fires.push(...e.out.fires); e.out.lights.forEach(([x, z, r, q, y, hue], i) => lamps.push([x, z, r, q, y, k.slice(1), k + '.' + i, hue, e.out.fires.length > 0])); } } this.lamps = lamps;
     lamps.push(...this.spells.lights, ...this.blaze.lights); this.fires.push(...this.blaze.hot); if (!lazy) { const gk = JSON.stringify(lamps) + cut + (cut && level) + bs.map(b => +w.lit(b.id)).join('') + [...peek.keys()] + this.doors.map(e => +w.open(e.d.id)).join('') + bs.map(ref).join() + [...w.openings.values()].map(l => l.length).join(); if (gk !== this.glowKey) { this.glowKey = gk; this.lamplight(lamps); } this.roofs(cut, level, bs); }
     const land = waters + '/' + paths; if (!lazy && land !== this.landKey) { this.landKey = land; this.shape(); } const lay = land + '/' + bs.map(ref).join() + '/' + w.of('t').map(ref).join() + '/' + w.of('fence').map(ref).join() + '/' + w.of('p').filter(p => !p.h && !p.f).map(ref).join(); if (!lazy && lay !== this.layKey) { this.layKey = lay; this.paint(); this.strewn = null; } const strewn = w.of('p').filter(p => !p.h && !p.f).map(ref).join(); if (!lazy && strewn !== this.strewn) { this.strewn = strewn; this.plant(now); }
-    { const H = [], cutH = cut ? (level + 1) * 1.5 + 0.1 : 99; for (const [k, e] of this.ents) if (e.glows?.length && e.a.visible && !e.peep) { const m = e.a; for (const [x, y, z, r, kd] of e.glows) { if (y > cutH || !kd && cut) continue; V1.set(x, y, z).applyMatrix4(m.matrixWorld); H.push([V1.x, V1.y, V1.z, r, kd]); } } for (const [x, y, z, on] of this.fires) H.push([x, y - 0.12, z, 0.95, 2]); this.halos.set(H); }
+    { const H = [], cutH = cut ? (level + 1) * 1.5 + 0.1 : 99; for (const e of this.ents.values()) if (e.glows?.length && e.a.visible && !e.peep) { const m = e.a; for (const [x, y, z, r, kd] of e.glows) { if (y > cutH || !kd && cut) continue; V1.set(x, y, z).applyMatrix4(m.matrixWorld); H.push([V1.x, V1.y, V1.z, r, kd]); } } for (const [x, y, z] of this.fires) H.push([x, y - 0.12, z, 0.95, 2]); this.halos.set(H); }
     this.coverDirty = true; this.hiKey = ''; this.cost = performance.now() - t0; this.builtAt = performance.now(); this.shadow(); if (this.more) { this.more = false; this.needBuild = true; }
   }
   // Between rebuilds a piece follows its house by moving the finished mesh.
@@ -557,7 +558,7 @@ export class Stage {
   near(d) { for (const e of this.anim) if (e.walk && !e.walk.hop && Math.hypot(e.root.position.x - d.cx, e.root.position.z - d.cz) < 0.95 && Math.abs(e.root.position.y - d.y) < 0.6) return true; return false; }
   // A door, a lamp or a window under the finger, if nothing stands in front of it
   pickSwitch(px, py) {
-    const { cut, level } = this.view, cam = this.cam.position, hb = this.pickBuilding(px, py), wall = hb ? cam.distanceTo(V1.set(hb.x, hb.y, hb.z)) : 1e9; let best = null; const offer = (id, k, x, y, z, r, a) => { if (!this.gm && this.w.fog[this.w.fogI(x, z)]) return; if (a !== undefined && Math.sin(a) * (cam.x - x) + Math.cos(a) * (cam.z - z) < 0.1 && !cut) return; const q = this.project({ x, y, z }), d = Math.hypot(q.x - px, q.y - py); if (d > r || best && d >= best.d || cam.distanceTo(V1.set(x, y, z)) > wall + 0.9) return; best = { id, k, d }; }, size = 300 / this.orbit.dist;
+    const { cut } = this.view, cam = this.cam.position, hb = this.pickBuilding(px, py), wall = hb ? cam.distanceTo(V1.set(hb.x, hb.y, hb.z)) : 1e9; let best = null; const offer = (id, k, x, y, z, r, a) => { if (!this.gm && this.w.fog[this.w.fogI(x, z)]) return; if (a !== undefined && Math.sin(a) * (cam.x - x) + Math.cos(a) * (cam.z - z) < 0.1 && !cut) return; const q = this.project({ x, y, z }), d = Math.hypot(q.x - px, q.y - py); if (d > r || best && d >= best.d || cam.distanceTo(V1.set(x, y, z)) > wall + 0.9) return; best = { id, k, d }; }, size = 300 / this.orbit.dist;
     for (const e of this.doors) if (e.a.visible) offer(e.d.id, 'door', e.d.cx, e.d.y + 0.5, e.d.cz, clamp(size, 20, 40), e.d.a);
     for (const [k, e] of this.ents) if (k[0] === 'b') for (const [x, y, z, a] of e.out.panes) offer(k.slice(1), 'light', x, y, z, clamp(size * 0.7, 12, 26), a);
     const h = this.pick(px, py, ['p']), e = h && this.ents.get('p' + h.id); if (e?.out.sw && h.d < wall + 0.9 && !(best && best.k === 'door' && best.d < 12)) return { id: h.id, k: 'light', d: 0 }; return best;
@@ -581,9 +582,9 @@ export class Stage {
 
   // Whatever is under a finger. Small things win over the house or road they sit on.
   pick(px, py, kinds) {
-    const w = this.w, { cut, level } = this.view, ray = new THREE.Raycaster(this.cam.position.clone(), this.ray(px, py)), at = this.cam.position; let best = null; const offer = (o, d, i) => { if (!best || d < best.d) best = { o, d, i, id: o.id }; }, want = k => !kinds || kinds.includes(k), px2 = (a, b) => { const l = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, t = l ? clamp(((px - a.x) * (b.x - a.x) + (py - a.y) * (b.y - a.y)) / l, 0, 1) : 0; return Math.hypot(a.x + (b.x - a.x) * t - px, a.y + (b.y - a.y) * t - py); };
+    const w = this.w, ray = new THREE.Raycaster(this.cam.position.clone(), this.ray(px, py)), at = this.cam.position; let best = null; const offer = (o, d, i) => { if (!best || d < best.d) best = { o, d, i, id: o.id }; }, want = k => !kinds || kinds.includes(k), px2 = (a, b) => { const l = (b.x - a.x) ** 2 + (b.y - a.y) ** 2, t = l ? clamp(((px - a.x) * (b.x - a.x) + (py - a.y) * (b.y - a.y)) / l, 0, 1) : 0; return Math.hypot(a.x + (b.x - a.x) * t - px, a.y + (b.y - a.y) * t - py); };
     const hb = this.pickBuilding(px, py), bd = hb ? at.distanceTo(V1.set(hb.x, hb.y, hb.z)) : 1e9; if (hb && want('b')) { offer(hb.b, bd); best.hit = hb; }
-    if (want('p')) for (const p of w.of('p')) { const e = this.ents.get('p' + p.id), s = w.surface(p.x, p.z, p.f); if (!e || !e.a.visible || e.peep) continue; const h = ray.intersectObject(e.a, false)[0]; if (h) { offer(p, h.distance - 1.4); continue; } const c = e.a.geometry.boundingSphere, q = c && this.project(c.center), d = q ? Math.hypot(q.x - px, q.y - py) : 99; if (d < 24) offer(p, at.distanceTo(c.center) - 1 + d * 0.02); }
+    if (want('p')) for (const p of w.of('p')) { const e = this.ents.get('p' + p.id); if (!e || !e.a.visible || e.peep) continue; const h = ray.intersectObject(e.a, false)[0]; if (h) { offer(p, h.distance - 1.4); continue; } const c = e.a.geometry.boundingSphere, q = c && this.project(c.center), d = q ? Math.hypot(q.x - px, q.y - py) : 99; if (d < 24) offer(p, at.distanceTo(c.center) - 1 + d * 0.02); }
     if (want('t')) for (const t of w.of('t')) for (let i = 0; i < t.p.length; i += 4) { const x = t.p[i], z = t.p[i + 1], s = t.p[i + 2]; if (this.far(this.wetAt, x, z) < 0.3 || this.far(this.pathAt, x, z) < 0.25) continue; const a = this.project({ x, y: 0, z }), b = this.project({ x, y: 1.8 * s, z }); if (V1.set(x, 1, z).applyMatrix4(this.cam.matrixWorldInverse).z > -1.5) continue; const r = Math.hypot(b.x - a.x, b.y - a.y) * 0.24; if (px2(a, b) < Math.max(13, r)) offer(t, at.distanceTo(V1.set(x, 0.9, z)) - 0.3, i); }
     const g = this.hit(px, py, 0); if (g) for (const o of w.k.path.concat(w.k.water, w.k.fence)) { if (!want(o.k)) continue; const fence = o.k === 'fence', q = fence ? this.onFence(o, px, py) : g; if (!q || !fence && nearCurve(o, q.x, q.z) > o.w / 2 + 0.12) continue; const d = at.distanceTo(V1.set(q.x, 0, q.z)); if (d < bd + 0.4) offer(o, d - (fence ? 0.6 : o.k === 'path' ? 0.2 : 0)); }
     return best;
@@ -657,7 +658,7 @@ function noiseTile() { // tileable fractal noise: red broad, green fine, blue an
   const t = new THREE.DataTexture(d, n, n); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.needsUpdate = true; return t;
 }
 function leafAtlas() { // 2x2: leaf spray, grass tuft, pine bough, blossom. White, so vertex colour sets the hue.
-  const [c, x] = canvas(512, 512), leaf = (a, b, r, l, w, g) => { x.save(); x.translate(a, b); x.rotate(r); x.fillStyle = `rgb(${g},${g},${g})`; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(w, -l * 0.45, 0, -l); x.quadraticCurveTo(-w, -l * 0.45, 0, 0); x.fill(); x.restore(); };
+  const [, x] = canvas(512, 512), leaf = (a, b, r, l, w, g) => { x.save(); x.translate(a, b); x.rotate(r); x.fillStyle = `rgb(${g},${g},${g})`; x.beginPath(); x.moveTo(0, 0); x.quadraticCurveTo(w, -l * 0.45, 0, -l); x.quadraticCurveTo(-w, -l * 0.45, 0, 0); x.fill(); x.restore(); };
   for (let i = 0; i < 120; i++) { const a = i * 2.4 + hash(i, 45), r = Math.sqrt(1 - i / 120) * (84 + hash(i, 43) * 22), q = a + 1.57 + (hash(i, 41) - 0.5) * 4.4; leaf(128 + Math.cos(a) * r - Math.sin(q) * 14, 128 + Math.sin(a) * r + Math.cos(q) * 14, q, 30 + hash(i, 44) * 12, 16, 118 + hash(i, 46) * 62 + (i / 120) * 75 | 0); }
   for (let i = 0; i < 15; i++) { const u = (i - 7) / 7, l = 150 + hash(i, 42) * 80 - Math.abs(u) * 50; x.save(); x.translate(384 + u * 62, 254); x.rotate(u * 0.42); const g = x.createLinearGradient(0, 0, 0, -l); g.addColorStop(0, '#dcdcdc'); g.addColorStop(1, '#fff'); x.fillStyle = g; x.beginPath(); x.moveTo(-9, 0); x.quadraticCurveTo(-7, -l * 0.6, u * 18, -l); x.quadraticCurveTo(9, -l * 0.6, 9, 0); x.fill(); x.restore(); }
   for (let r = 0; r < 10; r++) for (const s of [-1, 1]) for (let k = 0; k < 4; k++) leaf(128, 282 + r * 20, Math.PI - s * (0.3 + k * 0.3 + hash(r, k, 47) * 0.14), 96 - r * 3 - k * 9, 10, 168 + r * 6 + (k % 2) * 24);

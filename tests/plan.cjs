@@ -1,0 +1,24 @@
+// Maps made by an agent: a written plan becomes a board, and is put on the table.
+//   node tests/plan.cjs paper   only the parts that need no browser
+const path=require('path');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':x)},src=f=>import(path.join(__dirname,'..',f));
+const PLAN={name:'Abbey of Reeds',hour:22,weather:'fog',season:'autumn',houses:[{x:12,z:10,w:7,d:5,storeys:2,style:'stone',room:'chapel'},{x:24,z:9,w:4,round:true,storeys:3,style:'castle'}],rivers:[{points:[[-6,20],[10,18],[22,21],[38,19]],width:2}],paths:[{points:[[12,38],[13,24],[12,14]],width:1}],props:[{type:'grave',x:18,z:12},{type:'grave',x:18,z:12.2},{type:'well',x:12,z:10},{type:'nonsense',x:5,z:5}],minis:[{kind:'skeleton',name:'Brother Ash',x:12,z:10,hp:12,colour:'grey'},{kind:'hydra',name:'Eel-thing',x:10,z:18,hp:9}],trees:'some',clearings:[{x:12,z:10,r:6}],hidden:[{x1:20,z1:4,x2:30,z2:14}],notes:'The abbot is a ghost.'};
+const paper=async()=>{
+const{fromPlan}=await src('server/plan.js'),{World}=await src('src/world.js');
+const load=q=>{const w=new World();w.load(q.s);w.derive();return w},q=fromPlan(PLAN),w=load(q);
+ck('a plan becomes a board',q.n==='Abbey of Reeds'&&w.of('b').length===2&&w.of('water').length===1&&w.of('t').length===1&&w.o.size===q.s.o.length);
+ck('things on top of each other, in houses or unknown are left out',q.s.o.filter(o=>o.t==='grave').length===1&&!q.s.o.some(o=>o.t==='well'||o.t==='nonsense'));
+ck('minis stand on free ground',q.s.m.length===2&&q.s.m.every(m=>!w.wet(m.x,m.z)&&!w.surface(m.x,m.z,0).b)&&q.s.m[1].k==='goblin',JSON.stringify(q.s.m));
+ck('hour, weather, season, fog and notes arrive',q.s.e.h===22&&q.s.e.wx==='fog'&&q.s.e.s===2&&w.fog.some(v=>v)&&q.k.notes.s==='The abbot is a ghost.');
+ck('a chapel is furnished',q.s.o.some(o=>o.t==='altar'));ck('two maps do not share ids',fromPlan(PLAN).s.m[0].id!==q.s.m[0].id&&q.s.m.every(m=>m.id.length<=12));
+const T=load(fromPlan({name:'Short',houses:['12 10 7 5 2 stone chapel 10','24 9 4 4 3 castle round guard','20 24 4 3 1 log empty flat'],rivers:['2 -6,20 10,18 22,21 38,19'],paths:['1 12,38 13,24 12,14'],walls:['1.5 2,4 9,4 9,7'],props:['grave 28 29 90','well 5 27'],minis:['skeleton 15 25 12 grey Brother Ash of Reeds'],trees:'few'}));ck('the short way of writing works as well',T.of('b').length===3&&T.of('b').some(b=>b.rd&&b.h===4.5)&&T.of('b').some(b=>!b.i&&b.rf==='flat')&&T.of('water').length===1&&T.of('path').some(o=>Math.abs(o.p[1]-38)<.1)&&T.of('fence')[0].h===1.5&&T.of('p').some(p=>p.t==='grave'&&p.a>1.5),JSON.stringify(T.of('b').map(b=>[b.rd,b.h,b.i,b.rf])));const wetH=load(fromPlan({houses:['16 16 8 6 1 stone chapel'],rivers:['3 -6,16 38,16'],paths:[],props:[],minis:[],trees:'none'})).of('b')[0];{const w=load(fromPlan({houses:['16 6 5 4 1 log home'],rivers:['2 -6,20 10,19 20,20 38,18'],paths:['1.2 -6,20 10,19 20,20 38,18'],props:[],minis:[],trees:'none'}));const{curve,nearCurve}=await src('src/world.js'),R=w.of('water')[0],l=curve(w.of('path')[0]).filter(([x])=>x>0&&x<32);ck('a path does not run on a river',l.filter(([x,z])=>nearCurve(R,x,z)<R.w/2).length/l.length<.2)}
+{const w=load(fromPlan({houses:['8 8 5 4 1 log home','25 25 5 4 1 stone smithy'],paths:['1 -6,16 38,16'],props:[],minis:[],trees:'none'}));ck('every house has a way to it',w.of('path').length===3,w.of('path').length)}
+ck('nobody builds in a river',Math.abs(wetH.z-16)>4,wetH.z);
+const junk=fromPlan({name:{},houses:[{x:1e9,z:-5,w:'9',storeys:99,style:7},null,{x:NaN}],paths:[{points:[[1,2]]},{points:'x'}],minis:[{x:5,z:5,name:'<b>x</b>'.repeat(9),hp:-4}],hour:'late',trees:7,hidden:[{x1:1}],notes:5});load(junk);ck('nonsense does no harm',junk.s.o.filter(o=>o.k==='b').length===1&&junk.s.m[0].n.length<=20&&junk.s.m[0].hp===1);
+const no=f=>{try{f();return false}catch{return true}};ck('no plan is an error',no(()=>fromPlan({}))&&no(()=>fromPlan([]))&&no(()=>fromPlan({houses:'x'})));
+};
+const play=async()=>{const{chromium}=require('playwright'),origin='http://localhost:'+(process.env.PORT||8000);
+const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({viewport:{width:360,height:640},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
+const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>console.log('PAGEERR',e.message));await p.goto(origin+'/?debug');await p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000});await p.evaluate(()=>{const s=__lh.stage;s.r.setPixelRatio(.2)});
+const {fromPlan}=await src('server/plan.js');ck('the map is put on the table',await p.evaluate(q=>__lh.app.scenes.start(q),fromPlan(PLAN))&&await p.evaluate(()=>[...__lh.w.minis.values()].some(m=>m.n==='Brother Ash')&&!document.getElementById('sheet').open));
+await b.close()};
+(async()=>{await paper();if(process.argv[2]!=='paper')await play();process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.stack);process.exit(1)});
