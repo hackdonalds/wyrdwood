@@ -5,7 +5,7 @@
 @font-face{font-family:Almendra;font-weight:700;font-display:swap;src:url(./fonts/almendra-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F}
 @font-face{font-family:Almendra;font-weight:700;font-display:swap;src:url(./fonts/almendra-latin-700-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+2000-206F,U+2212}
 /* The interface is things on a game table: carved planks, parchment slips, a stone stair tower, brass and wax. */
-:root{--ink:#3a2314;--soft:#6d4f35;--line:#c5a26d;--wax:#a5273a;--wax2:#7c1828;--cream:#fbeccb;--brass:#dba63f;--brass2:#8d5d1b;--dark:#27150b;--green:#4c9a4a;
+:root{--ink:#3a2314;--soft:#6d4f35;--line:#c5a26d;--wax:#a5273a;--wax2:#7c1828;--cream:#fbeccb;--brass:#dba63f;--dark:#27150b;
  --disp:Almendra,'Alegreya Sans',serif;--wood:url(./ui/wood.webp);--paper:url(./ui/paper.webp);--stone:url(./ui/stone.webp);
  --l:max(8px,env(safe-area-inset-left));--r:max(8px,env(safe-area-inset-right));--t:max(8px,env(safe-area-inset-top));--b:max(8px,env(safe-area-inset-bottom));
  --drop:0 3px 0 #1c0e06,0 7px 12px #1c0e0670;
