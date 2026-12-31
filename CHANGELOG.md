@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.16.0
+
+- **Three new minis:** a sorceress, Santa Claus, and Rudolph with his red nose. The AI helper can place them too, and they have voices of their own.
+- **The queen has lost her beard.** The white of her hair had run over her cheeks and chin.
+
 ## 2.15.0
 
 - **A soundtrack.** Fourteen tracks for the game master to choose from, under Sounds in Direct and in Tools. A new track always blends in over five seconds, also when you change your mind half way, and a track goes round into its own beginning. "Follow the game" picks by itself: a fight, a storm, the night, the tavern.
