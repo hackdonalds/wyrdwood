@@ -30,7 +30,7 @@ function cap(g, a, b, hex, sz = 0.17, skip, m = M.tile) { // rounded ridge tiles
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n; if (skip?.(a[0] + dx * t, a[1] + dy * t - 0.1, a[2] + dz * t)) continue; g.box(dx * t, dy * t - 0.02, dz * t, sz, 0.11, l / n + 0.04, vary(g, hex, 0.2), { ry: Math.atan2(dx, dz), rx: -Math.asin(dy / l), b: 0.04, soft: 0.25 }); }
 }
 
-export function buildHouse(world, b, g, lf, view) {
+export function buildHouse(world, b, g, lf, view, peek) {
   // view: null for the finished building, {level, cam:[x,z]} for the dollhouse cut
   const n = storeys(b), st = b.st, cut = view && view.level < n, near = world.of('b').filter(o => o !== b && Math.hypot(o.x - b.x, o.z - b.z) < (o.w + o.d + b.w + b.d) / 1.4), sd = strHash(b.id), th = thick(st), wood = st > 3, hue = DRESS[b.i]?.hue || pick(HUE, hash(sd, 1)), es = edges(b), ops = world.openings.get(b.id) || [], smoke = [], off = !world.lit(b.id); smoke.doors = []; smoke.panes = [];
   const P = b.p, S = Math.min(b.w, b.d) / 2, alongU = b.w >= b.d, gable = b.rf === 'gable' && !b.rd, lvl = cut ? view.level : n - 1, lift = -0.013 * near.filter(o => o.w * o.d > b.w * b.d || o.w * o.d === b.w * b.d && o.id > b.id).length; // where houses join, the larger one's floor lies on top
@@ -84,7 +84,7 @@ export function buildHouse(world, b, g, lf, view) {
       mod(g, M.plaster).grp('cap' + e.i); rowOf(end - 0.02, 0.02).forEach(([s, t], i) => g.box((s + t) / 2, end - 0.01, 0, t - s, 0.045, th + 0.05, C.cream, { b: 0.014, id: i }));
       freeAt(e, lvl * H + 0.1).forEach(([s, t], i) => { for (const [u, k] of [[s, 1], [t, -1]]) if (Math.abs(u) < e.L / 2 - 0.03 && t - s > 0.08) { mod(g, isWood(st) ? M.wood : M.stone).grp(`jm${e.i}.${i}.${k}`); const hh = isWood(st) ? 9 : 0.25; for (let y = lvl * H, r = 0; y < end - 0.02; y += hh, r++) { const wd = isWood(st) ? 0.1 : 0.16 + (r % 2) * 0.09; g.box(u + k * (Math.min(wd, t - s) / 2 - 0.02), y, 0, Math.min(wd, t - s), Math.min(hh, end - y) - 0.008, th + 0.07, vary(g, isWood(st) ? frameOf(st) : stoneC, 0.2), { b: 0.018, id: r }); } } });
     }
-    for (const o of mine) if (o.f <= lvl) opening(g, lf, o, { e, st, th, b, sd, y: o.f * H, low: low && o.f === lvl, stoneC, off, cut, out: smoke }); g.frame(e.x, 0, e.z, e.a);
+    for (const o of mine) if (o.f <= lvl) opening(g, lf, o, { e, st, th, b, sd, y: o.f * H, low: low && o.f === lvl, stoneC, off, cut, out: smoke, seen: peek?.has(o.f) }); g.frame(e.x, 0, e.z, e.a);
     // Battlements
     if (b.rf === 'flat' && !cut) { mod(g, wood ? M.wood : M.stone); freeAt(e, b.h + 0.1).forEach(([s, t], i) => { g.grp(`pa${e.i}`); g.box((s + t) / 2, b.h - 0.06, 0.04, t - s + 0.1, 0.13, th + 0.16, vary(g, parC, 0.1), { b: 0.03, id: i }); g.grp(`me${e.i}`); const sp = b.rd ? e.L : 0.62; if (b.rd) { if (e.i % 2) { g.box(0, b.h + 0.06, 0.04, e.L * 0.86, 0.36, 0.25, vary(g, parC, 0.2), { b: 0.03, soft: 0.1, id: 0 }); g.box(0, b.h + 0.41, 0.04, e.L * 0.98, 0.075, 0.33, vary(g, tint(parC, 1.08), 0.12), { b: 0.03, taper: 0.86, id: 1 }); } } else { g.box((s + t) / 2, b.h + 0.06, 0.04, t - s, 0.14, 0.24, vary(g, parC, 0.1), { b: 0.02, id: 'w' + i }); for (let k = Math.ceil((s + 0.15 + e.ph) / sp); k * sp - e.ph <= t - 0.15; k++) { g.seed = k * 17 + sd; g.box(k * sp - e.ph, b.h + 0.18, 0.04, 0.36, 0.27, 0.24, vary(g, parC, 0.2), { b: 0.025, j: 0.012, soft: 0.1, id: k }); g.box(k * sp - e.ph, b.h + 0.44, 0.04, 0.43, 0.075, 0.32, vary(g, tint(parC, 1.08), 0.12), { b: 0.03, taper: 0.86, id: 'c' + k }); } } }); }
     // Ivy
@@ -104,9 +104,14 @@ export function buildHouse(world, b, g, lf, view) {
     const y = b.h + (b.rf === 'flat' ? 0.02 : b.rd ? 0.05 + b.w / 2 * 1.25 * P : 0.09 + (S + sit) * P); if (!buried(b.x, y - 0.1, b.z)) crest(K, b, b.x, y, b.z, b.a, off);
   }
   if (cut) for (const q of innerWalls(b)) if (q.f === lvl) partition(g, b, q, { st, sd, plaster, stoneC, hue, top, y0: lvl * H, low: lowIn(q, view.cam), doors: smoke.doors });
+  // A door stands open: the storey behind it, with its inner walls and a ceiling
+  if (!cut && peek) for (const f of peek) {
+    const over = Math.min((f + 1) * H, b.h); for (const q of innerWalls(b)) if (q.f === f) partition(g, b, q, { st, sd, plaster, stoneC, hue, top: over, y0: f * H, low: false, doors: smoke.doors });
+    if (f === n - 1 && b.rf !== 'flat') { mod(g, M.wood); g.frame(b.x, over - 0.06, b.z, b.a).grp('ceil' + f); if (b.rd) g.lathe(0, 0, 0, [[0, 0], [b.w / 2 - 0.08, 0.001]], tint(C.oak, 0.6), 16); else { const m = Math.max(2, Math.round(b.d / 0.3)); for (let i = 0; i < m; i++) g.box(0, 0, ((i + 0.5) / m - 0.5) * (b.d - 0.1), b.w - 0.1, 0.05, (b.d - 0.1) / m - 0.006, vary(g, tint(C.oak2, 0.7), 0.2), { b: 0.006, id: i }); } }
+  }
   // Floors, only when you can see them
-  if (cut || b.rf === 'flat') {
-    const holes = world.of('p').filter(p => p.t === 'stairs' && inside(b, p.x, p.z)), list = cut ? Array.from({ length: lvl + 1 }, (_, i) => i) : [n];
+  if (cut || peek || b.rf === 'flat') {
+    const holes = world.of('p').filter(p => p.t === 'stairs' && inside(b, p.x, p.z)), list = cut ? Array.from({ length: lvl + 1 }, (_, i) => i) : [...new Set([...(peek ? [...peek].flatMap(f => f + 1 < n ? [f, f + 1] : [f]) : []), ...(b.rf === 'flat' ? [n] : [])])];
     for (const f of list) {
       const deck = f === n, y = (deck ? b.h : f * H) + lift, slab = st === 3 || deck && !wood, Lu = b.w / 2 - 0.02, Lw = b.d / 2 - 0.02, pw = slab ? 0.46 : 0.21, pl = slab ? 0.74 : 1.3; mod(g, slab ? M.stone : M.wood); g.frame(b.x, y, b.z, b.a).grp('f' + f);
       for (let j = Math.floor((-Lw + b.oz) / pw); j * pw - b.oz < Lw; j++) { const off = slab ? (j & 1) * 0.37 + hash(j, 3) * 0.12 : hash(j, 3) * pl; for (let i = Math.floor((-Lu + b.ox - off) / pl); i * pl - b.ox + off < Lu; i++) {
@@ -149,7 +154,7 @@ export function buildDoor(d, g) {
   for (let i = 0; i < 5; i++) { const u = (i - 2) * pw, hh = sp + Math.sqrt(Math.max(0.004, r * r - (Math.abs(u) + pw * 0.15) ** 2)); g.box(u, 0.03, 0, pw - 0.005, hh - 0.02, 0.06, vary(g, d.col, 0.16), { b: 0.008 }); }
   mod(g, M.plain); for (const k of [0.22, 0.72]) for (const q of [-1, 1]) g.box(-r * 0.15, k, q * 0.035, r * 1.5, 0.035, 0.018, C.iron, { b: 0.005 }); for (const q of [-1, 1]) g.rock(r * 0.6, 0.5, q * 0.055, 0.022, 0.022, 0.022, 0xb58e4a);
 }
-function opening(g, lf, o, { e, st, th, b, sd, y, low, stoneC, off, cut, out }) {
+function opening(g, lf, o, { e, st, th, b, sd, y, low, stoneC, off, cut, out, seen }) {
   g.frame(e.x + Math.cos(e.a) * o.u, y, e.z - Math.sin(e.a) * o.u, e.a).grp(`o${e.i}.${o.f}.${b.rd ? 0 : Math.round((o.u + e.ph) * 1.5)}${o.k}`); g.seed = sd + e.i * 9 + o.f; share(g, lf); lf.grp(g.gk);
   const door = o.k === 'door', small = b.rd ? 0.62 : 1, paint = DRESS[b.i]?.paint || pick(PAINT, hash(sd, 4)), tb = isWood(st), fw = frameOf(st, stoneC), fm = tb ? M.wood : M.stone;
   const arch = (cy, r, t, d, n) => { for (let i = 0; i < n; i++) { const a = -Math.PI / 2 + (i + 0.5) / n * Math.PI; g.box(Math.sin(a) * (r + t / 2), cy + Math.cos(a) * (r + t / 2) - t / 2, 0, (r + t) * Math.PI / n * 0.95, t, d, vary(g, fw, 0.16), { rz: -a, b: 0.016, soft: 0.1 }); } };
@@ -158,7 +163,7 @@ function opening(g, lf, o, { e, st, th, b, sd, y, low, stoneC, off, cut, out }) 
     for (const q of [-1, 1]) for (let i = 0; i < (tb ? 1 : 3); i++) { const k = tb ? 1 : 3; g.box(q * (r + 0.055), i * sp / k, 0, 0.12, sp / k - 0.006, t, vary(g, fw, 0.14), { b: 0.018, ao: i ? 1 : 0.8 }); } arch(sp, r, 0.12, t, tb ? 5 : 9);
     const at = (u, w) => [e.x + Math.cos(e.a) * (o.u + u) + Math.sin(e.a) * w, e.z - Math.sin(e.a) * (o.u + u) + Math.cos(e.a) * w].map(v => Math.round(v * 1000) / 1000), [x, z] = at(-r, 0.01), [cx, cz] = at(0, th / 2);
     out.doors.push({ id: doorKey(b, e, o), x, z, y, a: e.a, r, col: st === 3 ? C.oak2 : paint, s: sd + e.i, cx, cz });
-    const gk = g.gk; g.grp(gk ^ 77); mod(g, off ? M.plain : M.glow); if (!cut) { g.box(0, 0.02, -th / 2 - 0.02, r * 2.3, sp + r * 1.1, 0.02, off ? 0x17120f : 0x5a3a1e, { b: 0 }); } g.gk = gk; g.gi = 2e6;
+    const gk = g.gk; g.grp(gk ^ 77); mod(g, off ? M.plain : M.glow); if (!cut) { const n = g.n, m = g.m; g.box(0, 0.02, -th / 2 - 0.02, r * 2.3, sp + r * 1.1, 0.02, off ? 0x17120f : 0x5a3a1e, { b: 0 }); if (seen) { g.n = n; g.m = m; } } g.gk = gk; g.gi = 2e6;
     mod(g, M.stone); g.box(0, -0.01, th / 2 + 0.16, 0.8 * small, 0.09, 0.32, vary(g, stoneC, 0.1), { b: 0.028, j: 0.015 });
     mod(g, M.plain); const lx = r + 0.24; g.box(lx, 1.13, th / 2 + 0.08, 0.02, 0.02, 0.16, C.iron, { b: 0.004 }); g.box(lx, 0.95, th / 2 + 0.14, 0.085, 0.015, 0.085, C.iron); mod(g, off ? M.plain : M.glow); g.box(lx, 0.965, th / 2 + 0.14, 0.055, 0.1, 0.055, off ? DIM : C.glow, { b: 0.008 }); mod(g, M.plain); g.lathe(lx, 1.065, th / 2 + 0.14, [[0.065, 0], [0.03, 0.045], [0, 0.06]], C.iron, 6);
     const front = b.rf === 'gable' && (b.w >= b.d ? e.i % 2 === 1 : e.i % 2 === 0); if (!cut && !awned(b) && !b.rd && st !== 3 && (b.h > 2 || front && b.h > 1.4) && hash(sd, 14) > 0.45) { // porch canopy

@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.14.0
+
+- **An open door shows the room behind it**: its floor, walls and furniture, and whoever is inside, instead of a dark panel. Rooms of joined houses are seen through as well. Shut the door and the room is hidden again.
+- **On the Home Screen of an iPhone or iPad** the game fills the screen again after a visit to another app, without a bare strip at the top.
+
 ## 2.13.0
 
 - **Pins.** In Direct, tap the pin button and then the board to put a cue there. A tap on a pin plays its cue, holding it changes it. Only the game master sees pins.
