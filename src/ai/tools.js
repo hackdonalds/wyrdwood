@@ -10,7 +10,7 @@ import { MOODS as MOODS_OF, TAGS } from '../voice/marks.js';
 import { CONDS } from '../mods/conditions.js';
 import { LANGS } from '../i18n/index.js';
 const low = s => String(s ?? '').toLowerCase().trim(), n1 = v => Math.round(v * 10) / 10, S = (description, o = {}) => ({ type: 'string', description, ...o }), N = (description, o = {}) => ({ type: 'number', description, ...o }), B = description => ({ type: 'boolean', description }), E = (l, description = '') => ({ type: 'string', enum: l, description }), A = (items, description = '') => ({ type: 'array', items, description }), O = (properties, required = [], description) => ({ type: 'object', properties, required, ...(description ? { description } : {}) });
-const HOURS = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`, LINE = { path: 'path', water: 'river', fence: ['wall', 'fence', 'hedge'] }, MOOD = ['none', 'golden hour', 'moonlit', 'horror', 'dark storm'], SOUNDS = ['thunder', 'horn', 'cheer', 'crit', 'magic', 'sword', 'door', 'cat', 'owl', 'hit'], CONDITION = CONDS.map(c => low(c[0]));
+const HOURS = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`, LINE = { path: 'path', water: 'river', fence: ['wall', 'fence', 'hedge'] }, MOOD = ['none', 'golden hour', 'moonlit', 'horror', 'dark storm', 'christmas'], SOUNDS = ['thunder', 'horn', 'cheer', 'crit', 'magic', 'sword', 'door', 'cat', 'owl', 'hit', 'bell', 'sleigh'], CONDITION = CONDS.map(c => low(c[0]));
 const deg = a => Math.round(((a || 0) * 180 / Math.PI % 360 + 360) % 360);
 
 /** The languages people at this table read, the GM's first. */

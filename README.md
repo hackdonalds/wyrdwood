@@ -19,7 +19,7 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 
 - **Buildings** in five styles, up to four storeys, square or round. They join up when they touch.
 - **Lines** for paths, rivers, garden walls, fences and hedges. Tap a picked line to add a point, drag one point onto another to merge them, and join the ends to make a ring. Pull the handle on a wall, fence or hedge to make it taller.
-- **Rooms** furnished as taverns, smithies, libraries, chapels and more, from over 70 props.
+- **Rooms** furnished as taverns, smithies, libraries, chapels and more, from over 75 props.
 - **Inside view** for every storey, with inner walls and doors you draw yourself.
 
 ## Play at the same table
@@ -41,13 +41,15 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 - **Fights:** attacks rolled on one card, where the GM says with a tap whether they hit; turn order with rounds, conditions that show on the minis (ice, flames, chains, stars…), hit points, spell areas in exact feet that say who is hit, and a ruler everyone sees.
 - **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file.
 - **Game master tools:** fog of war that you brush away or that opens as the heroes walk, rolls you ask players for, hidden rolls, private notes, the hour and weather, a title card on every screen, and a shelf of scenes to switch between or save as files.
+- **Cues:** moments you prepared, such as a title, words read aloud, a sound and a sky, played on every screen with one tap.
+- **A Christmas story to play:** pick *Christmas village* under New scene. Notes, secrets and cues are in it, for about two hours with the family.
 - **Your table, your guests.** Remove a player and the invite link changes; the others follow by themselves.
 
 ## Set the mood in one tap
 
 <p align="center"><img src="docs/moods.jpg" alt="The same village in golden hour, moonlight, horror and dark storm" width="100%"></p>
 
-Any hour, six kinds of weather and four seasons, with puddles, settling snow and lightning. The wind, river, fire, rain and tavern you hear are field recordings.
+A Christmas mood brings snow, bells and carols. Any hour, six kinds of weather and four seasons, with puddles, settling snow and lightning. The wind, river, fire, rain and tavern you hear are field recordings.
 
 ## Start a table
 
@@ -120,6 +122,7 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, attacks and hit points (`fight`), fog that opens (`scout`), asked rolls (`checks`), arriving players (`welcome`), carrying and secrets (`hands`), fire, ice and lightning (`elements`), conditions, notes, ruler, own minis, tour. |
 | `src/ai/` | The AI helper: the connection (`link`, `wire`), the agent (`agent`, on [pi-agent-core](https://github.com/earendil-works/pi)), what it can see and do (`tools`), translation (`words`), voices (`voice`). |
 | `src/i18n/` | The languages. |
+| `src/yule.js`, `src/chime.js`, `src/maps/tale.js` | Christmas: its props, its bells, and the story of its two maps. |
 | `src/maps/plan.js` | Turns a written plan into a map, or adds it to the board. |
 | `tests/` | Browser tests. `npm test` runs them all. |
 

@@ -10,7 +10,7 @@ export default function (app) {
   const look = () => { if (w.bd === seen) return; seen = w.bd; if (indoors()) app.setLevel(0, true); }; app.on('scene', look); app.on('open', () => { seen = -1; look(); });
   async function open(m, card) {
     if (busy) return; busy = true; const about = card.querySelector('small'); about.textContent = app.t('Opening…'); card.setAttribute('aria-busy', 'true');
-    try { await new Promise(r => setTimeout(r, 30)); const ok = await app.scenes.start({ n: m.name, blank: m.blank, s: m.make() }); if (ok && m.blank) app.setMode('build'); }
+    try { await new Promise(r => setTimeout(r, 30)); const ok = await app.scenes.start({ n: m.name, blank: m.blank, s: m.make(), k: m.secret?.(app.lang) }); if (ok && m.blank) app.setMode('build'); }
     catch (e) { console.warn('map not opened', e); app.toast('This map could not be opened. Nothing was changed.'); } finally { busy = false; about.textContent = app.t(m.about); card.removeAttribute('aria-busy'); }
   }
   let maps = null; const load = () => maps ||= import('../maps/index.js').catch(e => { maps = null; throw e; }); // fetched when the menu that leads here opens

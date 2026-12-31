@@ -16,7 +16,7 @@ const QUAD = [[-1, 0], [1, 0], [1, 1], [-1, 1]];
 
 export class Sky {
   constructor(st) {
-    this.st = st; const u = st.u; this.h = 15; this.k = WX.clear.slice(); this.wet = this.pud = this.snow = 0; this.flash = this.age = 0; this.next = 4; this.sunDir = new THREE.Vector3(); this.first = true; this.sea = [0, 1, 0, 0]; this.md = [0, 0, 0, 0, 0]; this.sat = 1.1; this.vig = 0.34;
+    this.st = st; const u = st.u; this.h = 15; this.k = WX.clear.slice(); this.wet = this.pud = this.snow = 0; this.flash = this.age = 0; this.next = 4; this.sunDir = new THREE.Vector3(); this.first = true; this.sea = [0, 1, 0, 0]; this.md = MOODS.map(() => 0); this.sat = 1.1; this.vig = 0.34;
     this.mix = { sc: C(0), fs: C(0), fg: C(0), hz: C(0), tp: C(0), s: 0, f: 0, l: 0 };
     const at = (g, k, a, s) => g.setAttribute(k, new THREE.InstancedBufferAttribute(a, s)), mk = (n, sd, m) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(QUAD.flatMap(([a, b]) => [a, b, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); at(g, 'seed', Float32Array.from({ length: n * 4 }, (_, i) => hash(i, sd)), 4); const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; o.visible = false; o.userData.n = n; st.s.add(o); return o; };
     this.u = { uT: u.uT, uCover: u.uCover, uC: { value: new THREE.Vector2() }, uR: { value: 16 }, uWindV: { value: new THREE.Vector2(1, 0.3) }, uFat: { value: 1 }, uTone: { value: new THREE.Vector3(1, 1, 1) }, uSea: u.uSea };
@@ -73,7 +73,7 @@ export class Sky {
   tick(dt, still) {
     const st = this.st, u = st.u, e = this.env; if (!e) return false; const target = hourOf(e), K = MOODS[e.m]?.k || WX[e.wx], snap = this.first, near = (a, b, r) => snap ? b : Math.abs(b - a) < 1e-3 ? b : a + (b - a) * (1 - Math.exp(-dt * r)); let busy = snap;
     let dh = ((target - this.h + 36) % 24) - 12; if (snap) this.h = target; else if (Math.abs(dh) > 0.002) { this.h = (this.h + clamp(dh * (1 - Math.exp(-dt * 1.6)), -dt * 2.5, dt * 2.5) + 24) % 24; busy = true; }
-    for (let i = 1; i < 5; i++) { const v = near(this.md[i], e.m === i ? 1 : 0, 1.1); if (v !== this.md[i]) { this.md[i] = v; busy = true; } }
+    for (let i = 1; i < MOODS.length; i++) { const v = near(this.md[i], e.m === i ? 1 : 0, 1.1); if (v !== this.md[i]) { this.md[i] = v; busy = true; } }
     for (let i = 0; i < 6; i++) { const v = near(this.k[i], K[i], 0.8); if (v !== this.k[i]) { this.k[i] = v; busy = true; } }
     for (let i = 0; i < 4; i++) { const v = near(this.sea[i], e.s === i ? 1 : 0, 0.7); if (v !== this.sea[i]) { this.sea[i] = v; busy = true; } } { const S = this.sea, bloom = Math.round((S[0] + S[1] * 0.75) * 4) / 4, bare = S[3] > 0.5; if (bloom !== st.bloom) { st.bloom = bloom; st.recull = true; } if (bare !== st.bare) { st.bare = bare; for (const t of st.trees) t[2] && (bare ? t[2].layers.disable(1) : t[2].layers.enable(1)); st.coverDirty = true; } if (busy) st.shadow(); }
     const [cloud, rain, snowing, mist, wind, storm] = this.k, was = this.wet + this.pud * 3 + this.snow * 7;
@@ -88,7 +88,7 @@ export class Sky {
     if (busy && !fast && !this.flash) { this.lazy = (this.lazy || 0) + dt; if (!still || this.lazy < 0.25) return false; this.lazy = 0; }
     return busy;
   }
-  mood(f) { for (let i = 1; i < 5; i++) if (this.md[i] > 0.001) f(this.md[i], MOODS[i]); }
+  mood(f) { for (let i = 1; i < MOODS.length; i++) if (this.md[i] > 0.001) f(this.md[i], MOODS[i]); }
   light() {
     const st = this.st, u = st.u, m = this.mix, h = this.h, i = KEYS.findIndex(k => k.h > h), a = KEYS[Math.max(0, i - 1)], b = KEYS[i < 0 ? KEYS.length - 1 : i], t = b === a ? 0 : (h - a.h) / (b.h - a.h), [cloud, rain, snowing, mist, wind, storm] = this.k, n = (x, y) => x + (y - x) * t;
     for (const k of ['sc', 'fs', 'fg', 'hz', 'tp']) m[k].lerpColors(a[k], b[k], t); m.s = n(a.s, b.s); m.f = n(a.f, b.f); m.l = n(a.l, b.l); const day = clamp((m.hz.g - 0.13) / 0.7, 0, 1), dull = c => { const l = (c.r + c.g + c.b) / 3; c.lerp(TMP.setRGB(l * 0.95, l, l * 1.05), cloud * 0.75).multiplyScalar(1 - cloud * 0.1 - storm * 0.26); }; dull(m.hz); dull(m.tp); m.tp.lerp(m.hz, Math.max(cloud * 0.6, mist)); this.mood((k, q) => { m.hz.lerp(q.hz[0], q.hz[1] * k); m.tp.lerp(q.tp[0], q.tp[1] * k); });
