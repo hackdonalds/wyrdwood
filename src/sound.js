@@ -1,6 +1,7 @@
 // Everything you hear is a real recording (see public/sound/credits.json), fetched the first
 // time it is needed. Loops fade with weather, hour and distance; the rest are single shots.
 import { clamp, curve, inside, hourOf } from './world.js';
+import { CHIMES } from './chime.js';
 const LOOPS = ['wind', 'river', 'fire', 'rain', 'crickets', 'birds', 'tavern', 'storm', 'lute'], URL0 = import.meta.env.BASE_URL + 'sound/';
 const PICK = { thunder: 3, dice: 3, sword: 2, place: 2, build: 2, magic: 2 }, ease = (d, r) => 1 / (1 + (d / r) ** 2);
 
@@ -23,7 +24,7 @@ export class Sound {
   volume(v) { this.vol = v; if (v) this.wake(); if (this.out) { this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.05); if (!v) this.c.suspend(); } }
   duck(on) { if (this.out) this.out.gain.setTargetAtTime(on ? this.vol * 0.35 : this.vol, this.c.currentTime, 0.15); } // while somebody speaks
   load(n) {
-    let q = this.bufs.get(n); if (!q) this.bufs.set(n, q = fetch(URL0 + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => this.c.decodeAudioData(b, ok, no)?.catch?.(() => {}))).catch(() => null)); return q;
+    let q = this.bufs.get(n); if (!q) this.bufs.set(n, q = CHIMES[n] ? Promise.resolve().then(() => CHIMES[n](this.c)).catch(() => null) : fetch(URL0 + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => this.c.decodeAudioData(b, ok, no)?.catch?.(() => {}))).catch(() => null)); return q;
   }
   // A single sound. o: x, z where; v loudness; rate; wait seconds; gap shortest time between two of them
   play(name, o = {}) {

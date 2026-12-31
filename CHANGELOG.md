@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.10.0
+
+Christmas at the table.
+
+- **The Silent Bell**, a story for about two hours with the family, in English, Turkish and Lithuanian. Pick **Christmas village** under New scene, and later **Frost Queen's hall**. The game master gets notes, things to find and cues with them.
+- **Cues**, under Tools: one tap plays a prepared moment for everybody, with a title, words read aloud, a sound and a sky. Write your own, too. Players cannot read ahead.
+- **A Christmas mood** with snow and warm windows. "Music that follows the game" plays carols in it.
+- **For your own maps:** a lit Christmas tree, presents, a snowman, a sleigh and a wreath, under Outside. Bells from the chapel and from a sleigh.
+
 ## 2.9.1
 
 Lighter on phones, with the same picture.

@@ -2,6 +2,7 @@
 // kind hangs outside. Props face -w, and stand or hang against whatever is at +w.
 import { hash, clamp } from './world.js';
 import { tint, M } from './geo.js';
+import { YULE } from './yule.js';
 
 const BRASS = 0xb58e4a, STEEL = 0xa6adb5, INK = 0x2b2a30, CRUST = [0xb07b45, 0xc28f52, 0x9a6638], BREW = [[0.35, 1.7, 0.5], [1.5, 0.45, 1.6], [0.35, 1.1, 1.9], [1.9, 0.75, 0.25], [1.7, 0.3, 0.45]];
 const roll = (g, u, y, w, R, len, col, along = 0, fat = 0) => { const f = (t, v, k) => { const q = (R + fat * Math.sin(v * Math.PI)) * k, l = (v - 0.5) * len, a = Math.sin(t) * q, b = Math.cos(t) * q; return along ? [u + l, y + b, w + a] : [u + a, y + b, w + l]; }; g.sheet((q, v) => f(q * 6.2832, v, 1), 18, fat ? 5 : 1, col); for (const e of [0, 1]) g.sheet((q, v) => f(q * 6.2832, e, Math.max(0.001, v)), 16, 1, col); };
@@ -9,6 +10,7 @@ const disc = (g, u, y, w, R, col) => g.sheet((q, v) => { const t = q * 6.2832, r
 const orb = (g, u, y, w, R, col) => g.sheet((q, v) => { const t = q * 6.2832, p = 0.04 + v * 3.06; return [u + Math.sin(t) * Math.sin(p) * R, y + Math.cos(p) * R, w + Math.cos(t) * Math.sin(p) * R]; }, 18, 12, col);
 
 export const WARES = {
+  ...YULE,
   bar({ g, mod, wood, vary, C, bottle, mug, GL, GC, light, o, BRASSY = BRASS }) { // shelves of bottles over two tapped kegs
     mod(g, M.wood); g.box(0, 0, 0.02, 1.08, 0.5, 0.28, tint(C.oak, 0.8)); for (let i = 0; i < 4; i++) { g.box((i - 1.5) * 0.265, 0.04, -0.13, 0.25, 0.42, 0.025, wood(), { b: 0.01 }); g.box((i - 1.5) * 0.265, 0.1, -0.146, 0.17, 0.3, 0.012, wood(), { b: 0.006 }); } g.box(0, 0.5, 0, 1.12, 0.045, 0.34, vary(g, C.oak2), { b: 0.012 }); g.box(0, 0.54, 0.14, 1.06, 0.86, 0.03, tint(C.oak, 0.6));
     for (const a of [o.L ? 9 : -0.53, 0, 0.53]) if (a < 9) g.box(a, 0.54, 0.05, 0.045, 0.86, 0.2, vary(g, C.oak)); for (const h of [0.88, 1.12]) g.box(0, h, 0.05, 1.06, 0.03, 0.19, wood(), { b: 0.006 }); g.box(0, 1.38, 0.04, 1.14, 0.06, 0.26, vary(g, C.oak2), { b: 0.016 }); g.box(0, 1.43, 0.02, 0.5, 0.07, 0.16, vary(g, C.oak2), { b: 0.02, taper: 0.7 });
@@ -69,7 +71,7 @@ export const WARES = {
   armchair({ g, mod, C, cloth, vary, r }) { const c = cloth; mod(g, M.wood); for (const a of [-0.2, 0.2]) for (const b of [-0.2, 0.2]) g.lathe(a, 0, b, [[0.022, 0], [0.032, 0.05], [0.028, 0.1], [0, 0.1]], C.oak, 7); mod(g, M.plaster); g.box(0, 0.08, 0, 0.5, 0.13, 0.5, tint(c, 0.85), { b: 0.035, soft: 0.2 }); g.box(0, 0.2, -0.03, 0.34, 0.1, 0.42, c, { b: 0.045, soft: 0.3 }); g.box(0, 0.16, 0.2, 0.46, 0.56, 0.13, c, { b: 0.055, soft: 0.25, rx: 0.08 }); for (const q of [-1, 1]) { g.box(q * 0.22, 0.16, -0.01, 0.12, 0.25, 0.46, c, { b: 0.05, soft: 0.25 }); g.box(q * 0.225, 0.4, 0.15, 0.08, 0.28, 0.16, c, { b: 0.035, soft: 0.25 }); } if (r(2) > 0.4) g.box(0.04, 0.3, 0.09, 0.2, 0.2, 0.08, C.cream, { b: 0.035, soft: 0.3, rx: 0.2, rz: 0.3 }); for (let i = 0; i < 3; i++) g.rock((i - 1) * 0.11, 0.55, 0.13, 0.012, 0.012, 0.01, BRASS); },
 };
 /** Pieces that hang on a wall. */
-export const HANG = ['darts', 'antlers', 'tools', 'shields', 'herbs'];
+export const HANG = ['darts', 'antlers', 'tools', 'shields', 'herbs', 'wreath'];
 
 // Outside --------------------------------------------------------------------
 // Colours a trade gives its house: plaster, roof tiles, paint for doors and shutters, boards.
