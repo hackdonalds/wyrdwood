@@ -129,9 +129,9 @@ export class Stage {
         .replace('#include <color_vertex>', geo ? `#ifdef USE_COLOR_ALPHA\nvColor=vec4(color.rgb*color.rgb*2.6,1.);\n#ifdef USE_INSTANCING_COLOR\nvColor.rgb*=instanceColor;\n#endif\n${SEASON[f.tree ? 'tree' : f.tuft ? 'tuft' : f.core ? 'core' : ''] || ''}\n#endif` : '#include <color_vertex>');
       if (f.thumb) return;
       sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
-          ${f.die ? DIE.vm : ''}${f.detail ? 'vD=vec3(det.xy/256.,det.z+mod(max(0.,det.w),2.)*.3);' : f.pop && f.depth ? 'if(det.w<-.5)transformed=vec3(0.,-9.,0.);' : ''}
+          ${f.die ? DIE.vm : ''}${f.detail ? 'vD=vec3(det.xy/256.,mod(det.z,16.)+mod(max(0.,det.w),2.)*.3+floor(det.z/16.)*.01);' : f.pop && f.depth ? 'if(det.w<-.5)transformed=vec3(0.,-9.,0.);' : ''}
           ${f.tree ? 'if(fract(sin(float(gl_VertexID/4)*12.9898+tone*78.2)*43758.5453)<max(uSea.w*1.02,uSea.z*.16))transformed=vec3(0.,1.,0.);' : f.core ? 'if(uSea.w>.4)transformed=vec3(0.,.8,0.);' : f.tuft ? 'transformed.y*=1.-.4*uSea.w;' : ''}
-          ${f.detail ? 'if(det.z>5.5){float k=max(0.,transformed.y-piv.y/256.);transformed.xz+=k*k*.55*vec2(sin(uT*7.+piv.x*.03)+.5*sin(uT*13.),cos(uT*6.+piv.z*.03));transformed.y+=k*.16*sin(uT*11.+piv.x*.05);}' : ''}
+          ${f.detail ? 'if(mod(det.z,16.)>5.5){float k=max(0.,transformed.y-piv.y/256.);transformed.xz+=k*k*.55*vec2(sin(uT*7.+piv.x*.03)+.5*sin(uT*13.),cos(uT*6.+piv.z*.03));transformed.y+=k*.16*sin(uT*11.+piv.x*.05);}' : ''}
           ${f.pop ? 'if(piv.w>=0.){float ag=mod(uT-piv.w/256.,60.);if(ag>50.)ag-=60.;vec3 pp=piv.xyz/256.;if(ag<.55){float k=clamp(ag/.42,0.,1.),q=k-1.,e=k<=0.?0.:1.+2.9*q*q*q+1.9*q*q;transformed=pp+(transformed-pp)*e;transformed.y+=(1.-k)*(1.-k)*.22;}}' : ''}
           ${f.pop && (f.detail || f.depth && !f.leaf) ? 'if(det.w>1.5&&uWind>0.){float hg=floor(det.w*.5)/128.;transformed.xz+=vec2(.92,.4)*hg*uWind*(.05+.10*sin(uT*2.1+piv.x*.004+piv.z*.003-hg*1.6)+.05*sin(uT*4.3+(position.x+position.z)*3.5-hg*5.));}' : ''}
           mat4 iM=mat4(1.);
@@ -165,7 +165,7 @@ export class Stage {
       if (f.leaf) fs = fs.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;')
         .replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb*=(.8+.4*texture2D(uNoise,vW.xz*.06).r)*mix(vec3(1.),vec3(1.16,1.08,.86),smoothstep(.7,2.2,vW.y));if(uSea.z>.01&&vColor.b<vColor.r*.48&&vColor.g>vColor.r*1.2)diffuseColor.rgb=mix(diffuseColor.rgb,dot(diffuseColor.rgb,vec3(.3,.6,.1))*mix(vec3(2.1,.75,.2),vec3(1.9,1.25,.3),texture2D(uNoise,vW.xz*.4).g),uSea.z*.75);');
       if (f.detail) fs = fs.replace('#include <color_fragment>', `#include <color_fragment>
-          float mt=floor(vD.z+.5),mtl=step(.15,vD.z-mt);vec2 q=vD.xy;vec3 wn=texture2D(uNoise,vW.xz*.11+vW.y*vec2(.13,.17)).rgb,vColorK=vec3(1.,.70,.46);float gl=0.;
+          float mt=floor(vD.z+.5),mtl=step(.15,vD.z-mt);hold=clamp((vD.z-mt-.3*mtl)/.12,0.,1.)*1.7;vec2 q=vD.xy;vec3 wn=texture2D(uNoise,vW.xz*.11+vW.y*vec2(.13,.17)).rgb,vColorK=vec3(1.,.70,.46);float gl=0.;
           bool iron=mtl>.5&&mt<4.5,surf=mt<3.5||iron;vec2 mq=mt<.5?q*.8:mt<1.5?q*vec2(.3,1.05):mt<2.5?q*.5:mt<3.5?q*.95:q*1.6;float ml=iron?6.:min(mt,3.);
           vec4 mA=texture(uMatA,vec3(mq,ml)),mB=texture(uMatB,vec3(mq,ml));if(surf){float vl=dot(vColor.rgb,vec3(.3,.58,.12));diffuseColor.rgb=mix(vec3(vl)*vec3(1.03,1.,.95),diffuseColor.rgb,mt<.5?.9:mt<1.5?.74:mt<2.5?.84:.74);vec3 mR=mA.rgb*2.;diffuseColor.rgb*=mix(vec3(1.),mR,1.18)*mix(.5,1.,mB.a);micro=mB.a;}
           if(mt<.5)diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.72,.82,.55),smoothstep(.55,.72,wn.r+(.5-mA.a)*.3)*.55*smoothstep(1.6,0.,vW.y));
@@ -353,6 +353,14 @@ export class Stage {
   }
   pave() { const lean = this.plains && !(this.u.uSnow.value > 0), g = this.ground.geometry, want = lean ? this.plain : this.fine; if (g.index !== want || lean && g.drawRange.count !== this.plains) { g.setIndex(want); g.setDrawRange(0, lean ? this.plains : Infinity); } }
   offshore(x, z) { let d = 9; for (const [a, b, c, e, r] of this.beyond || []) { const u = c - a, v = e - b, t = clamp(((x - a) * u + (z - b) * v) / (u * u + v * v || 1), 0, 1); d = Math.min(d, Math.hypot(a + u * t - x, b + v * t - z) - r); } return d; } // how far from a river outside the board
+  // Snow lifts the ground (see `li` in patch), so whoever stands on it is lifted as well. The same sums as in the shader.
+  snowAt(x, z) {
+    const T = this.u.uNoise.value.image, n = T.width, at = v => ((v % n) + n) % n, a = ((0.42 * x - 0.91 * z) * 0.031 + 0.2) * n - 0.5, b = ((0.91 * x + 0.42 * z) * 0.031 + 0.2) * n - 0.5, i = Math.floor(a), j = Math.floor(b), q = (p, r) => T.data[(at(r) * n + at(p)) * 4] / 255, u = a - i, v = b - j, r = (q(i, j) * (1 - u) + q(i + 1, j) * u) * (1 - v) + (q(i, j + 1) * (1 - u) + q(i + 1, j + 1) * u) * v, p = clamp((this.far(this.pathAt, x, z) + 0.05) / 0.35, 0, 1);
+    return this.u.uSnow.value * 0.06 * (0.35 + 0.65 * r) * p;
+  }
+  snowed() {
+    const s = this.u.uSnow.value; for (const e of this.minis.values()) { const p = e.root.position, k = s && p.y > -0.05 && p.y < 0.03 ? `${p.x.toFixed(2)},${p.z.toFixed(2)},${s.toFixed(2)},${this.w.bd},${this.w.v}` : ''; if (k === e.snowKey) continue; e.snowKey = k; let h = 0; if (k) for (const [x, z] of [[0, 0], [0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]]) h = Math.max(h, this.snowAt(p.x + x, p.z + z)); e.tip.parent.position.y = h; }
+  }
   far(A, x, z) { const i = Math.round((x - LO) / CELL), j = Math.round((z - LO) / CELL); return i < 0 || j < 0 || i >= GN || j >= GN ? 9 : A[j * GN + i]; }
   paint() { // splat map: red path, green water, blue worn earth. Soft ramps; the shader roughens them.
     const c = this.gc.getContext('2d'), S = 1024 / SPAN, w = this.w, at = v => (v - LO) * S; c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, 1024, 1024); c.globalCompositeOperation = 'lighter'; c.lineCap = c.lineJoin = 'round';
@@ -444,8 +452,8 @@ export class Stage {
     for (const m of this.w.minis.values()) {
       seen.add(m.id); let e = this.minis.get(m.id);
       if (!e) {
-        const root = new THREE.Group(), tip = new THREE.Group(), piece = new THREE.Group(), base = new THREE.Mesh(BASE, this.patch(new THREE.MeshLambertMaterial({ color: m.c }), { mini: 1, ring: 1 })); base.position.y = 0.036; base.receiveShadow = true; base.renderOrder = 1; piece.add(base); tip.add(piece); root.add(tip); root.userData.live = true; this.s.add(root);
-        const ring = new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.visible = false; root.add(ring);
+        const root = new THREE.Group(), tip = new THREE.Group(), piece = new THREE.Group(), base = new THREE.Mesh(BASE, this.patch(new THREE.MeshLambertMaterial({ color: m.c }), { mini: 1, ring: 1 })); base.position.y = 0.036; base.receiveShadow = true; base.renderOrder = 1; piece.add(base); tip.add(piece); const rise = new THREE.Group(); rise.add(tip); root.add(rise); root.userData.live = true; this.s.add(root);
+        const ring = new THREE.Mesh(RING, new THREE.MeshBasicMaterial({ color: 0xffffff })); ring.rotation.x = -Math.PI / 2; ring.position.y = 0.03; ring.visible = false; rise.add(ring);
         e = { id: m.id, kind: m.k, root, tip, piece, base, ring, hp: m.hp, owed: 0, fresh: true }; this.minis.set(m.id, e); this.dress(e);
       }
       { const k = baseOf(m); if (e.style !== k) { e.style = k; if (e.stand) e.piece.remove(e.stand); e.stand = this.baseMesh(k); for (const o of e.stand.children) o.renderOrder = 1; e.piece.add(e.stand); } }
@@ -595,7 +603,7 @@ export class Stage {
     if (ambient || this.air.busy) this.air.update(Math.min(0.1, (t - this.drawn) / 1000) * pace, ambient ? this.smoke : [], ambient ? this.fires : [], this);
     // Slow device: see quality.js. Only a frame that follows a drawn one says anything, and not while the board is loading or being rebuilt.
     if (this.gov && this.ready && t > 5000 && drew && !built) { const q = this.gov.feed(raw); if (q !== this.tier) { this.setTier(q); this.onTier(q); } }
-    const stale = this.dirty; this.drawn = t; this.dirty = false; const u = this.u; this.pave(); this.s.updateMatrixWorld(); this.s.matrixWorldAutoUpdate = false; /* once for all passes of this picture */ u.uIn.value = this.view.cut ? 1 : 0; if (this.coverDirty && (this.view.cut ? 1 : 0) + u.uWet.value + u.uSnow.value + u.uRain.value + this.sky.k[2] > 0.001 && performance.now() - (this.coverAt || 0) > 220) this.coverPass(); this.lampsh.draw(this.r.shadowMap.needsUpdate || this.folk.list.some(e => e.path && e.root.visible && this.lampsh.now.some(q => q.l && Math.hypot(q.l[0] - e.x, q.l[1] - e.z) < q.l[2]))); this.ao.draw(this.s, this.cam, on => this.undress(on), stale); if (this.lens.draw()) this.dirty = true; this.s.matrixWorldAutoUpdate = true;
+    const stale = this.dirty; this.drawn = t; this.dirty = false; const u = this.u; this.pave(); this.snowed(); this.s.updateMatrixWorld(); this.s.matrixWorldAutoUpdate = false; /* once for all passes of this picture */ u.uIn.value = this.view.cut ? 1 : 0; if (this.coverDirty && (this.view.cut ? 1 : 0) + u.uWet.value + u.uSnow.value + u.uRain.value + this.sky.k[2] > 0.001 && performance.now() - (this.coverAt || 0) > 220) this.coverPass(); this.lampsh.draw(this.r.shadowMap.needsUpdate || this.folk.list.some(e => e.path && e.root.visible && this.lampsh.now.some(q => q.l && Math.hypot(q.l[0] - e.x, q.l[1] - e.z) < q.l[2]))); this.ao.draw(this.s, this.cam, on => this.undress(on), stale); if (this.lens.draw()) this.dirty = true; this.s.matrixWorldAutoUpdate = true;
     this.onFrame();
   }
 }

@@ -1,5 +1,11 @@
 # Changelog
 
+## 2.10.1
+
+- **Minis stand on the snow.** Their bases no longer sink into it.
+- **A new Christmas tree and a new snowman**, modelled instead of put together from cards: boughs with snow on them, baubles, a proper star; a carrot, a knitted scarf, mittens, and a top hat or a woollen one.
+- **The tabs above the props scroll** on narrow screens, and the picked one stays in sight.
+
 ## 2.10.0
 
 Christmas at the table.

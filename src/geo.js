@@ -43,8 +43,8 @@ export class Geo {
     if (this.born) { const k = (Math.imul(this.gk, 0x9E3779B1) + Math.imul(id === undefined ? this.gi++ : typeof id === 'string' ? strHash(id) : id, 0x85EBCA6B)) | 0; let b = this.old?.get(k); if (b === undefined) { b = this.now < 0 ? -9 : this.now + this.lead * (this.oy + y) + this.rnd() * 0.12; if (this.now >= 0) this.pops = true; } this.born.set(k, b); this.pb = b < 0 ? SET : (b % 60) * 256; }
     this.px = (this.ox + u * this.ca + w * this.sa) * 256; this.py = (this.oy + y) * 256; this.pz = (this.oz - u * this.sa + w * this.ca) * 256; this.du = this.rnd() * 7; this.dv = this.rnd() * 7;
   }
-  reset() { this.old = this.born = null; this.pops = this.airy = false; this.hang = 0; this.mat = 0; this.px = this.py = this.pz = 0; this.pb = SET; this.du = this.dv = 0; this.n = 0; this.m = 0; this.seed = 1; this.frame(0, 0, 0, 0); }
-  frame(x, y, z, a = 0) { this.ox = x; this.oy = y; this.oz = z; this.an = a; this.ca = Math.cos(a); this.sa = Math.sin(a); this.seed = ((x * 131 + z * 977 + y * 37 + a * 11) * 8) | 0; return this; }
+  reset() { this.old = this.born = null; this.pops = this.airy = false; this.hang = 0; this.dry = 0; this.mat = 0; this.px = this.py = this.pz = 0; this.pb = SET; this.du = this.dv = 0; this.n = 0; this.m = 0; this.seed = 1; this.frame(0, 0, 0, 0); }
+  frame(x, y, z, a = 0) { this.dry = 0; this.ox = x; this.oy = y; this.oz = z; this.an = a; this.ca = Math.cos(a); this.sa = Math.sin(a); this.seed = ((x * 131 + z * 977 + y * 37 + a * 11) * 8) | 0; return this; }
   rnd() { return hash(this.seed++, 17, 3); }
   need(k, i) {
     if (this.n + k > this.cap) { while (this.n + k > this.cap) this.cap *= 2; this.grow(); }
@@ -53,7 +53,7 @@ export class Geo {
   put(x, y, z, a, b, c, col, k, s, t) { // world space, unit normal
     const n = this.n++, o = n * 3, q = n * 4, C = this.c, P = this.pv; this.p[o] = x; this.p[o + 1] = y; this.p[o + 2] = z; this.nn[q] = a * 127; this.nn[q + 1] = b * 127; this.nn[q + 2] = c * 127; k /= 2.6;
     let v = Math.sqrt(col[0] * k) * 255; C[q] = v > 255 ? 255 : v; v = Math.sqrt(col[1] * k) * 255; C[q + 1] = v > 255 ? 255 : v; v = Math.sqrt(col[2] * k) * 255; C[q + 2] = v > 255 ? 255 : v; C[q + 3] = 255;
-    P[q] = this.px; P[q + 1] = this.py; P[q + 2] = this.pz; P[q + 3] = this.pb; if (this.dt) { this.dt[q] = (s + this.du) * 256; this.dt[q + 1] = (t + this.dv) * 256; this.dt[q + 2] = this.mat; this.dt[q + 3] = this.airy ? -1 : (this.mat === 4.5 || this.mat === 5.5 ? 1 : 0) + (this.hang ? 2 * Math.max(0, Math.round((this.hang.length ? Math.hypot(x - this.hang[0], z - this.hang[1]) : this.hang - y) * 128)) : 0); } return n;
+    P[q] = this.px; P[q + 1] = this.py; P[q + 2] = this.pz; P[q + 3] = this.pb; if (this.dt) { this.dt[q] = (s + this.du) * 256; this.dt[q + 1] = (t + this.dv) * 256; this.dt[q + 2] = Math.trunc(this.mat) + 16 * this.dry; this.dt[q + 3] = this.airy ? -1 : (this.mat === 4.5 || this.mat === 5.5 ? 1 : 0) + (this.hang ? 2 * Math.max(0, Math.round((this.hang.length ? Math.hypot(x - this.hang[0], z - this.hang[1]) : this.hang - y) * 128)) : 0); } return n;
   }
   // One vertex in the local frame; normals need not be unit length.
   v(u, y, w, a, b, c, col, k = 1, s = u, t = y + w) { const l = 1 / (Math.sqrt(a * a + b * b + c * c) || 1), S = this.sa, A = this.ca; return this.put(this.ox + u * A + w * S, this.oy + y, this.oz - u * S + w * A, (a * A + c * S) * l, b * l, (c * A - a * S) * l, col, k, s, t); }
@@ -99,6 +99,13 @@ export class Geo {
     const c = typeof col === 'function' ? col : () => col, m = f(0.5, 0.5), N = (nu + 1) * (nv + 1), e = 0.01; this.piece(m[0], m[1], m[2]); this.need(N * 2, nu * nv * 12); const s = this.n;
     for (const q of [1, -1]) for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu, b = j / nv, p = f(a, b), x = f(a + e, b), X = f(a - e, b), y = f(a, b + e), Y = f(a, b - e), A = [0, 1, 2].map(k => x[k] - X[k]), B = [0, 1, 2].map(k => y[k] - Y[k]); let h = c(a, b); if (typeof h === 'number') h = rgb(h); this.v(p[0], p[1], p[2], q * (A[1] * B[2] - A[2] * B[1]), q * (A[2] * B[0] - A[0] * B[2]), q * (A[0] * B[1] - A[1] * B[0]), h, q > 0 ? 1 : 0.8); }
     for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = s + j * (nu + 1) + i, b = a + 1, d = a + nu + 1, h = d + 1; this.i(a, b, h); this.i(a, h, d); this.i(a + N, h + N, b + N); this.i(a + N, d + N, h + N); }
+  }
+  // A modelled surface, seen from outside only. f(a, b) -> [u, y, w]; it faces outwards when a goes round as (sin, cos) and b goes up.
+  // dry: 0 lets snow settle, 12 keeps it clear; a number or a function of (a, b), as col.
+  skin(f, nu, nv, col, dry = 0) {
+    const c = typeof col === 'function' ? col : () => col, d = typeof dry === 'function' ? dry : () => dry, m = f(0.5, 0.5), e = 0.004, was = this.dry; this.piece(m[0], m[1], m[2]); this.need((nu + 1) * (nv + 1), nu * nv * 6); const s = this.n;
+    for (let j = 0; j <= nv; j++) for (let i = 0; i <= nu; i++) { const a = i / nu, b = j / nv, p = f(a, b), x = f(a + e, b), X = f(a - e, b), y = f(a, Math.min(1, b + e)), Y = f(a, Math.max(0, b - e)), A = [x[0] - X[0], x[1] - X[1], x[2] - X[2]], B = [y[0] - Y[0], y[1] - Y[1], y[2] - Y[2]]; let h = c(a, b); if (typeof h === 'number') h = rgb(h); this.dry = Math.max(0, Math.min(12, Math.round(d(a, b)))); this.v(p[0], p[1], p[2], A[1] * B[2] - A[2] * B[1], A[2] * B[0] - A[0] * B[2], A[0] * B[1] - A[1] * B[0], h); }
+    for (let j = 0; j < nv; j++) for (let i = 0; i < nu; i++) { const a = s + j * (nu + 1) + i, b = a + nu + 1; this.i(a, a + 1, b + 1); this.i(a, b + 1, b); } this.dry = was;
   }
   // Leaf card: a textured square whose shading normal comes from the plant, not the card.
   card(u, y, w, size, face, nrm, col, tile, k = 1, spin = 0) {
