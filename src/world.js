@@ -160,7 +160,8 @@ export function cleanObj(o) { // scenes come over the network
   return null;
 }
 // Sky and weather, set by the GM. h: hour, wx: weather, run: clock running since `at`.
-export const WEATHER = ['clear', 'cloud', 'rain', 'storm', 'snow', 'fog'], SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'], FAIR = { h: 15, wx: 'clear', run: 0, at: 0, s: 1, m: 0, q: 0 }, DAY = 10 * 60000;
+const DAY = 10 * 60000;
+export const WEATHER = ['clear', 'cloud', 'rain', 'storm', 'snow', 'fog'], SEASONS = ['Spring', 'Summer', 'Autumn', 'Winter'], FAIR = { h: 15, wx: 'clear', run: 0, at: 0, s: 1, m: 0, q: 0 };
 export const cleanEnv = e => e && typeof e === 'object' ? { h: Number.isFinite(e.h) ? ((e.h % 24) + 24) % 24 : 15, wx: WEATHER.includes(e.wx) ? e.wx : 'clear', run: e.run ? 1 : 0, at: Number.isFinite(e.at) ? Math.min(e.at, Date.now() + 5000) : 0, s: [0, 1, 2, 3].includes(e.s) ? e.s : 1, m: [1, 2, 3, 4, 5].includes(e.m) ? e.m : 0, q: e.q ? 1 : 0 } : { ...FAIR };
 export const hourOf = e => (e.h + (e.run ? (Date.now() - e.at) / DAY * 24 : 0)) % 24;
 export function rle(a) { const o = []; for (let i = 0; i < a.length;) { let j = i; while (j < a.length && a[j] === a[i]) j++; o.push(a[i].toString(36) + (j - i > 1 ? '*' + (j - i).toString(36) : '')); i = j; } return o.join(','); }
