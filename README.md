@@ -85,6 +85,16 @@ Then tap the ember and say what should happen: *"Two goblins ambush them at the 
 
 A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answers.
 
+## Game master from the Claude app
+
+Run the table from the Claude app on your phone: *"Two goblins ambush them at the bridge"*, *"Make it a stormy night"*, *"Sculpt a stone golem with a lantern and put it by the well"*. Claude sees the board, takes pictures of it, and can do whatever a game master can by hand. It needs no AI account in the game.
+
+1. Put the connector in [`mcp/`](mcp) on your own Cloudflare account: `npx wrangler deploy -c mcp/wrangler.jsonc`.
+2. Open the game on a laptop or tablet that stays on. Menu → **Claude app** → enter the address of the connector. You get a code.
+3. On claude.ai, add a custom connector with the address of yours and `/mcp` at the end, choose Connect and type the code. It then works in the app on your phone too.
+
+Claude plays at the table that is open in the browser that gave the code; if there are several tabs, the one opened last. A phone stops web pages in the background, so the game cannot run on the phone you talk to Claude on. Opening another map, deleting things and removing players is asked on the screen of the game, unless you turn on *Full control* there. Models Claude makes or fetches are 3D on that device; players see a card with their picture.
+
 ## Voices
 
 Characters and the narrator are read aloud on every player's device, each in their own language. Out of the box each device uses its own voices. For lifelike ones the game master picks [ElevenLabs](https://elevenlabs.io) or [Fish Audio](https://fish.audio) under **Voices** in the menu and enters a key:
@@ -124,6 +134,7 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/main.js` | Interface, touch input and table state. |
 | `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, attacks and hit points (`fight`), fog that opens (`scout`), asked rolls (`checks`), arriving players (`welcome`), carrying and secrets (`hands`), fire, ice and lightning (`elements`), conditions, notes, ruler, own minis, tour. |
 | `src/ai/` | The AI helper: the connection (`link`, `wire`), the agent (`agent`, on [pi-agent-core](https://github.com/earendil-works/pi)), what it can see and do (`tools`), translation (`words`), voices (`voice`). |
+| `mcp/worker.js`, `src/mods/claude.js`, `src/ai/claude.js` | The Claude app: the remote connector (a Cloudflare Worker), the tab's end of it, and the tools only Claude needs. |
 | `src/mods/direct.js`, `src/mods/tv.js` | Direct mode, a layer over Play; and the screen that only watches. |
 | `src/i18n/` | The languages. |
 | `src/yule.js`, `src/chime.js`, `src/maps/tale.js` | Christmas: its props, its bells, and the story of its two maps. |

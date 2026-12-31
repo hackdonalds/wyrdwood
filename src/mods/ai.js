@@ -21,7 +21,7 @@ export default function ai(app) {
   app.alias = nr; app.unalias = s => { const m = /^p(\d+)$/i.exec(String(s).trim()); return m ? order[m[1] - 1] : [...app.people].find(([, p]) => p.n.toLowerCase() === String(s).toLowerCase().trim())?.[0]; };
   const ROLE = /^(the )?(gm|game ?master|player|narrator|you|me|i|a|an|the)$/i, mask = s => { for (const k of new Set([...app.people.keys(), ...order])) if (k !== app.me) { const n = real(k); if (n.length < 2 || n === 'Player' || ROLE.test(n)) continue; const q = n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); s = s.replace(new RegExp(`(?<![\\p{L}\\p{N}])${q}(?=${n.length > 3 ? '\\p{L}{0,3}' : ''}(?![\\p{L}\\p{N}]))`, 'gu'), nr(k)); } return s; }, unmask = s => String(s).replace(/\bP(\d+)\b/g, (a, i) => order[i - 1] ? real(order[i - 1]) : a);
 
-  veil(mask); app.unmask = unmask;
+  veil(mask); app.unmask = unmask; app.mask = mask;
 
   // What players cause costs the GM: a budget for all of them together.
   let spent = []; app.spend = () => { const n = Date.now(); spent = spent.filter(t => n - t < 3600000); if (spent.length >= 300 || spent.filter(t => n - t < 60000).length >= 25) return false; spent.push(n); return true; };
@@ -37,11 +37,11 @@ export default function ai(app) {
 
   // Taking back what the AI did ---------------------------------------------------------
   const runs = []; let run = null; const copy = () => ({ o: new Map(w.o), m: new Map([...w.minis].map(([k, m]) => [k, { ...m }])), g: w.fog.slice(), e: { ...w.env }, x: new Map(w.fx), s: new Map([...w.sw].map(([k, v]) => [k, v[0]])), c: new Map(app.cast), n: new Map([...w.minis.keys()].map(k => [k, app.notes.get(k)]).filter(q => q[1])) });
-  app.track = async (f, name, gm) => {
+  app.track = async (f, name, gm, into = run) => {
     if (['undo', 'look', 'history', 'scenes', 'new_map', 'quiet', 'tv'].includes(name)) return f(); const a = copy(), bd = w.bd; let r, bad = null; try { r = await f(); } catch (e) { bad = e; } const b = copy(), d = { bd, o: [], m: [], x: [], s: [], g: null, e: null }; for (const [k, v] of b.s) if (a.s.get(k) !== v) d.s.push([k, v]);
     for (const k of new Set([...a.o.keys(), ...b.o.keys()])) if (a.o.get(k) !== b.o.get(k)) d.o.push([k, a.o.get(k), b.o.get(k)]); const same = (p, q) => p && q && ['n', 'c', 'x', 'z', 'f', 'hp', 'mx', 'k', 'b', 'o', 'a'].every(k => p[k] === q[k]) && String(p.cd || '') === String(q.cd || ''); for (const k of new Set([...a.m.keys(), ...b.m.keys()])) if (!same(a.m.get(k), b.m.get(k))) d.m.push([k, a.m.get(k), b.m.get(k), a.c.get(k), a.n.get(k)]);
     for (const k of new Set([...a.x.keys(), ...b.x.keys()])) if (a.x.get(k) !== b.x.get(k)) d.x.push([k, a.x.get(k), b.x.get(k)]); if (a.g.some((v, i) => v !== b.g[i])) d.g = [a.g, b.g]; if (['h', 'wx', 's', 'm', 'run'].some(k => a.e[k] !== b.e[k])) d.e = a.e;
-    if (gm && run && (d.o.length || d.m.length || d.x.length || d.s.length || d.g || d.e)) run.did.push(d); if (bad) throw bad; return r;
+    if (gm && into && (d.o.length || d.m.length || d.x.length || d.s.length || d.g || d.e)) into.did.push(d); if (bad) throw bad; return r;
   };
   function takeBack(r) { // only what the AI changed; what people did since stays
     let any = false; for (const d of r.did.splice(0).reverse()) { if (d.bd !== w.bd) continue; any = true; for (const [k, a, b] of d.o) if (w.o.get(k) === b) a ? w.o.set(k, a) : w.o.delete(k); if (d.o.length) w.stale = true; if (d.g) d.g[1].forEach((v, i) => { if (d.g[0][i] !== v && w.fog[i] === v) w.fog[i] = d.g[0][i]; });
@@ -73,6 +73,12 @@ export default function ai(app) {
   let turn = '', waits = ''; app.on('frame', () => { if (!app.isGM || !L.link() || !store.get('aiauto', false)) return; const T = app.turns.now, k = T.r ? [T.c, T.r].join() : ''; if (k === turn) return; const again = k && k === waits; turn = k; const m = w.minis.get(T.c), hero = T.l.some(([i]) => { const q = w.minis.get(i); return q?.o && q.hp > 0; }); if (!m || m.o) row = 0; else if (hero && m.hp > 0 && (again || ++row < 15)) setTimeout(() => { const N = app.turns.now; if ([N.c, N.r].join() === k && !run) app.playTurn(m); else if ([N.c, N.r].join() === k) { waits = k; turn = ''; } }, 1400); });
   // Rolls that players were asked for come back together, and the story goes on from there.
   app.on('check', () => draw()); app.on('checks', o => { const what = app.t(app.inMine(o.what)), line = [...o.got.map(([n, v, d]) => `${n}: ${v}${d === 20 ? ' (20!)' : d === 1 ? ' (1!)' : ''}${o.target === null ? '' : v >= o.target ? ' ✓' : ' ✗'}`), ...[...o.left.keys()].map(i => `${w.minis.get(i)?.n || '?'}: –`)].join(', '); app.toast(`${what}: ${line}`, 7000); log(`Check, ${what}: ${line}`); if (L.link() && o.got.length) ask(`${what}${o.target === null ? '' : ` (${o.target})`}: ${line}. ${t('Tell what happens now.')}`); draw(); });
+  // One thing done for the Claude app (mods/claude.js): it can be taken back like the rest. What the game master has to agree to comes back as `asks`.
+  app.outside = async (tool, args) => {
+    const had = offer, r = { text: 'Claude', steps: [{ id: 0, name: tool.name, label: tool.say(args), ok: true }], said: '', did: [], t0: Date.now(), on: false }; runs.push(r); if (runs.length > 14) runs.shift(); let out;
+    try { out = await app.track(() => tool.run(args), tool.name, true, r); } catch (e) { r.steps[0].ok = false; throw e; } finally { r.ms = Date.now() - r.t0; draw(); }
+    const q = offer === had ? null : offer; if (!q) return { out }; offer = null; draw(); return { out, asks: { ask: q.ask || q.n, yes: q.yes || 'Open it', map: !q.go, go: async () => { if (q.go) await q.go(); else if (!await app.scenes.start(q)) throw new Error('This map could not be opened.'); } } };
+  };
   app.askAI = ask; if (new URLSearchParams(location.search).has('debug')) app.aiDebug = { L, runs, get helper() { return helper; } };
   // A player asks: it runs here, with no more rights than that player has.
   app.msg.ask = async (m, from) => {
