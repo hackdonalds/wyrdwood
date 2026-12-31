@@ -7,7 +7,7 @@ const PICK = { thunder: 3, dice: 3, sword: 2, place: 2, build: 2, magic: 2 }, ea
 
 export class Sound {
   constructor(st, vol, music) {
-    this.st = st; this.vol = vol; this.music = music; this.bufs = new Map(); this.on = new Map(); this.said = []; this.last = {}; this.owl = 20; st.snd = (n, o) => this.play(n, o);
+    this.st = st; this.vol = vol; this.music = music; this.bufs = new Map(); this.on = new Map(); this.said = []; this.shots = new Set(); this.last = {}; this.owl = 20; st.snd = (n, o) => this.play(n, o);
     const go = () => this.wake(); for (const k of ['pointerup', 'touchend', 'keydown', 'click']) addEventListener(k, go, { capture: true, passive: true });
     document.addEventListener('visibilitychange', () => { if (!this.c) return; document.hidden ? this.c.suspend() : this.vol && this.c.resume(); }); setInterval(() => this.mix(), 300);
   }
@@ -23,6 +23,7 @@ export class Sound {
   }
   volume(v) { this.vol = v; if (v) this.wake(); if (this.out) { this.out.gain.setTargetAtTime(v, this.c.currentTime, 0.05); if (!v) this.c.suspend(); } }
   duck(on) { if (this.out) this.out.gain.setTargetAtTime(on ? this.vol * 0.35 : this.vol, this.c.currentTime, 0.15); } // while somebody speaks
+  cut() { for (const g of this.shots) g.gain.setTargetAtTime(0, this.c.currentTime, 0.08); this.shots.clear(); } // single sounds end now
   load(n) {
     let q = this.bufs.get(n); if (!q) this.bufs.set(n, q = CHIMES[n] ? Promise.resolve().then(() => CHIMES[n](this.c)).catch(() => null) : fetch(URL0 + n + '.mp3').then(r => { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(b => new Promise((ok, no) => this.c.decodeAudioData(b, ok, no)?.catch?.(() => {}))).catch(() => null)); return q;
   }
@@ -34,7 +35,7 @@ export class Sound {
     this.load(n).then(b => b || (n === name ? null : this.load(name + 1))).then(b => {
       if (!b || c.currentTime - at > 1.2) return; const s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.playbackRate.value = (o.rate || 1) * (0.94 + Math.random() * 0.12); let v = (o.v ?? 0.7) * (n === 'magic2' ? 0.45 : 1), pan = 0;
       if (o.x !== undefined) { const q = this.st.orbit, d = Math.hypot(o.x - q.x, o.z - q.z); v *= ease(d, 11) * ease(Math.max(0, q.dist - 12), 30); pan = clamp(((o.x - q.x) * Math.cos(q.yaw) - (o.z - q.z) * Math.sin(q.yaw)) / (q.dist * 0.6), -0.8, 0.8); }
-      g.gain.value = v; s.connect(g); let end = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); end = p; } end.connect(this.out); s.start(Math.max(at, c.currentTime), b.skip ??= lead(b));
+      g.gain.value = v; s.connect(g); let end = g; if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; g.connect(p); end = p; } end.connect(this.out); s.start(Math.max(at, c.currentTime), b.skip ??= lead(b)); this.shots.add(g); s.onended = () => this.shots.delete(g);
     });
   }
   loop(n, v) { // v is where the loudness should be heading

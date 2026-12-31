@@ -37,7 +37,7 @@ export default function story(app) {
   };
   app.addWords = (e, q, h) => { const o = log.find(x => x.id === e.id); if (!o) return; more(o, texts(q, MAX), h && texts(h, 80)); if (o.to) { for (const p of o.to) try { app.send({ t: 'sealed', to: p, c: app.seal(p, JSON.stringify({ e: { ...o, to: undefined } })) }); } catch { /* not a real person's key */ } } else { app.send({ t: 'words', id: o.id, w: q, ...(h ? { h } : {}) }); app.keep(); app.emit('worded', o, Object.keys(q)); } };
   app.talk = (s, m, to) => { s = str(tidy(s), 400); if (!plain(s)) return; if (!s) return; const e = clean({ id: newId(), k: 'talk', l: lang, t: { [lang]: s }, by: app.me, m: m?.id, who: m ? m.n : app.myName, at: Date.now() }); put(e); app.send({ t: 'talk', id: e.id, s, l: lang, m: m?.id, to }); if (app.isGM) app.emit('talk', e, to || ''); };
-  app.taleLog = () => log;
+  app.taleLog = () => log; app.stopTale = () => stop();
 
   // Showing it, one after the other: over the head of the mini that speaks, or on a slip of paper above the tools.
   const slip = el('div', { id: 'tale', hidden: true, role: 'status' }); document.body.append(slip); let clock = 0;
