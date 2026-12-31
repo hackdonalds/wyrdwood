@@ -1,9 +1,9 @@
 // Everything you hear is a real recording (see public/sound/credits.json), fetched the first
 // time it is needed. Loops fade with weather, hour and distance; the rest are single shots.
-import { clamp, curve, inside, hourOf } from './world.js';
+import { clamp, curve, inside } from './world.js';
 import { CHIMES } from './chime.js';
 import { PICK, SOFT } from './pick.js';
-const LOOPS = ['wind', 'river', 'fire', 'rain', 'crickets', 'birds', 'tavern', 'storm', 'lute'], URL0 = import.meta.env.BASE_URL + 'sound/';
+const URL0 = import.meta.env.BASE_URL + 'sound/';
 const ease = (d, r) => 1 / (1 + (d / r) ** 2);
 
 export class Sound {
@@ -45,7 +45,7 @@ export class Sound {
     q.g.gain.setTargetAtTime(v, this.c.currentTime, 0.7); q.idle = v < 0.004 ? q.idle + 1 : 0; if (q.idle > 30) { q.s?.stop(); q.g.disconnect(); this.on.delete(n); }
   }
   mix() {
-    this.want = {}; const { st } = this, w = st.w, sky = st.sky, e = sky?.env; if (!e || !this.meta && this.c || document.hidden) return; const o = st.orbit, [cloud, rain, snow, mist, wind, storm] = sky.k, sea = sky.sea, day = clamp((st.u.uDay.value - 0.22) / 0.78, 0, 1), close = ease(Math.max(0, o.dist - 9), 22);
+    this.want = {}; const { st } = this, w = st.w, sky = st.sky, e = sky?.env; if (!e || !this.meta && this.c || document.hidden) return; const o = st.orbit, [, rain, snow, mist, wind, storm] = sky.k, sea = sky.sea, day = clamp((st.u.uDay.value - 0.22) / 0.78, 0, 1), close = ease(Math.max(0, o.dist - 9), 22);
     const { cut } = st.view, home = cut && o.dist < 20 ? w.of('b').find(b => inside(b, o.x, o.z)) : null, room = home ? 1 : 0; if (this.c) this.far.frequency.setTargetAtTime(room ? 750 : 18000, this.c.currentTime, 0.5);
     let river = 9e9; for (const q of w.of('water')) for (const [x, z] of curve(q)) river = Math.min(river, Math.max(0, Math.hypot(x - o.x, z - o.z) - q.w / 2));
     let fire = 9e9; for (const [x, , z] of st.fires) fire = Math.min(fire, Math.hypot(x - o.x, z - o.z)); for (const q of w.fx.values()) if (q.k === 'fire') fire = Math.min(fire, Math.max(0, Math.hypot(q.x - o.x, q.z - o.z) - q.r));

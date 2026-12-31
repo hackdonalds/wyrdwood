@@ -1,6 +1,5 @@
 // What makes a tavern a tavern: the pieces that belong to one kind of house, and what each
 // kind hangs outside. Props face -w, and stand or hang against whatever is at +w.
-import { hash, clamp } from './world.js';
 import { tint, M } from './geo.js';
 import { YULE } from './yule.js';
 
@@ -89,7 +88,7 @@ const EMBLEM = { // [across, up, width, height, colour, turn] on a painted board
 export const awned = b => !!DRESS[b.i]?.awn;
 /** The front of a shop: its sign, and whatever goes with the trade. (door: {e, o}) */
 export function facade(K, b, { e, o }, { th, isG, off, roofY, buried }) {
-  const { g, lf, mod, vary, C, LEAF, BLOOM, pick, share, petals } = K, D = DRESS[b.i] || {}, lo = -e.L / 2 - o.u, hi = e.L / 2 - o.u, rd = b.rd, tall = b.h > 2.3 || isG || b.rf === 'flat', face = th / 2, cx = e.x + Math.cos(e.a) * o.u, cz = e.z - Math.sin(e.a) * o.u, at = (u, w) => [cx + Math.cos(e.a) * u + Math.sin(e.a) * w, cz - Math.sin(e.a) * u + Math.cos(e.a) * w], bend = u => rd ? -u * u / b.w : 0, clear = (u, w) => { const [x, z] = at(u, w); return !buried(x, 0.6, z); };
+  const { g, lf, mod, vary, C, LEAF, pick, share, petals } = K, D = DRESS[b.i] || {}, lo = -e.L / 2 - o.u, hi = e.L / 2 - o.u, rd = b.rd, tall = b.h > 2.3 || isG || b.rf === 'flat', face = th / 2, cx = e.x + Math.cos(e.a) * o.u, cz = e.z - Math.sin(e.a) * o.u, at = (u, w) => [cx + Math.cos(e.a) * u + Math.sin(e.a) * w, cz - Math.sin(e.a) * u + Math.cos(e.a) * w], bend = u => rd ? -u * u / b.w : 0, clear = (u, w) => { const [x, z] = at(u, w); return !buried(x, 0.6, z); };
   g.frame(cx, 0, cz, e.a); g.seed = Math.round(b.w * 31) + 7; const fits = (u, r = 0.3) => rd ? Math.abs(u) < b.w * 0.3 : u - r > lo && u + r < hi, em = !['hall', 'guard'].includes(b.i) && EMBLEM[b.i];
   if (em) { // the sign: on a bracket if the wall is tall enough, else on a post of its own
     const sd = fits(-0.78, 0.12) && clear(-0.8, 0.5) ? -1 : 1, arm = tall && fits(sd * 0.72, 0.1), u = sd * (arm ? 0.72 : 0.92), w = (arm ? face + 0.34 : 0.62) + bend(u), y = arm ? 1.12 : 0.98; if (clear(u, w)) {

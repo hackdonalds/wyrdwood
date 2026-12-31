@@ -1,5 +1,5 @@
 // what happens when things go wrong: no 3D, a lost picture, full storage; also picture quality and privacy
-const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=require('url');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(x))};const URL_='http://localhost:'+(process.env.PORT||4173)+'/?debug';
+const {chromium}=require('playwright'),path=require('path'),{pathToFileURL}=require('url');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(x))};const URL_='http://localhost:'+(process.env.PORT||8000)+'/?debug';
 (async()=>{
 const {Governor,firstTier,LAST}=await import(pathToFileURL(path.join(__dirname,'../src/quality.js')).href);
 {const run=(g,f,ms)=>{let n=0,was=g.tier,log=[];for(let t=0;t<ms;){const d=f(g.tier,t);t+=d;g.feed(d);if(g.tier!==was){n++;log.push([t/1000|0,g.tier]);was=g.tier}}return{n,log}};

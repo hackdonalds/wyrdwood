@@ -13,7 +13,7 @@ export default app => {
     if (!app.isGM || !app.net || !tvs()) return; const move = way === 'follow' && app.mode === 'play' && !app.film, c = { m: way, b: dark, ...(move || !sig ? app.myView() : {}) }, s = JSON.stringify(c), t = Date.now();
     if (s === sig && !force && t - at < 9000) return; sig = s; at = t; app.send({ t: 'cam', ...c });
   };
-  /** For the AI helper. o: { way, dark, x, z }: with a place the TV goes there and stays. */
+  /** For an agent. o: { way, dark, x, z }: with a place the TV goes there and stays. */
   app.tvSet = o => { if (!tvs()) throw new Error('No TV is connected. The GM can connect one under Tools, TV.'); if (typeof o.dark === 'boolean') dark = +o.dark; if (Object.hasOwn(WAYS, o.way)) way = o.way; if (Number.isFinite(o.x) && Number.isFinite(o.z)) { way = 'stay'; sig = JSON.stringify({ m: way, b: dark }); at = Date.now(); app.send({ t: 'cam', m: way, b: dark, ...app.myView(), x: r2(o.x), z: r2(o.z), e: 0, d: 10, p: 0, l: -1 }); } else tell(true); };
   setInterval(tell, 350); app.on('scene', () => setTimeout(() => tell(true), 300)); app.on('open', () => { way = 'follow'; dark = 0; sig = ''; });
   app.tvSheet = () => {
@@ -39,7 +39,7 @@ export default app => {
     app.msg.gaze = (m, from, gm) => { if (gm) { busy = Date.now() + 12000; stop(); to = null; level = undefined; app.gaze(m); } };
     app.on('scene', () => { level = undefined; }); app.on('tale', (e, live) => { if (!live) return; busy = Date.now() + 9000; stop(); if (e.k === 'note' && !e.to) page(e); }); app.on('landed', () => { busy = Date.now() + 7000; }); app.stopPage = () => document.getElementById('tvpage')?.remove();
     function page(e) { app.stopPage(); const t = app.inMine(e.t, e.l), b = el('div', { id: 'tvpage' }); if (e.h) { const h = el('b'); h.textContent = app.inMine(e.h, e.l); b.append(h); } b.append(document.createTextNode(t)); document.body.append(b); setTimeout(() => b.remove(), 7000 + t.length * 65); }
-    const hush = app.msg.hush; app.msg.hush = (m, from, gm) => { if (gm) app.stopPage(); (hush || app.hushed)?.(m, from, gm); };
+    const hush = app.msg.hush; app.msg.hush = (m, from, gm) => { if (gm) app.stopPage(); hush(m, from, gm); };
     let t0 = performance.now(); const step = t => {
       requestAnimationFrame(step); const dt = Math.min(0.1, (t - t0) / 1000); t0 = t; if (way === 'wander' && !app.film && Date.now() > busy && app.w.v && stage.ready) { app.cinema(); return; } if (!to || app.film || way === 'wander' && Date.now() > busy) return;
       const o = stage.orbit, k = stage.calm ? 1 : 1 - Math.exp(-dt * 3.2), turn = Math.atan2(Math.sin(to.yaw - o.yaw), Math.cos(to.yaw - o.yaw)); if (Math.hypot(to.x - o.x, to.z - o.z) + Math.abs(turn) + Math.abs(to.dist - o.dist) * 0.2 + Math.abs(to.tilt - o.tilt) < 0.004) return;

@@ -1,4 +1,4 @@
-// Panels go away when they are dragged down, as well as by their X: sheets, the notes and the helper's panel close, and the panel of a mini lets go of it.
+// Panels go away when they are dragged down, as well as by their X: sheets and the notes close, and the panel of a mini lets go of it.
 const FAR = 84, QUICK = 0.55;
 export default app => {
   if (app.tv) return; const { $ } = app, calm = matchMedia('(prefers-reduced-motion: reduce)');
@@ -7,7 +7,6 @@ export default app => {
   const PANELS = [
     ['dialog[open]', () => $('sheet').close()],
     ['#script', () => app.closeScript()],
-    ['#agent', p => p.querySelector('header button:last-of-type')?.click()],
     ['#strip .hero', () => app.select(null)],
     ['#strip .jb', () => app.pickTool(null)],
     ['#strip .toolbox', () => app.pickTool(null)],

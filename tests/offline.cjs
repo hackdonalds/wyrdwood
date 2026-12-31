@@ -1,5 +1,5 @@
 // The installed app: opens and builds without a network, takes a new release without mixing it with the old one, and clears away.
-const {chromium}=require('playwright'),http=require('http');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(x))},PORT=process.env.PORT||4173;
+const {chromium}=require('playwright'),http=require('http');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':JSON.stringify(x))},PORT=process.env.PORT||8000;
 // The site again, in a folder as on its real host, where a second release can be put out and the line can be cut.
 let release=0,down=false,slow=0;const log=[],V2='feedfacefeedface';
 const site=http.createServer(async(q,a)=>{if(down)return q.socket.destroy();let u=q.url.split('?')[0];log.push(u);if(!u.startsWith('/wyrdwood/')){a.writeHead(404);return a.end()}u=u.slice(9);if(u==='/'&&slow)await new Promise(r=>setTimeout(r,slow));
@@ -10,7 +10,7 @@ let v1,js;
 {const h=await(await fetch('http://localhost:'+PORT+'/')).text();v1=/name="version" content="(\w+)"/.exec(h)[1];js=/assets\/(index-[\w-]+\.js)/.exec(h)[1]}
 await new Promise(r=>site.listen(0,r));const root='http://localhost:'+site.address().port+'/wyrdwood/',U=root+'?debug&offline';
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']});
-const c=await b.newContext({viewport:{width:360,height:640},hasTouch:true,isMobile:true,reducedMotion:'reduce'});await c.addInitScript(()=>{if(!localStorage['lh.relays'])localStorage['lh.relays']='["ws://localhost:1"]'});
+const c=await b.newContext({viewport:{width:360,height:640},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 let p;const errs=[],page=async()=>{p=await c.newPage();p.setDefaultTimeout(15000),p.setDefaultNavigationTimeout(60000);p.on('pageerror',e=>errs.push(e.message))},up=()=>p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000}),E=(f,a)=>p.evaluate(f,a),cut=async v=>{down=v;if(v)site.closeAllConnections();await c.setOffline(v)};
 const ver=()=>E(()=>document.querySelector('meta[name=version]').content),keys=()=>E(()=>caches.keys()),menu=async()=>{await p.getByRole('button',{name:/Settings|Menu/}).first().tap();await p.locator('#sheet[open]').waitFor()};
 await page();

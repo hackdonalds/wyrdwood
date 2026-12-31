@@ -2,7 +2,7 @@
 // then worked out in one go against the real scene, and each die is turned so that the face it
 // happens to land on carries its number. Everyone gets the same numbers and nearly the same tumble.
 import * as THREE from 'three';
-import { W, H, FY, clamp, inside, storeys, roofRise, toWorld, toLocal, curve, bridgeY, innerWalls, inThick, solids as spans, onLine, fenceH } from './world.js';
+import { W, H, FY, clamp, inside, storeys, roofRise, bridgeY, innerWalls, inThick, solids as spans, onLine, fenceH } from './world.js';
 import { SIZE } from './rooms.js';
 
 const V = THREE.Vector3, Q = THREE.Quaternion, LO = -4, CELL = 0.25, GN = 161, STEP = 1 / 240, G = 15, WATER = -0.15;
@@ -39,7 +39,7 @@ export function solid(s) {
 
 // Model: flat faces with rounded edges, and an atlas holding the engraved numbers.
 function model(s) {
-  const S = solid(s), P = [], N = [], U = [], B = [], cols = Math.ceil(Math.sqrt(S.faces.length)), rows = Math.ceil(S.faces.length / cols), px = 1024 / cols | 0, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1024; c.height = 1024; x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
+  const S = solid(s), P = [], N = [], U = [], B = [], cols = Math.ceil(Math.sqrt(S.faces.length)), px = 1024 / cols | 0, c = document.createElement('canvas'), x = c.getContext('2d'); c.width = 1024; c.height = 1024; x.fillStyle = '#000'; x.fillRect(0, 0, 1024, 1024); x.fillStyle = '#fff'; x.textAlign = 'center'; x.textBaseline = 'alphabetic';
   const write = (t, size) => { x.font = `800 ${size}px "Alegreya Sans", sans-serif`; x.fontVariantNumeric = 'lining-nums'; const m = x.measureText(t), h = m.actualBoundingBoxAscent - m.actualBoundingBoxDescent; x.fillText(t, 0, h / 2); x.lineWidth = size * 0.035; x.strokeStyle = '#fff'; x.strokeText(t, 0, h / 2); if (s > 6 && (t === '6' || t === '9')) x.fillRect(-size * 0.2, h / 2 + size * 0.1, size * 0.4, size * 0.075); };
   const put = (v, n, uv, b) => { P.push(v.x, v.y, v.z); N.push(n.x, n.y, n.z); U.push(...uv); B.push(b); }, tri = (a, b, d) => { const e = b[0].clone().sub(a[0]).cross(d[0].clone().sub(a[0])), l = e.dot(a[1].clone().add(b[1]).add(d[1])) > 0 ? [a, b, d] : [a, d, b]; for (const q of l) put(q[0], q[1], q[2] || [0, 0], q[2] ? 0 : 1); };
   S.faces.forEach((f, i) => {

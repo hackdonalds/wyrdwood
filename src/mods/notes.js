@@ -7,7 +7,7 @@ export default app => {
     pack() { for (const id of by.keys()) if (!w.minis.has(id)) by.delete(id); return all || by.size ? { s: all, m: [...by] } : null; }, // a note goes with its mini
     load(d) { all = text(d?.s, 20000); by = new Map((Array.isArray(d?.m) ? d.m.slice(0, 200) : []).filter(q => Array.isArray(q) && typeof q[0] === 'string' && q[0].length <= 12 && text(q[1], 4000)).map(q => [q[0], text(q[1], 4000)])); },
   };
-  app.notes = { get: id => id ? by.get(id) || '' : all, set(v, id) { v = String(v).slice(0, id ? 4000 : 20000); if (!id) all = v; else if (v.trim()) by.set(id, v); else by.delete(id); app.keep(); app.drawStrip(); } }; // for the AI helper
+  app.notes = { get: id => id ? by.get(id) || '' : all, set(v, id) { v = String(v).slice(0, id ? 4000 : 20000); if (!id) all = v; else if (v.trim()) by.set(id, v); else by.delete(id); app.persist(); app.drawStrip(); } };
   const area = (id, value, max, hint, f) => el('textarea', { id, value, maxLength: max, placeholder: hint, className: 'note', oninput: e => { f(e.target.value); app.persist(); } }), only = () => el('p', { className: 'only', textContent: 'Only on this device. Players never see your notes. They save as you type.' });
   function miniNote(id) { const m = w.minis.get(id); if (!m || !app.isGM) return; app.sheet('Note on ' + m.n, only(), el('label', { htmlFor: 'nmini', textContent: 'Note' }), area('nmini', by.get(id) || '', 4000, 'What only you know about this mini', v => v.trim() ? by.set(id, v) : by.delete(id))); app.$('sheet').addEventListener('close', () => app.drawStrip(), { once: true }); }
   function open() {

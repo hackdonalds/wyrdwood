@@ -1,5 +1,18 @@
 # Changelog
 
+## 4.0.0
+
+Wyrdwood has a server of its own. It hands out the game, connects the people at a table, and lets AI agents in. Boards, scenes and minis stay in your browser. Tables and invite links of earlier versions do not carry over; scenes saved to a file do.
+
+- **No more relays.** One connection to one server, so joining is quick and it is clear when the line is down.
+- **Claude joins with a code.** Add the game to Claude once, then tell it the code of a table. Tables have names, Claude says which one it is at, and a badge shows what it is doing. No more connector of your own, no sign-in.
+- **Your 3D minis for everyone.** Players see them in 3D, not as a card.
+- **Players pass the board on.** Somebody who joins while the game master is away gets it from whoever is there.
+- **Game master on two devices**, with a link only you should have.
+- Letters and secrets that are found only travel to the player they are for.
+- A letter that arrives, and "Answer as …", can be tapped.
+- **Gone:** the built-in AI helper, voices of ElevenLabs and Fish Audio, translation of what people type, figures that answer by themselves, and changing the invite link. A removed player can come back with the link.
+
 ## 2.17.0
 
 - **Be the game master from the Claude app.** Connect it under Claude app in the menu, and tell Claude on your phone what should happen. It sees the board, moves the camera, and does all that the AI helper can. It needs a connector of your own, in `mcp/`.

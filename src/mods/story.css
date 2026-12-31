@@ -5,7 +5,7 @@
 #tale.over{left:0;top:0;translate:none;max-width:min(270px,72vw);border-radius:14px;padding:8px 4px 9px 13px}#tale.over.in{animation:none}#tale.over p{font-size:17px;line-height:21px}#tale.over>div{max-height:var(--room,84px);overscroll-behavior:contain;scrollbar-width:thin}#tale.over .ear{margin:-6px 0}#tale.over.under::after{bottom:auto;top:-9px;border:8px solid #0000;border-bottom-color:#7d5a31;border-top:0}
 #tale.over::after{content:'';position:absolute;left:var(--tail,50%);bottom:-9px;margin-left:-8px;border:8px solid #0000;border-top-color:#7d5a31;border-bottom:0}
 body.film #tale{bottom:12vh!important}
-.letter{display:flex;gap:8px;align-items:center;min-height:44px;font:700 18px/21px var(--disp);text-align:left}
+#toast>.slip{pointer-events:auto;padding:2px 14px}.letter{display:flex;gap:8px;align-items:center;min-height:44px;font:700 18px/21px var(--disp);text-align:left}
 .parch{white-space:pre-line;font-size:19px;line-height:27px;padding:16px 18px;margin:4px 0 14px;background:#fff6;border:1px solid var(--line);border-radius:3px;box-shadow:inset 0 0 24px #b98a4a55;user-select:text;-webkit-user-select:text}.parch p{margin:0 0 10px;color:var(--ink)}
 .tales{max-height:46vh;overflow-y:auto;margin:0 -4px 12px;padding:0 4px;overscroll-behavior:contain}
 .tl{display:block;width:100%;min-height:44px;padding:7px 2px;text-align:left;border-bottom:1px solid var(--line)}.tl b{display:block;font:700 17px/20px var(--disp);color:var(--wax)}.tl span{display:block;font-size:17px;line-height:22px;overflow-wrap:anywhere}.tl.tell span{font-style:italic}.tl.note span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}

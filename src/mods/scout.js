@@ -2,7 +2,7 @@
 import { W, FOG, inside, innerWalls, toLocal } from '../world.js';
 export const REACH = 6; // 30 feet
 /** Cells of the fog that a mini standing at (x, z) on storey f sees. Outdoors a house stops the view just behind its wall; indoors the walls do, but for their doors. */
-export function sights(w, x, z, f, R = REACH) {
+function sights(w, x, z, f, R = REACH) {
   if (w.stale) w.derive(); const s = w.surface(x, z, f), home = s.b && !s.deck ? s.b : null, bs = w.of('b').filter(b => b !== home && Math.hypot(b.x - x, b.z - z) < R + (b.w + b.d) / 2), q = W / FOG, out = [];
   const [au, av] = home ? toLocal(home, x, z) : [0, 0], walls = home ? innerWalls(home).filter(q => q.f === f) : [], stops = (bu, bv) => walls.some(q => { const [px, py] = q.A, dx = q.B[0] - px, dy = q.B[1] - py, ex = bu - au, ey = bv - av, D = ex * dy - ey * dx; if (Math.abs(D) < 1e-9) return false; const t = ((px - au) * dy - (py - av) * dx) / D, k = ((px - au) * ey - (py - av) * ex) / D; if (t < 0 || t > 1 || k < 0 || k > 1) return false; const u = (k - 0.5) * q.L; return !q.doors.some(o => Math.abs(o.u - u) < 0.42); });
   for (let j = Math.max(0, Math.floor((z - R) / q)); j <= Math.min(FOG - 1, (z + R) / q); j++) for (let i = Math.max(0, Math.floor((x - R) / q)); i <= Math.min(FOG - 1, (x + R) / q); i++) {
@@ -11,7 +11,7 @@ export function sights(w, x, z, f, R = REACH) {
 }
 export default app => {
   const { w, stage, btn, store } = app, key = () => 'scout.' + app.table.key; let on = false, at = new Map(), late = 0, last = 0;
-  app.on('open', () => { on = app.isGM && !!store.get(key(), false); at.clear(); clearTimeout(late); }); app.on('rekey', () => { if (app.isGM) store.set(key(), on); });
+  app.on('open', () => { on = app.isGM && !!store.get(key(), false); at.clear(); clearTimeout(late); });
   app.scoutSwitch = () => btn('Heroes open it as they walk', () => { on = !on; store.set(key(), on); at.clear(); app.drawStrip(); if (on) { look(); app.toast('What a player\'s mini can see is revealed. Hide the board first.', 5000); } }, on ? 'on' : 'off');
   function look() {
     if (!on || !app.isGM || app.act || stage.held) return; const open = []; for (const m of w.minis.values()) { if (!m.o || m.hp <= 0) continue; const e = stage.minis.get(m.id); if (!e) continue; const p = e.root.position, f = e.walk?.f ?? m.f, k = `${Math.round(p.x * 2)},${Math.round(p.z * 2)},${f}`; if (at.get(m.id) === k) continue; at.set(m.id, k); for (const i of sights(w, p.x, p.z, f)) if (w.fog[i]) { w.fog[i] = 0; open.push(i); } }

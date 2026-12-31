@@ -1,9 +1,10 @@
-// A map from a written plan, such as the AI helper makes (see ai/tools.js). Nothing in the plan is trusted: every field is checked, and what does not fit on the board is left out.
+// A map from a written plan, such as an agent makes (see agent/tools.js). Nothing in the plan is trusted: every field is checked, and what does not fit on the board is left out.
 import { kit, COL } from './kit.js';
 import { W, H, F, STYLE, PROPS, THEMES, WEATHER, SEASONS, building, storeys, clamp, r2, r3, inside, curve, nearCurve, uid } from '../world.js';
 import { SIZE } from '../rooms.js';
-export const STY = ['cottage', 'stone', 'castle', 'log', 'plank'], KIND = ['knight', 'mage', 'sorceress', 'ranger', 'rogue', 'dwarf', 'priest', 'bard', 'farmer', 'villager', 'innkeeper', 'merchant', 'guard', 'queen', 'goblin', 'orc', 'skeleton', 'ghost', 'wolf', 'spider', 'bear', 'troll', 'golem', 'dragon', 'santa', 'rudolph'], ROOF = ['gable', 'flat'], WOOD = { none: 0, few: 40, some: 110, many: 220 };
-export const INDOOR = new Set(['stairs', 'art', 'banner', 'darts', 'antlers', 'tools', 'shields', 'herbs', 'rug', 'bar', 'wreath']), YARD = new Set(['well', 'stall', 'cart', 'boat', 'rock', 'garden', 'laundry', 'trough', 'sign', 'tent', 'grave', 'fountain', 'scarecrow', 'hive', 'target', 'snowman', 'sleigh']), OUT = PROPS.filter(p => !INDOOR.has(p) && SIZE[p]);
+export const STY = ['cottage', 'stone', 'castle', 'log', 'plank'], KIND = ['knight', 'mage', 'sorceress', 'ranger', 'rogue', 'dwarf', 'priest', 'bard', 'farmer', 'villager', 'innkeeper', 'merchant', 'guard', 'queen', 'goblin', 'orc', 'skeleton', 'ghost', 'wolf', 'spider', 'bear', 'troll', 'golem', 'dragon', 'santa', 'rudolph'];
+const ROOF = ['gable', 'flat'], WOOD = { none: 0, few: 40, some: 110, many: 220 };
+const INDOOR = new Set(['stairs', 'art', 'banner', 'darts', 'antlers', 'tools', 'shields', 'herbs', 'rug', 'bar', 'wreath']), YARD = new Set(['well', 'stall', 'cart', 'boat', 'rock', 'garden', 'laundry', 'trough', 'sign', 'tent', 'grave', 'fountain', 'scarecrow', 'hive', 'target', 'snowman', 'sleigh']), OUT = PROPS.filter(p => !INDOOR.has(p) && SIZE[p]);
 const list = (v, n) => Array.isArray(v) ? v.slice(0, n).filter(q => q && typeof q === 'object') : [], num = (v, a, b, d) => Number.isFinite(v) ? clamp(v, a, b) : d, word = (v, l, d) => { const s = String(v ?? '').toLowerCase(); return l.includes(s) ? s : d; };
 const text = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, n) : '', turn = v => num(v, -360, 360, 0) * Math.PI / 180, here = o => Number.isFinite(o.x) && Number.isFinite(o.z) && o.x > 0.5 && o.z > 0.5 && o.x < W - 0.5 && o.z < W - 0.5;
 const line = o => { const l = (Array.isArray(o.points) ? o.points.slice(0, 20) : []).filter(q => Array.isArray(q) && Number.isFinite(q[0]) && Number.isFinite(q[1])).map(q => [clamp(q[0], -8, W + 8), clamp(q[1], -8, W + 8)]).filter((q, i, a) => !i || Math.hypot(q[0] - a[i - 1][0], q[1] - a[i - 1][1]) > 0.3); return l.length > 1 ? l.flat() : null; };
@@ -17,7 +18,7 @@ walls, fences, hedges "height x,z x,z": the same.
 props "type x z turn": outdoors at least 1.5 apart, not on paths or water. Types: ${OUT.join(' ')}. Inside houses also: ${[...INDOOR].join(' ')}.
 minis "kind x z hp colour Name": kind ${KIND.join('|')} (the nearest one for other creatures), colour ${Object.keys(COL).join('|')}, name at most 20 characters. Example "goblin 12 9 7 green Snik".`;
 const nums = s => (String(s).match(/-?\d+(\.\d+)?/g) || []).map(Number);
-export function terse(v) {
+function terse(v) {
   const each = (l, f) => Array.isArray(l) ? l.map(q => typeof q === 'string' ? f(q) : q) : l, o = { ...v }, path = k => q => { const n = nums(q.replace(/,/g, ' ')), odd = n.length % 2, p = odd ? n.slice(1) : n; return { ...(odd ? { [k]: n[0] } : {}), points: Array.from({ length: p.length >> 1 }, (_, i) => [p[i * 2], p[i * 2 + 1]]) }; };
   o.houses = each(v.houses, q => { const [x, z, w, d, st, a] = nums(q), l = q.toLowerCase().split(/[\s,]+/); return { x, z, w, d, storeys: st, turn: a, style: l.find(k => STY.includes(k)), room: l.includes('empty') ? '' : l.find(k => THEMES.includes(k)), ...(l.includes('round') ? { round: true } : {}), ...(l.includes('flat') ? { roof: 'flat' } : {}) }; });
   for (const k of ['paths', 'rivers']) o[k] = each(v[k], path('width')); for (const k of ['walls', 'fences', 'hedges']) o[k] = each(v[k], path('height'));

@@ -1,8 +1,7 @@
-// Speaking and listening with what the device has: its own voices, and its own speech recognition. The game master can connect better ones, see mods/voices.js.
+// Speaking and listening with what the device has: its own voices, and its own speech recognition.
 import { LANGS, lang } from '../i18n/index.js';
-import { stop } from '../voice/play.js';
-import { MOODS, parts } from '../voice/marks.js';
-export { MOODS };
+import { parts } from './marks.js';
+import { MOODS } from './moods.js';
 const synth = window.speechSynthesis, Ear = window.SpeechRecognition || window.webkitSpeechRecognition; let voices = [], open = false;
 const list = () => { try { voices = synth?.getVoices() || []; } catch { voices = []; } }; list(); synth?.addEventListener?.('voiceschanged', list);
 // Phones only speak after a touch: the first one says nothing, very quietly.
@@ -23,7 +22,7 @@ let turn = 0; function one(text, v, l, vol) {
     const end = s => { clearTimeout(late); ok(s); }, late = setTimeout(() => { synth.cancel(); end(false); }, 4000 + text.length * 160); u.onend = () => end(true); u.onerror = () => end(false); try { synth.speak(u); } catch { end(false); } // some engines never say that they are done
   });
 }
-export const hush = () => { turn++; stop(); try { synth?.cancel(); } catch { /* nothing to stop */ } };
+export const hush = () => { turn++; try { synth?.cancel(); } catch { /* nothing to stop */ } };
 /** Listens once. on(text, done) hears what is understood so far. Returns a function that stops. */
 export function listen(on, bad) {
   const r = new Ear(); let all = ''; r.lang = LANGS[lang].v; r.interimResults = true; r.continuous = false; r.onresult = e => { all = [...e.results].map(q => q[0].transcript).join(''); on(all, false); }; r.onerror = e => bad?.(e.error); r.onend = () => on(all, true); hush(); r.start(); return () => { try { r.stop(); } catch { /* already over */ } };

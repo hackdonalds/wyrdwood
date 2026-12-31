@@ -16,7 +16,7 @@ export default app => {
   setInterval(() => { if (S.id === 'auto') set(); }, 1000);
   app.shared.tune = { pack: () => S.at ? S : null, load(d, force) { const n = clean(d); if (n && (force || n.at >= S.at)) S = n; else if (force) S = { id: '', v: S.v, w: S.w, at: 0 }; set(); } };
   app.msg.tune = (m, from, gm) => { const n = gm && clean(m); if (n) { S = n; set(); app.persist(); } };
-  const tell = () => { set(); app.send({ t: 'tune', ...S }); app.keep(); if (app.playTool === 'sounds') app.drawStrip(); };
+  const tell = () => { set(); app.send({ t: 'tune', ...S }); app.persist(); if (app.playTool === 'sounds') app.drawStrip(); };
   app.tune = (id, more = {}) => { if (!app.isGM || !(id === '' || id === 'auto' || NAMES.includes(id))) return; S = { ...S, ...more, id, at: id === S.id && !more.w ? S.at : Math.max(Date.now(), S.at + 1) }; sound.wake(); tell(); }; app.tune.set = set; Object.defineProperty(app.tune, 'now', { get: () => S }); // read afresh every time: S is replaced, not changed
   // One effect for the table. Nothing is stopped for it: whatever sounds already goes on underneath.
   app.effect = n => { if (!app.isGM) return; app.send({ t: 'snd', n, ...(S.w !== 'all' ? { w: S.w } : {}) }); if (S.w !== 'tv') app.noise(n); };

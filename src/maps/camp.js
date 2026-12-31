@@ -1,5 +1,5 @@
 // A clearing by a stream, with tents round a fire, and a broken tower on the far bank.
-import { kit, N, S, E, WEST } from './kit.js';
+import { kit, N, WEST } from './kit.js';
 export const id = 'camp', name = 'Forest camp', about = 'Tents round a fire, a stream and an old tower.';
 export function make() {
   const k = kit('fo'), { p } = k;

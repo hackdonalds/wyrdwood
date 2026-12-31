@@ -1,55 +1,46 @@
 # Privacy
 
-Wyrdwood has no accounts, no analytics, no adverts and no cookies. Nobody runs a server that collects your scenes.
+Wyrdwood has no accounts, no analytics, no adverts and no cookies. Its server passes messages on and keeps none of them.
 
 ## What stays on your device
 
 Your browser's storage for this site holds:
 
 - your scenes, including a copy of a table you joined
-- your name, your settings and the relays you use
+- your name and your settings
 - a random secret key that proves the table's game master is you, or that a mini is yours
-- the names and public keys of players who have been at your table, so you can see whose mini is whose
+- the names and ids of players who have been at your table, so you can see whose mini is whose
 
 ## What is sent when you invite players or join a table
 
-Until you invite somebody, your table is not sent anywhere. After that, the table travels through public relays: servers run by other people that pass messages on. The scene, minis, dice rolls, names and spells are encrypted before they leave your device.
+Until you invite somebody, share the table on a TV or let Claude in, your table is not sent anywhere. After that, what happens at the table goes through the server the game came from to the others at the table: the scene, minis, dice rolls, names, spells, and what is told and said. It travels over HTTPS.
 
-**A relay cannot read the content, but it can see:**
+**The server** holds in memory who is connected to which table, and forgets it when they leave. It writes nothing to disk. While it passes messages on, whoever runs the server could see:
 
+- what is in the messages
 - your internet (IP) address
-- your random public key; it holds no name, but it stays the same between games on the same device
-- a tag that shows which messages belong to the same table
-- when messages are sent, and how big they are
+- the secret of your browser, which it needs to check who you are
 
-The game master's latest scene is left on the relays, encrypted, so late players can load it. Relays decide themselves how long they keep it, and we cannot make them delete it.
+So play on a server of somebody you trust, or run your own.
 
-**The key is in the invite link**, after the `#`. Browsers do not send that part to websites. Anyone who has the link can read the table and join it, so share it only with your players. Removing a player makes a new key and a new link; what the removed player already received stays with them.
+**The invite link** names the table. Anyone who has it can read the table and join it, so share it only with your players. Letters to one player and what a mini finds are only sent to that player. "The link for me" makes whoever opens it the game master: keep it to yourself.
+
+Players who are at the table hold a copy of the board, and pass it on to those who join while the game master is away.
 
 ## Pictures for minis of your own
 
-Cropping, erasing and removing the background happen on your device; the picture you chose is sent nowhere for it. The finished card goes to the players at your table, encrypted like the scene.
+Cropping, erasing and removing the background happen on your device; the picture you chose is sent nowhere for it. The finished card, or the 3D file, goes to the players at your table.
 
-## The AI helper, if the game master connects one
+## Claude, if the game master lets it in
 
-It is off until a game master connects an AI service of their own. From then on the game master's device sends that service what is asked, the board, the private notes, and what is told and said at the table, so that it can act and translate. Requests go straight from that device to the service; no server of Wyrdwood is in between. Names of players are taken out before anything is sent. The service handles what it gets under its own terms.
+It is off until a game master makes a code. Whoever has the code can then see and change everything at that table through an AI agent such as Claude: the board, pictures of it, the private notes, the names of players, and what is told and said. That passes through the server on its way to Anthropic, or to whoever runs the agent, which handles it under its own terms. A new code, or "Turn off", ends it at once. Files that an agent is asked to turn into a mini are fetched by the server.
 
-The key to the service is kept on the game master's device, encrypted. It is not part of the table, of scene files or of invite links. "Disconnect" removes it.
-
-Players: what you say with "Say something" or to a mini goes through the game master's AI in the same way, so it can appear in everybody's language.
-
-The microphone uses the speech recognition of your browser. Some browsers send the sound to their maker for that. Reading aloud uses the voices of your device; some of those work online. If the game master connects ElevenLabs or Fish Audio, what characters and the narrator say is sent there from the game master's device to be spoken, under the terms of that service. The key stays on that device, encrypted. What players type and letters to single players are not sent there.
-
-## The Claude app, if the game master connects it
-
-It is off until a game master enters the address of a connector, a small server that somebody runs on Cloudflare. From then on that connector passes on what Claude asks for and what the game answers: the board, pictures of it, the private notes, and what is told and said at the table. These pass through it outside the encryption of the table, on their way to Anthropic, which handles them under its own terms. Names of players are taken out first.
-
-The connector keeps the list of tools and hashes of the keys Claude was given, and nothing of the board. "Disconnect" makes those keys useless at once if the connector can be reached. Files that Claude is asked to turn into a mini are fetched by the connector, so the site they come from does not see your address.
+The microphone uses the speech recognition of your browser. Some browsers send the sound to their maker for that. Reading aloud uses the voices of your device; some of those work online.
 
 ## The website
 
-The game is hosted on GitHub Pages. Like any web host, GitHub sees normal web requests: your IP address, your browser and the files it asked for. The invite key is not part of them.
+Whoever hosts the game sees normal web requests: your IP address, your browser and the files it asked for.
 
 ## Deleting your data
 
-Open the menu, choose "Privacy and your data", then "Clear everything on this device". This removes your scenes, name, settings and secret key, and you stop being the game master of your tables. It cannot be undone. Clearing this site's data in your browser does the same. Neither reaches copies on other players' devices or on relays.
+Open the menu, choose "Privacy and your data", then "Clear everything on this device". This removes your scenes, name, settings and secret key, and you stop being the game master of your tables. It cannot be undone. Clearing this site's data in your browser does the same. Neither reaches copies on other players' devices.

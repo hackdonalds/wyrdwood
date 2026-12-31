@@ -1,10 +1,10 @@
 // Playing without a finger or without a screen: board keys, a focus that survives redrawing, and one quiet voice for screen readers.
 import { W, F } from '../world.js';
 export default app => {
-  const { w, $, el, btn, stage, store } = app, q = s => document.querySelector(s), view = $('view');
+  const { w, $, el, stage, store } = app, q = s => document.querySelector(s), view = $('view');
   // One voice. What is said within a moment goes out as one message, a repeat replaces itself, and nothing is said twice.
   const say = el('div', { id: 'say', className: 'sr', role: 'status' }); document.body.append(say); let lines = [], talk = 0;
-  app.on('say', (t, key = '') => { t = String(app.t(t)).replace(/\s+/g, ' ').trim().slice(0, 200); if (!t) return; lines = lines.filter(l => l.t !== t && !(key && l.key === key)); lines.push({ t, key }); lines = lines.slice(-4); clearTimeout(talk); talk = setTimeout(() => { say.replaceChildren(...lines.map(l => el('p', { textContent: l.t }))); lines = []; talk = setTimeout(() => say.replaceChildren(), 6000); }, 150); });
+  app.on('say', (t, key = '') => { t = String(app.t(t)).replace(/\s+/g, ' ').trim().slice(0, 200); if (!t) return; lines = lines.filter(l => l.t !== t && !(key && l.key === key)); lines.push({ t, key }); lines = lines.slice(-4); clearTimeout(talk); talk = setTimeout(() => { say.replaceChildren(...lines.map(l => { const p = el('p'); p.textContent = l.t; return p; })); lines = []; talk = setTimeout(() => say.replaceChildren(), 6000); }, 150); });
   const tell = (t, key) => app.emit('say', t, key);
   // The link: only a change that lasts is worth a word
   let link = null, next = null; setInterval(() => { const now = app.net ? !!app.net.up : null; if (now !== next) { next = now; return; } if (now === link) return; if (now !== null && (link !== null || now)) tell(now ? 'Connected.' : 'The connection is lost. Trying again.', 'link'); link = now; }, 2500);

@@ -76,7 +76,7 @@ export class Sky {
     for (let i = 1; i < MOODS.length; i++) { const v = near(this.md[i], e.m === i ? 1 : 0, 1.1); if (v !== this.md[i]) { this.md[i] = v; busy = true; } }
     for (let i = 0; i < 6; i++) { const v = near(this.k[i], K[i], 0.8); if (v !== this.k[i]) { this.k[i] = v; busy = true; } }
     for (let i = 0; i < 4; i++) { const v = near(this.sea[i], e.s === i ? 1 : 0, 0.7); if (v !== this.sea[i]) { this.sea[i] = v; busy = true; } } { const S = this.sea, bloom = Math.round((S[0] + S[1] * 0.75) * 4) / 4, bare = S[3] > 0.5; if (bloom !== st.bloom) { st.bloom = bloom; st.recull = true; } if (bare !== st.bare) { st.bare = bare; for (const t of st.trees) t[2] && (bare ? t[2].layers.disable(1) : t[2].layers.enable(1)); st.coverDirty = true; } if (busy) st.shadow(); }
-    const [cloud, rain, snowing, mist, wind, storm] = this.k, was = this.wet + this.pud * 3 + this.snow * 7;
+    const [, rain, snowing, mist, wind, storm] = this.k, was = this.wet + this.pud * 3 + this.snow * 7;
     if (snap) { this.wet = rain > 0.2 ? 1 : 0; this.pud = rain > 0.2 ? 0.85 : 0; this.snow = snowing; }
     else { const melt = snowing > 0.5 ? 0 : 0.028 + rain * 0.07; if (snowing > 0.3) this.snow = Math.min(1, this.snow + dt * 0.034 * snowing); else this.snow = Math.max(0, this.snow - dt * melt); const thaw = snowing < 0.3 && this.snow > 0.03; this.wet = clamp(this.wet + dt * (rain > 0.05 ? rain * 0.16 : thaw ? (0.6 - this.wet) * 0.3 : -0.03), 0, 1); this.pud = clamp(this.pud + dt * (rain > 0.05 ? rain * 0.055 : thaw ? (0.4 - this.pud) * 0.12 : -0.019), 0, 1); }
     const fast = busy; if (this.wet + this.pud * 3 + this.snow * 7 !== was) busy = true; this.first = false;
@@ -90,7 +90,7 @@ export class Sky {
   }
   mood(f) { for (let i = 1; i < MOODS.length; i++) if (this.md[i] > 0.001) f(this.md[i], MOODS[i]); }
   light() {
-    const st = this.st, u = st.u, m = this.mix, h = this.h, i = KEYS.findIndex(k => k.h > h), a = KEYS[Math.max(0, i - 1)], b = KEYS[i < 0 ? KEYS.length - 1 : i], t = b === a ? 0 : (h - a.h) / (b.h - a.h), [cloud, rain, snowing, mist, wind, storm] = this.k, n = (x, y) => x + (y - x) * t;
+    const st = this.st, u = st.u, m = this.mix, h = this.h, i = KEYS.findIndex(k => k.h > h), a = KEYS[Math.max(0, i - 1)], b = KEYS[i < 0 ? KEYS.length - 1 : i], t = b === a ? 0 : (h - a.h) / (b.h - a.h), [cloud, rain, , mist, wind, storm] = this.k, n = (x, y) => x + (y - x) * t;
     for (const k of ['sc', 'fs', 'fg', 'hz', 'tp']) m[k].lerpColors(a[k], b[k], t); m.s = n(a.s, b.s); m.f = n(a.f, b.f); m.l = n(a.l, b.l); const day = clamp((m.hz.g - 0.13) / 0.7, 0, 1), dull = c => { const l = (c.r + c.g + c.b) / 3; c.lerp(TMP.setRGB(l * 0.95, l, l * 1.05), cloud * 0.75).multiplyScalar(1 - cloud * 0.1 - storm * 0.26); }; dull(m.hz); dull(m.tp); m.tp.lerp(m.hz, Math.max(cloud * 0.6, mist)); this.mood((k, q) => { m.hz.lerp(q.hz[0], q.hz[1] * k); m.tp.lerp(q.tp[0], q.tp[1] * k); });
     const fl = this.flash, sun = st.sun; sun.color.copy(m.sc).lerp(TMP.setRGB(0.9, 0.95, 1), cloud * 0.6); sun.intensity = m.s * (1 - 0.86 * cloud) * (1 - mist * 0.35); sun.shadow.intensity = 1 - cloud * 0.35;
     st.fill.color.copy(m.fs).lerp(TMP.setRGB(0.85, 0.9, 1), fl * 0.7); st.fill.groundColor.copy(m.fg).lerp(m.fs, this.snow * 0.7); st.fill.intensity = m.f * (1 + cloud * 0.25 - storm * 0.25) + fl * 2.6; st.fill.color.lerp(TMP.setRGB(0.8, 0.88, 0.96).multiplyScalar(0.25 + day * 0.75), cloud * 0.5);

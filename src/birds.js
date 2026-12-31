@@ -6,7 +6,6 @@ const KINDS = [ // size, wingbeats a second, cruising speed, colours: back, bell
   { n: 7, s: 0.42, hz: 4.6, v: 3.3, glide: 0.5, c: [[.10, .13, .22], [.88, .83, .74], [.13, .16, .26], [.06, .07, .11], [.12, .11, .12]] },
   { n: 1, s: 1.05, hz: 1.7, v: 2.1, glide: 0.9, c: [[.36, .25, .16], [.74, .62, .46], [.45, .32, .20], [.15, .11, .09], [.80, .62, .22]] },
 ];
-export const BIRDS = KINDS.reduce((s, k) => s + k.n, 0);
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
 // One bird, a wingspan wide, nose along +z. part.x is the place along the wing (negative on the left), part.y the tail.

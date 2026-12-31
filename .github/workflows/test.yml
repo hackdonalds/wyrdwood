@@ -1,4 +1,4 @@
-name: Test and deploy to GitHub Pages
+name: Test
 on:
   push:
     branches: [main]
@@ -7,10 +7,10 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: pages-${{ github.ref }}
+  group: test-${{ github.ref }}
   cancel-in-progress: true
 jobs:
-  core: # what has to pass before the site is updated
+  core: # what has to pass before a new version goes out
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -24,6 +24,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - run: npm ci
       - uses: actions/cache@v4
         with:
@@ -39,7 +42,7 @@ jobs:
         with:
           name: test-results-${{ matrix.set }}-${{ strategy.job-index }}
           path: tests/out
-  rest: # runs beside it and does not hold the site back; a failure still turns the run red
+  rest: # runs beside it and does not hold a new version back; a failure still turns the run red
     runs-on: ubuntu-latest
     timeout-minutes: 30
     strategy:
@@ -53,6 +56,9 @@ jobs:
         with:
           node-version: 22
           cache: npm
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.4.5
       - run: npm ci
       - uses: actions/cache@v4
         with:
@@ -68,31 +74,3 @@ jobs:
         with:
           name: test-results-${{ matrix.set }}-${{ strategy.job-index }}
           path: tests/out
-  deploy:
-    needs: core
-    if: github.event_name != 'pull_request'
-    permissions:
-      contents: read
-      pages: write
-      id-token: write
-    runs-on: ubuntu-latest
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci
-      - run: npm run build
-      - uses: actions/configure-pages@v5
-      - uses: actions/upload-pages-artifact@v3
-        with:
-          name: github-pages-${{ github.run_attempt }} # a second try must not find the first one's files under the same name
-          path: dist
-      - id: deployment
-        uses: actions/deploy-pages@v4
-        with:
-          artifact_name: github-pages-${{ github.run_attempt }}
