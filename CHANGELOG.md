@@ -1,5 +1,16 @@
 # Changelog
 
+## 2.11.0
+
+For the game master who is telling a story. Play and Build are as they were.
+
+- **Direct**, the clapperboard beside Play and Build. A remote plays the next cue with one tap; the arrows look ahead, holding it opens the list, and the square stops words and sounds on every device.
+- **Notes beside the board**, at the step that belongs to the next cue.
+- **The heroes in a row**: tap to go there, hold to damage or heal. A dimmed one is not connected. Whisper, under the three dots of a hero, sends a letter to that player alone.
+- **Cues have a place.** They are marked on the board, and when a hero comes near, the remote offers the cue. Nothing plays by itself.
+- **Cues can open another scene**, for everybody and with its title, or go back to one as it was left. The Christmas story uses them.
+- **On a TV**: a link for a device that only watches. It shows what players see, and you move its camera, let it wander, or keep it dark. Under Tools and Players.
+
 ## 2.10.1
 
 - **Minis stand on the snow.** Their bases no longer sink into it.

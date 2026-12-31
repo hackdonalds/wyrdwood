@@ -41,6 +41,8 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 - **Fights:** attacks rolled on one card, where the GM says with a tap whether they hit; turn order with rounds, conditions that show on the minis (ice, flames, chains, stars…), hit points, spell areas in exact feet that say who is hit, and a ruler everyone sees.
 - **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file.
 - **Game master tools:** fog of war that you brush away or that opens as the heroes walk, rolls you ask players for, hidden rolls, private notes, the hour and weather, a title card on every screen, and a shelf of scenes to switch between or save as files.
+- **Direct:** a third mode for telling the story. A remote plays the next cue with one tap, your notes stay beside the board, the heroes are one tap away, cues are marked where they belong and turn up when a hero comes near, and Stop silences every device.
+- **On a TV:** open the TV link on any device plugged into a television. It shows what players see, without buttons, and you move its camera, let it wander, or keep it dark.
 - **Cues:** moments you prepared, such as a title, words read aloud, a sound and a sky, played on every screen with one tap.
 - **A Christmas story to play:** pick *Christmas village* under New scene. Notes, secrets and cues are in it, for about two hours with the family.
 - **Your table, your guests.** Remove a player and the invite link changes; the others follow by themselves.
@@ -121,6 +123,7 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/main.js` | Interface, touch input and table state. |
 | `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, attacks and hit points (`fight`), fog that opens (`scout`), asked rolls (`checks`), arriving players (`welcome`), carrying and secrets (`hands`), fire, ice and lightning (`elements`), conditions, notes, ruler, own minis, tour. |
 | `src/ai/` | The AI helper: the connection (`link`, `wire`), the agent (`agent`, on [pi-agent-core](https://github.com/earendil-works/pi)), what it can see and do (`tools`), translation (`words`), voices (`voice`). |
+| `src/mods/direct.js`, `src/mods/tv.js` | Direct mode, a layer over Play; and the screen that only watches. |
 | `src/i18n/` | The languages. |
 | `src/yule.js`, `src/chime.js`, `src/maps/tale.js` | Christmas: its props, its bells, and the story of its two maps. |
 | `src/maps/plan.js` | Turns a written plan into a map, or adds it to the board. |

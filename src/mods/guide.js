@@ -37,7 +37,7 @@ export default function guide(app) {
   }
   function begin() {
     if (run) stop(); const p = el('p', { role: 'status' }), n = el('small'), next = btn('Next', () => go(run.i + 1), 'go'), box = el('section', { id: 'guide', 'aria-label': 'First steps' }, p, el('div', {}, n, btn('Skip', () => stop(), '', 'Skip the tour'), next)), ring = el('i', { id: 'guidering', hidden: true, 'aria-hidden': 'true' });
-    document.body.append(box, ring); run = { p, n, next, box, ring, steps: app.isGM ? GM : PLAYER, key: app.isGM ? 'guide.gm' : 'guide.player', t: setInterval(tick, 200) }; if (app.mode !== 'play') app.setMode('play'); go(0);
+    document.body.append(box, ring); run = { p, n, next, box, ring, steps: app.isGM ? GM : PLAYER, key: app.isGM ? 'guide.gm' : 'guide.player', t: setInterval(tick, 200) }; if (app.mode !== 'play') app.setMode('play'); app.direct?.(false); go(0);
   }
   app.guide = { begin, stop, get step() { return run ? run.i : -1; } };
   app.menu.push(() => btn('Show me around', () => { $('sheet').close(); begin(); }, 'btn top'));
