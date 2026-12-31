@@ -82,7 +82,7 @@ export default function ai(app) {
   };
   app.on('sealed', q => { const r = runs.find(r => r.id && r.id === q.ask); if (!r) return; if (q.step) { for (const s of r.steps) s.on = false, s.ok = true; r.steps.push({ id: r.steps.length, label: String(q.step).slice(0, 80), on: true }); } if (q.s) r.said = String(q.s).slice(0, 600); if (q.end) { for (const s of r.steps) s.on = false, s.ok = true; heard(r, () => '', 'end', { error: q.end === 'ok' ? '' : q.end }); } draw(); });
   app.msg.gaze = (m, from, gm) => { if (gm) app.gaze(m); }; app.gaze = q => { const m = w.minis.get(q.m); if (m) app.lookAt(m); else if (app.num(q.x, 0, W) && app.num(q.z, 0, W)) app.lookAt({ id: '', x: q.x, z: q.z, f: 0 }); };
-  app.msg.snd = (m, from, gm) => { if (gm && /^[a-z]{2,8}$/.test(m.n)) app.noise(m.n); }; app.noise = n => stage.snd(n, { v: 0.7 });
+  app.noise = n => stage.snd(n, { v: 0.7 });
 
   // The ember -----------------------------------------------------------------------------
   const spark = el('button', { id: 'spark', type: 'button', hidden: true, onclick: () => { if (held) return void (held = false); open = !open; draw(open); }, oncontextmenu: e => e.preventDefault() }), pane = el('section', { id: 'agent', hidden: true, 'aria-label': 'AI helper' }); document.body.append(spark, pane);

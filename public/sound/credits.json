@@ -98,62 +98,6 @@
   "licence": "CC0 1.0"
  },
  {
-  "file": "sword1.mp3",
-  "title": "20 Sword Sound Effects (Attacks and Clashes)",
-  "author": "StarNinjas",
-  "source": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
-  "licence": "CC0 1.0"
- },
- {
-  "file": "sword2.mp3",
-  "title": "20 Sword Sound Effects (Attacks and Clashes)",
-  "author": "StarNinjas",
-  "source": "https://opengameart.org/content/20-sword-sound-effects-attacks-and-clashes",
-  "licence": "CC0 1.0"
- },
- {
-  "file": "hit1.mp3",
-  "title": "100 CC0 SFX #2 (hit_02)",
-  "author": "rubberduck",
-  "source": "https://opengameart.org/content/100-cc0-sfx-2",
-  "licence": "CC0 1.0"
- },
- {
-  "file": "crit.mp3",
-  "title": "100 CC0 SFX (slam_06 + gong_02, layered)",
-  "author": "rubberduck",
-  "source": "https://opengameart.org/content/100-cc0-sfx",
-  "licence": "CC0 1.0"
- },
- {
-  "file": "door1.mp3",
-  "title": "Creaky Door Hinge Spooky",
-  "author": "w.forster",
-  "source": "https://opengameart.org/content/creaky-door-hinge-spooky",
-  "licence": "CC0 1.0"
- },
- {
-  "file": "door2.mp3",
-  "title": "Door Open, Door Close Set (DoorClose06)",
-  "author": "qubodup",
-  "source": "https://opengameart.org/content/door-open-door-close-set",
-  "licence": "CC0 1.0"
- },
- {
-  "file": "place1.mp3",
-  "title": "100 CC0 metal and wood SFX",
-  "author": "rubberduck",
-  "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
-  "licence": "CC0 1.0"
- },
- {
-  "file": "place2.mp3",
-  "title": "100 CC0 metal and wood SFX",
-  "author": "rubberduck",
-  "source": "https://opengameart.org/content/100-cc0-metal-and-wood-sfx",
-  "licence": "CC0 1.0"
- },
- {
   "file": "build1.mp3",
   "title": "100 CC0 metal and wood SFX",
   "author": "rubberduck",
@@ -182,20 +126,6 @@
   "licence": "CC0 1.0"
  },
  {
-  "file": "magic1.mp3",
-  "title": "Wind chimes at a grave in spring, The Hague",
-  "author": "k.grenzdoerffer",
-  "source": "https://archive.org/details/aporee_13694_15969",
-  "licence": "Public Domain Mark 1.0"
- },
- {
-  "file": "magic2.mp3",
-  "title": "Cone Gong Sound",
-  "author": "D. D. Teoli Jr.",
-  "source": "https://archive.org/details/cone-gong-d.-d.-teoli-jr.-a.-c.-1",
-  "licence": "Public Domain Mark 1.0"
- },
- {
   "file": "horn.mp3",
   "title": "Bastendorf, church, bell",
   "author": "Frank Schulte",
@@ -215,5 +145,439 @@
   "author": "David-Sky Marchant",
   "source": "https://archive.org/details/AScotsTune-RowallenLuteBook1620_128",
   "licence": "CC0 1.0"
+ },
+ {
+  "file": "sword1.mp3",
+  "title": "Red Library Weapons Swords (R26-32-Single Sword Hits)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Weapons_Swords",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "sword2.mp3",
+  "title": "Red Library Weapons Swords (R26-32-Single Sword Hits)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Weapons_Swords",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "sword3.mp3",
+  "title": "Red Library Weapons Swords (R26-33-Single Large Sword Hits)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Weapons_Swords",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "hit1.mp3",
+  "title": "Red Library Fights (R15-14-Soft Punches)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "hit2.mp3",
+  "title": "Red Library Fights (R15-14-Soft Punches)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "hit3.mp3",
+  "title": "Red Library Fights (R15-14-Soft Punches)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Fights",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "place1.mp3",
+  "title": "Fantasy Accessory SFX Library (wood-bowl-put-wood-03)",
+  "author": "Vehicle",
+  "source": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "place2.mp3",
+  "title": "Fantasy Accessory SFX Library (wood-bowl-put-wood-04)",
+  "author": "Vehicle",
+  "source": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "place3.mp3",
+  "title": "Fantasy Accessory SFX Library (wood-bowl-put-wood-02)",
+  "author": "Vehicle",
+  "source": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "door1.mp3",
+  "title": "Creaky Door Hinge Spooky (creaky_door_hinge)",
+  "author": "w.forster.1",
+  "source": "https://opengameart.org/content/creaky-door-hinge-spooky",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "door2.mp3",
+  "title": "Red Library Creaks (R09-19-Squeaky Door SLam)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Creaks",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "magic1.mp3",
+  "title": "Magic Spell SFX (magical_1_0)",
+  "author": "JaggedStone",
+  "source": "https://opengameart.org/content/magic-spell-sfx",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "magic2.mp3",
+  "title": "Fantasy Magic Spell (fantasy_magic_button_1)",
+  "author": "Almitory",
+  "source": "https://opengameart.org/content/fantasy-magic-spell",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "magic3.mp3",
+  "title": "Magic Spell SFX (magical_3)",
+  "author": "JaggedStone",
+  "source": "https://opengameart.org/content/magic-spell-sfx",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "crit.mp3",
+  "title": "Red Library Explosions (R09-47-Booming Blast) + Red Library Weapons Swords (R26-33-Single Large Sword Hits)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Explosions + https://archive.org/details/Red_Library_Weapons_Swords",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "step1.mp3",
+  "title": "4 dry snow steps (snow_step_dry-01)",
+  "author": "qubodup",
+  "source": "https://opengameart.org/content/4-dry-snow-steps",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "step2.mp3",
+  "title": "4 dry snow steps (snow_step_dry-03)",
+  "author": "qubodup",
+  "source": "https://opengameart.org/content/4-dry-snow-steps",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "step3.mp3",
+  "title": "4 dry snow steps (snow_step_dry-04)",
+  "author": "qubodup",
+  "source": "https://opengameart.org/content/4-dry-snow-steps",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "arrow.mp3",
+  "title": "GOLD TAPE 39 Miscellaneous (G39-01-Arrows fly by)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/GOLD_TAPE_39_Miscellaneous",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "splash.mp3",
+  "title": "Red Library Water 1 (R23-09-Water Splashes)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Water_1",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "howl.mp3",
+  "title": "Red Library Animals Dogs (R01-12-Hound Dog Baying and Howling)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "growl.mp3",
+  "title": "Red Library Animals Dogs (R11-45-Growling Dog)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Animals_Dogs",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "roar.mp3",
+  "title": "Red Library Animals Misc (R19-12-Fantasy Animal Roars)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Animals_Misc",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "ghost.mp3",
+  "title": "Ghost (ghost)",
+  "author": "Ogrebane",
+  "source": "https://opengameart.org/content/ghost",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "laugh.mp3",
+  "title": "Evil Laugh (laugh-evil-1_0)",
+  "author": "AntumDeluge",
+  "source": "https://opengameart.org/content/evil-laugh",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "scream.mp3",
+  "title": "Female Scream 1 (female_scream_1)",
+  "author": "Nocturnal_Vanguard",
+  "source": "https://opengameart.org/content/female-scream-1",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "gasp.mp3",
+  "title": "GOLD TAPE 28 29 30 Crowds (G28-26-Crowd Reactions In Courtroom)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/GOLD_TAPE_28_29_30_Crowds",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "applause.mp3",
+  "title": "Red Library Crowds Applause (R02-07-Steady Applause Medium Crowd)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Crowds_Applause",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "knock.mp3",
+  "title": "Red Library Doors (R09-25-Door Knocks)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Doors",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "chains.mp3",
+  "title": "Red Library Foley Props 4 (R26-19-Foley Chains)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Foley_Props_4",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "lock.mp3",
+  "title": "Fantasy Accessory SFX Library (keyhole-lockbox-unlock-04)",
+  "author": "Vehicle",
+  "source": "https://opengameart.org/content/fantasy-accessory-sfx-library",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "chest.mp3",
+  "title": "50 RPG sound effects (doorOpen_2)",
+  "author": "Kenney",
+  "source": "https://opengameart.org/content/50-rpg-sound-effects",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "glass.mp3",
+  "title": "Glass Break (glass_breaking)",
+  "author": "Till Behrend",
+  "source": "https://opengameart.org/content/glass-break",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "boom.mp3",
+  "title": "Red Library Explosions (R09-47-Booming Blast)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Explosions",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "fireball.mp3",
+  "title": "Fireball (105016__julien-matthey__jm-fx-fireball-01)",
+  "author": "Julien Matthey",
+  "source": "https://opengameart.org/content/fireball-1",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "ice.mp3",
+  "title": "Freeze Spell (freeze)",
+  "author": "artisticdude",
+  "source": "https://opengameart.org/content/freeze-spell-0",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "heal.mp3",
+  "title": "Magic Words + Healing Sound Effect (health_restore)",
+  "author": "Spring Spring",
+  "source": "https://opengameart.org/content/magic-words-healing-sound-effect",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "coins.mp3",
+  "title": "Sack of Gold (gold_sack)",
+  "author": "Amarikah",
+  "source": "https://opengameart.org/content/sack-of-gold",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "pour.mp3",
+  "title": "Red Library Water 1 (R17-57-Water Bottle Pouring)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Water_1",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "horse.mp3",
+  "title": "Red Library Animals Horses 2 (R13-50-Horse Heavy Gallop)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Animals_Horses_2",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "crow.mp3",
+  "title": "Crow caw (crow_caw)",
+  "author": "zeroisnotnull",
+  "source": "https://opengameart.org/content/crow-caw",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "gust.mp3",
+  "title": "Red Library Nature Wind (R22-19-Burst of Whistling Wind)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Nature_Wind",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "heart.mp3",
+  "title": "Red Library Voices Mixed (R15-45-Heart Beat)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Voices_Mixed",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "drums.mp3",
+  "title": "Red Library Music (R16-11-Snare Drum Roll)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/Red_Library_Music",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "fanfare.mp3",
+  "title": "GOLD TAPE 39 Miscellaneous (G39-16-Bugle Call)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/GOLD_TAPE_39_Miscellaneous",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "fail.mp3",
+  "title": "85 Short music jingles (jingles_SAX01)",
+  "author": "Kenney",
+  "source": "https://opengameart.org/content/85-short-music-jingles",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "sleigh.mp3",
+  "title": "Jingle Bells D.D.Teoli Jr.",
+  "author": "D.D.Teoli Jr.",
+  "source": "https://archive.org/details/jinglebellsd.d.teolijr.",
+  "licence": "Public Domain Mark 1.0"
+ },
+ {
+  "file": "bell.mp3",
+  "title": "GOLD TAPE 19 20 Bells Buzzers (G20-07-Church Bell)",
+  "author": "USC Cinema / Sunset Editorial sound effects collection, digitized by Craig Smith",
+  "source": "https://archive.org/details/GOLD_TAPE_19_20_Bells_Buzzers",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/village.mp3",
+  "title": "Medieval: Exploration",
+  "author": "RandomMind",
+  "source": "https://opengameart.org/content/medieval-exploration",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/tavern.mp3",
+  "title": "Medieval: Minstrel Dance",
+  "author": "RandomMind",
+  "source": "https://opengameart.org/content/medieval-minstrel-dance",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/journey.mp3",
+  "title": "Treasure Hunter",
+  "author": "TAD",
+  "source": "https://opengameart.org/content/treasure-hunter",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/night.mp3",
+  "title": "The Field Of Dreams",
+  "author": "pauliuw",
+  "source": "https://opengameart.org/content/the-field-of-dreams",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/mystery.mp3",
+  "title": "Mysterious",
+  "author": "nene",
+  "source": "https://opengameart.org/content/mysterious",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/sorrow.mp3",
+  "title": "Prelude in B minor, Op. 28 no. 6 (Frédéric Chopin)",
+  "author": "Musopen",
+  "source": "https://archive.org/details/musopen-chopin",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/dread.mp3",
+  "title": "Moonlit Lullaby for the Lost",
+  "author": "Tsorthan Grove",
+  "source": "https://opengameart.org/content/moonlit-lullaby-for-the-lost",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/tension.mp3",
+  "title": "Col Legno",
+  "author": "Vehicle",
+  "source": "https://opengameart.org/content/col-legno",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/battle.mp3",
+  "title": "Determined Pursuit (epic orchestra loop)",
+  "author": "Emma_MA",
+  "source": "https://opengameart.org/content/determined-pursuit-epic-orchestra-loop",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/boss.mp3",
+  "title": "Boss Battle Music",
+  "author": "SubspaceAudio (Juhani Junkala)",
+  "source": "https://opengameart.org/content/boss-battle-music",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/triumph.mp3",
+  "title": "Medieval: Victory Theme",
+  "author": "RandomMind",
+  "source": "https://opengameart.org/content/medieval-victory-theme",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/wonder.mp3",
+  "title": "Snow Globe",
+  "author": "Bobjt",
+  "source": "https://opengameart.org/content/snow-globe",
+  "licence": "CC0 1.0"
+ },
+ {
+  "file": "music/christmas.mp3",
+  "title": "Deck the Halls (traditional)",
+  "author": "United States Air Force Band",
+  "source": "https://archive.org/details/DeckTheHalls_163",
+  "licence": "Public Domain Mark 1.0"
+ },
+ {
+  "file": "music/silent.mp3",
+  "title": "O Christmas Tree (O Tannenbaum, traditional)",
+  "author": "United States Marine Band",
+  "source": "https://archive.org/details/OChristmasTree_543",
+  "licence": "Public domain (Creative Commons public domain dedication)"
  }
 ]

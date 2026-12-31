@@ -1,5 +1,14 @@
 # Changelog
 
+## 2.15.0
+
+- **A soundtrack.** Fourteen tracks for the game master to choose from, under Sounds in Direct and in Tools. A new track always blends in over five seconds, also when you change your mind half way, and a track goes round into its own beginning. "Follow the game" picks by itself: a fight, a storm, the night, the tavern.
+- **A board of sound effects.** Tap as many as you like; they sound on top of each other.
+- **Choose what plays them:** every device, only the TV, or only yours. That helps when everybody sits in one room.
+- **Cues bring music**, or silence, and may have a **title card**, both in the cue editor. The Christmas story has a score of its own.
+- **More to hear in play:** steps, bows, splashes, beasts, healing, and better takes of what was there.
+- The AI helper chooses music, too. The music that was made on the device is gone.
+
 ## 2.14.0
 
 - **An open door shows the room behind it**: its floor, walls and furniture, and whoever is inside, instead of a dark panel. Rooms of joined houses are seen through as well. Shut the door and the room is hidden again.

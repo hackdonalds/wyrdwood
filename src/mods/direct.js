@@ -21,12 +21,12 @@ export default app => {
   });
   app.dock = () => {
     if (!on || !app.isGM) return null; const tool = (id, icon, n) => btn(I[icon] + n, () => app.pickTool(app.playTool === id ? null : id), app.playTool === id ? 'on' : 'off'), sheet = id => app.tools.find(t => t.id === id).open();
-    return [btn(I.notes + 'Notes', () => { open = !open; script(); app.drawDock(); }, open ? 'on' : 'off'), btn(I.cues + 'Cues', () => sheet('cues'), 'off'), btn(I.speak + 'Speak', speak, 'off'), btn(I.ask + 'Ask', () => sheet('ask'), 'off'), tool('fog', 'fog', 'Fog'), tool('turns', 'turns', app.tools.find(t => t.id === 'turns').name), tool('tools', 'tools', 'Tools')];
+    return [btn(I.notes + 'Notes', () => { open = !open; script(); app.drawDock(); }, open ? 'on' : 'off'), btn(I.cues + 'Cues', () => sheet('cues'), 'off'), btn(I.speak + 'Speak', speak, 'off'), btn(I.ask + 'Ask', () => sheet('ask'), 'off'), tool('sounds', 'sounds', 'Sounds'), tool('fog', 'fog', 'Fog'), tool('turns', 'turns', app.tools.find(t => t.id === 'turns').name), tool('tools', 'tools', 'Tools')];
   };
 
   // The remote ----------------------------------------------------------------------
   const box = el('div', { id: 'remote', hidden: true, role: 'group', 'aria-label': 'Story remote' }); document.body.append(box);
-  const DOCKED = new Set(['notes', 'cues', 'ask', 'fog', 'turns']); { const all = app.inTools; app.inTools = t => !t.hid && all(t) && !(on && DOCKED.has(t.id)); } // no tool twice on the screen
+  const DOCKED = new Set(['notes', 'cues', 'ask', 'fog', 'turns', 'sounds']); { const all = app.inTools; app.inTools = t => !t.hid && all(t) && !(on && DOCKED.has(t.id)); } // no tool twice on the screen
   const step = d => { const l = cues(), i = l.indexOf(at()), n = l[i < 0 ? (d < 0 ? l.length - 1 : 0) : i + d]; if (n) { aim = n.i; browsed = true; remote(); script(); } };
   function go(q) {
     browsed = false; const l = cues(), i = l.indexOf(q); aim = l.slice(i + 1).find(c => !c.d)?.i || ''; app.cue(q.i);

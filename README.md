@@ -42,6 +42,7 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 - **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file.
 - **Game master tools:** fog of war that you brush away or that opens as the heroes walk, rolls you ask players for, hidden rolls, private notes, the hour and weather, a title card on every screen, and a shelf of scenes to switch between or save as files.
 - **Direct:** a third mode for telling the story. A remote plays the next cue with one tap, your notes stay beside the board, the heroes are one tap away, pins on the board play a cue and bring every camera there, a cue turns up when a hero comes near its pin, and Stop silences every device. The eye brings everybody's camera to your view.
+- **Sounds:** a soundtrack of fourteen tracks that blend into each other, and a board of sound effects that pile up. Play them on every device, only on the TV or only on yours, let the music follow the game, or give a cue its own.
 - **On a TV:** open the TV link on any device plugged into a television. It shows what players see, without buttons, and you move its camera, let it wander, or keep it dark.
 - **Cues:** moments you prepared, such as a title, words read aloud, a sound and a sky, played on every screen with one tap.
 - **A Christmas story to play:** pick *Christmas village* under New scene. Notes, secrets and cues are in it, for about two hours with the family.
@@ -117,7 +118,7 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/dice.js`, `src/fx.js`, `src/blaze.js` | Dice physics, spell areas, flames and the marks that stay. |
 | `src/director.js` | The camera moves for dice, attacks and openings. |
 | `src/walk.js`, `src/folk.js`, `src/birds.js` | Routes for minis; cats, boats and birds. |
-| `src/sound.js`, `src/music.js` | Ambient mix and one-shot sounds; music made on the device. |
+| `src/sound.js`, `src/jukebox.js`, `src/tracks.js` | Ambient mix and one-shot sounds; the soundtrack, which blends from track to track; the lists of both. |
 | `src/net.js` | Nostr client. The default relays are at the top. |
 | `src/quality.js` | Trades detail for speed on slow phones. |
 | `src/main.js` | Interface, touch input and table state. |

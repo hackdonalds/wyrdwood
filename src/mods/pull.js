@@ -9,6 +9,7 @@ export default app => {
     ['#script', () => app.closeScript()],
     ['#agent', p => p.querySelector('header button:last-of-type')?.click()],
     ['#strip .hero', () => app.select(null)],
+    ['#strip .jb', () => app.pickTool(null)],
     ['#strip .toolbox', () => app.pickTool(null)],
   ];
   let d = null; const find = e => { for (const [q, close] of PANELS) { const p = e.closest?.(q); if (p) return { p, q, close }; } return null; };
