@@ -64,6 +64,6 @@ export class Tables {
   name(room, code) { if (code !== null && !CODE.test(code) || code && this.codes.has(code) && this.codes.get(code) !== room) return; if (room.code) this.codes.delete(room.code); room.code = code || ''; if (code) this.codes.set(code, room); }
   has(code) { return this.codes.has(plain(code)); }
   async call(code, name, args) {
-    const room = this.codes.get(plain(code)); if (!room) return sorry('There is no table with this code. The game master finds the code under Claude in the menu of the game. A table that was not used for half a day has to be opened in the game once.'); if (!room.board) return sorry('The table is just being set up. Try again in a moment.'); room.used = Date.now(); return room.board.run(name, args);
+    const room = this.codes.get(plain(code)); if (!room) return sorry('There is no table with this code. The game master finds the code under Claude in the menu of the game. A table that was not used for half a day has to be opened in the game once.'); for (let i = 0; i < 50 && !room.board && room.seats.size; i++) await Bun.sleep(100); /* the code can be quicker than the board */ if (!room.board) return sorry('The table is just being set up. Try again in a moment.'); room.used = Date.now(); return room.board.run(name, args);
   }
 }
