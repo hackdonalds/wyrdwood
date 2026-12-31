@@ -2,7 +2,8 @@
 import { F, W, r3 } from '../world.js';
 import { BASES } from '../bases.js';
 import { within } from '../fx.js';
-export const COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'], ID = /^[0-9a-f]{64}$/;
+const COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'];
+export const ID = /^[0-9a-f]{64}$/;
 export const KINDS = { knight: 'Knight', mage: 'Wizard', sorceress: 'Sorceress', ranger: 'Ranger', rogue: 'Rogue', dwarf: 'Dwarf', priest: 'Priest', bard: 'Bard', farmer: 'Farmer', villager: 'Villager', innkeeper: 'Innkeeper', merchant: 'Merchant', guard: 'Guard', queen: 'Queen', goblin: 'Goblin', orc: 'Orc', skeleton: 'Skeleton', ghost: 'Ghost', wolf: 'Wolf', spider: 'Giant spider', bear: 'Bear', troll: 'Troll', golem: 'Snow golem', dragon: 'Dragon', santa: 'Santa Claus', rudolph: 'Rudolph' };
 export const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b, clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 /** Later than what was there, also when a clock is wrong. */
