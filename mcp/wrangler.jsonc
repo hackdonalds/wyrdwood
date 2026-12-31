@@ -1,0 +1,11 @@
+// The remote connector for the Claude app. Deploy it with: npx wrangler deploy -c mcp/wrangler.jsonc
+{
+  "name": "wyrdwood-mcp",
+  "main": "worker.js",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "durable_objects": { "bindings": [{ "name": "TABLE", "class_name": "Table" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Table"] }],
+  "ratelimits": [{ "name": "LIMIT", "namespace_id": "7301", "simple": { "limit": 10, "period": 60 } }]
+}

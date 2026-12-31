@@ -5,6 +5,7 @@
 //   app.minis = {
 //     list()      → [{ id, n: name, s: shape, c: colour, have: picture is here }] of this table
 //     pack(ids?)  → { v: 1, l: [{ n, s, c, p, d }] }   plain JSON for a scene file, about 8–20 KB per mini (default: every kind of this table)
+//     make(file, name, shape)  → Promise of the id of a new kind, from a picture or a .glb, without asking anything; remove(id) takes one away for good
 //     load(data)  → Promise of the ids that were taken in. Everything is checked. Call it on the GM's device, before or after applyScene.
 //   }
 import './mymini.css';
@@ -141,12 +142,20 @@ export default function (app) {
     const list = el('div', { className: 'own-list' }, ...[...new Set([...OWN.keys(), ...mine.keys()])].map(k => { const n = el('input', { value: info(k).n, maxLength: 20, 'aria-label': 'Name', className: 'fill', onchange: () => { rename(k, n.value = clip(n.value, 20) || info(k).n); manage(); } }); return el('div', { className: 'line' }, el('img', { alt: '', src: app.thumb(k) }), n, btn(I.trash, () => ask(k), '', 'Delete ' + info(k).n)); }));
     sheet('Your own minis', el('p', { textContent: 'Turn a photo or drawing into a standing card. Everyone at the table sees it.' }), el('div', { className: 'line' }, btn('From a picture', () => a.click(), 'btn go'), btn('From a 3D file', () => b.click(), 'btn')), a, b, say, el('p', { textContent: 'A 3D file (.glb) stays on this device, because it is too large to send. You see the 3D mini, the others see a card with a picture of it.' }), list.children.length ? el('h3', { textContent: 'Your collection' }) : null, list);
   }
+  // Without the editor, for Claude: the figure as large as fits, with a paper edge.
+  async function make(f, name, s = 0) {
+    const h = new TextDecoder().decode(await f.slice(0, 4).arrayBuffer()), glb = h === 'glTF' ? await openGlb(f) : null, src = glb ? glb.shot : await openPicture(f), fig = figure(src), { c, cut } = printed(src, fig, s, INKS[0], fitted(src, fig, s)), n = clip(String(name ?? ''), 20) || 'Mini';
+    const k = await keepMine({ n, s, c: INKS[0], p: cut, b: await squeeze(c) }, glb?.buf); if (OWN.has(k)) { OWN.get(k).n = n; return k; } if (!register(k)) throw Error(`A table holds ${MAX} of your own minis. Delete one first.`); changed(); publish(); return k;
+  }
   async function rename(k, n) { const q = mine.get(k); if (OWN.has(k)) { OWN.get(k).n = n; changed(); } if (!pics.has(k)) dress(k); if (q) { q.n = n; const r = await get('mine', k); if (r) put('mine', k, { ...r, n }); } app.drawStrip(); }
+  async function remove(k) {
+    const on = [...w.minis.values()].filter(m => m.k === k); for (const m of on) w.minis.delete(m.id); if (on.some(m => m.id === app.selected)) app.select(null); const here = OWN.delete(k); mine.delete(k); forget(k); drop('mine', k); drop('glb', k); drop('pics', k); stage.syncMinis();
+    if (here) { changed(); const d = done(); for (const l of Object.values(d)) delete l[k]; store.set('kp.' + app.table.key, d); if (app.net) app.net.push(await app.net.aside(k, { t: 'kpic' })); } app.drawStrip();
+  }
   function ask(k) {
     const on = [...w.minis.values()].filter(m => m.k === k), n = info(k).n;
     sheet(`Delete ${n}?`, el('p', { textContent: on.length ? `${on.length === 1 ? 'One mini' : on.length + ' minis'} on the board will go too.` : 'It also leaves your collection on this device.' }), el('div', { className: 'line' }, btn('Delete', async () => {
-      for (const m of on) w.minis.delete(m.id); if (on.some(m => m.id === app.selected)) app.select(null); const here = OWN.delete(k); mine.delete(k); forget(k); drop('mine', k); drop('glb', k); drop('pics', k); stage.syncMinis();
-      if (here) { changed(); const d = done(); for (const l of Object.values(d)) delete l[k]; store.set('kp.' + app.table.key, d); if (app.net) app.net.push(await app.net.aside(k, { t: 'kpic' })); } app.drawStrip(); manage();
+      await remove(k); manage();
     }, 'btn go'), btn('Keep it', manage, 'btn')));
   }
 
@@ -162,12 +171,15 @@ export default function (app) {
     const blob = (c, t, q) => new Promise(ok => c.toBlob(ok, t, q)); let best = null; for (let k = 1; k > 0.4; k *= 0.8) { const c = k === 1 ? cv : canvas(Math.round(cv.width * k), Math.round(cv.height * k)); if (c !== cv) c.getContext('2d').drawImage(cv, 0, 0, c.width, c.height);
       for (const q of [0.88, 0.8, 0.7, 0.6, 0.5]) { let b = await blob(c, 'image/webp', q); if (b?.type !== 'image/webp') b = await blob(c, 'image/jpeg', q); if (!b) continue; if (b.size <= AIM) return new Uint8Array(await b.arrayBuffer()); if (b.size <= CAP) best = b; } if (best) return new Uint8Array(await best.arrayBuffer()); } throw Error('This picture could not be made small enough. Try a simpler one.');
   }
+  // Where the figure goes on its card, and the card itself.
+  function fitted(src, fig, s) { const [W, H] = SIZE[s], b = fig || [0, 0, src.width, src.height], bw = b[2] - b[0], bh = b[3] - b[1], k = fig ? Math.min((W - 28) / bw, (H - 30) / bh) : Math.max(W / bw, H / bh); return { k, x: W / 2 - (b[0] + bw / 2) * k, y: fig && s < 2 ? H - 16 - b[3] * k : H / 2 - (b[1] + bh / 2) * k }; }
+  function printed(src, fig, s, ink, { x, y, k }) { const [W, H] = SIZE[s], c = canvas(W, H), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, x, y, src.width * k, src.height * k); const cut = fig && !s ? cutOut(c) : []; q.globalCompositeOperation = 'destination-over'; q.fillStyle = ink; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'source-over'; if (!cut.length) { q.strokeStyle = ink; q.lineWidth = 14; trace(q, lineOf(s)); q.stroke(); } return { c, cut }; }
   function editor(src, file, glb, pic = fresh(src), was = null) {
     const fig = figure(src), view = el('canvas', { className: 'own-edit', 'aria-label': 'Drag to move, pinch to zoom' }), g = view.getContext('2d'), name = el('input', { id: 'ownn', maxLength: 20, autocomplete: 'off', value: was ? was.n : clip(file.replace(/\.\w+$/, '').replace(/[_-]+/g, ' '), 20) }), say = el('div', { className: 'msg', role: 'status' });
     let s = was?.s || 0, ink = was?.ink || INKS[0], x, y, k, k0, cut = []; const zoom = el('input', { type: 'range', className: 'own-zoom', min: -1, max: 2, step: 0.01, value: 0, 'aria-label': 'Zoom', oninput: () => scale(k0 * 2 ** +zoom.value) });
-    function fit() { const [W, H] = SIZE[s], b = fig || [0, 0, src.width, src.height], bw = b[2] - b[0], bh = b[3] - b[1]; k0 = k = fig ? Math.min((W - 28) / bw, (H - 30) / bh) : Math.max(W / bw, H / bh); x = W / 2 - (b[0] + bw / 2) * k; y = fig && s < 2 ? H - 16 - b[3] * k : H / 2 - (b[1] + bh / 2) * k; zoom.value = 0; draw(); }
+    function fit() { ({ x, y, k } = fitted(src, fig, s)); k0 = k; zoom.value = 0; draw(); }
     function scale(n, cx = SIZE[s][0] / 2, cy = SIZE[s][1] / 2) { n = Math.min(k0 * 4, Math.max(k0 / 2, n)); x = cx - (cx - x) * n / k; y = cy - (cy - y) * n / k; k = n; zoom.value = Math.log2(k / k0); draw(); }
-    function print() { const [W, H] = SIZE[s], c = canvas(W, H), q = c.getContext('2d'); q.imageSmoothingQuality = 'high'; q.drawImage(src, x, y, src.width * k, src.height * k); cut = fig && !s ? cutOut(c) : []; q.globalCompositeOperation = 'destination-over'; q.fillStyle = ink; q.fillRect(0, 0, W, H); q.globalCompositeOperation = 'source-over'; if (!cut.length) { q.strokeStyle = ink; q.lineWidth = 14; trace(q, lineOf(s)); q.stroke(); } return c; }
+    function print() { const q = printed(src, fig, s, ink, { x, y, k }); cut = q.cut; return q.c; }
     function draw() { const [W, H] = SIZE[s], c = print(); if (view.width !== W * 2 || view.height !== H * 2) { view.width = W * 2; view.height = H * 2; } g.setTransform(2, 0, 0, 2, 0, 0); g.clearRect(0, 0, W, H); const l = lineOf(s, cut); g.globalAlpha = 0.25; g.drawImage(src, x, y, src.width * k, src.height * k); g.globalAlpha = 1; g.save(); trace(g, l); g.clip(); g.drawImage(c, 0, 0); g.restore(); g.strokeStyle = '#3a2314'; g.lineWidth = 1.5; g.stroke(); }
     const pts = new Map(), pos = e => { const r = view.getBoundingClientRect(), q = SIZE[s][0] / r.width; return [(e.clientX - r.left) * q, (e.clientY - r.top) * q]; };
     view.onpointerdown = e => { try { view.setPointerCapture(e.pointerId); } catch { /* already gone */ } if (pts.size < 2) pts.set(e.pointerId, pos(e)); }; view.onpointerup = view.onpointercancel = e => pts.delete(e.pointerId);
@@ -216,6 +228,7 @@ export default function (app) {
 
   // For scene files ----------------------------------------------------------
   app.minis = {
+    make, remove,
     list: () => [...OWN].map(([id, q]) => ({ id, ...q, have: pics.has(id) })),
     pack: (ids = [...OWN.keys()]) => ({ v: 1, l: ids.filter(k => info(k) && pics.has(k)).slice(0, MAX).map(k => { const q = pics.get(k); return { n: info(k).n, s: q.s, c: q.c, p: q.p, d: b64(q.b) }; }) }),
     async load(d) { const got = []; if (!app.isGM || !Array.isArray(d?.l)) return got; let fresh = false; for (const r of d.l.slice(0, MAX)) { if (!r || ![0, 1, 2].includes(r.s) || !HEX.test(r.c) || !cleanCut(r.p)) continue; const q = unpack(r, r); if (!q) continue; q.n = clip(String(r.n ?? ''), 20) || 'Mini'; const k = await idOf(q); if (!await take(k, q)) continue; stash(k, q); if (!OWN.has(k)) { if (OWN.size >= MAX) continue; OWN.set(k, { n: q.n, s: q.s, c: q.c }); fresh = true; } dress(k); got.push(k); } if (fresh) changed(); if (got.length) publish(); return got; },

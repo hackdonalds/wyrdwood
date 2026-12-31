@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.17.0
+
+- **Be the game master from the Claude app.** Connect it under Claude app in the menu, and tell Claude on your phone what should happen. It sees the board, moves the camera, and does all that the AI helper can. It needs a connector of your own, in `mcp/`.
+- **Models by Claude.** It sculpts minis out of simple shapes, or makes them from a .glb file or picture on the web.
+
 ## 2.16.2
 
 - **The AI helper has a hand for sound.** It plays effects, several at once if that fits, sets and changes the music, and knows which track is playing. "Quieter" makes the music quieter; before, it could stop it.

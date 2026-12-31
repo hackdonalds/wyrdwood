@@ -40,6 +40,12 @@ Players: what you say with "Say something" or to a mini goes through the game ma
 
 The microphone uses the speech recognition of your browser. Some browsers send the sound to their maker for that. Reading aloud uses the voices of your device; some of those work online. If the game master connects ElevenLabs or Fish Audio, what characters and the narrator say is sent there from the game master's device to be spoken, under the terms of that service. The key stays on that device, encrypted. What players type and letters to single players are not sent there.
 
+## The Claude app, if the game master connects it
+
+It is off until a game master enters the address of a connector, a small server that somebody runs on Cloudflare. From then on that connector passes on what Claude asks for and what the game answers: the board, pictures of it, the private notes, and what is told and said at the table. These pass through it outside the encryption of the table, on their way to Anthropic, which handles them under its own terms. Names of players are taken out first.
+
+The connector keeps the list of tools and hashes of the keys Claude was given, and nothing of the board. "Disconnect" makes those keys useless at once if the connector can be reached. Files that Claude is asked to turn into a mini are fetched by the connector, so the site they come from does not see your address.
+
 ## The website
 
 The game is hosted on GitHub Pages. Like any web host, GitHub sees normal web requests: your IP address, your browser and the files it asked for. The invite key is not part of them.
