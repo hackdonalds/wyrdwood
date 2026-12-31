@@ -8,7 +8,7 @@
 </p>
 
 <p align="center">
-  <a href="https://hackdonalds.github.io/wyrdwood/"><img src="docs/play.svg" alt="Play in the browser" height="58"></a>
+  <a href="https://wyrdwood.exe.xyz/"><img src="docs/play.svg" alt="Play in the browser" height="58"></a>
 </p>
 
 ## Build by drawing
@@ -56,7 +56,7 @@ A Christmas mood brings snow, bells and carols. Any hour, six kinds of weather a
 
 ## Start a table
 
-1. Open **[the game](https://hackdonalds.github.io/wyrdwood/)**. You are the GM of your own table, with an example village to take apart.
+1. Open **[the game](https://wyrdwood.exe.xyz/)**. You are the GM of your own table, with an example village to take apart.
 2. Tap **Invite** and share the link or QR code.
 3. Players open it on their phones. No accounts, no installs.
 
