@@ -1,7 +1,7 @@
-// A map from a written plan, such as an agent makes (see agent/tools.js). Nothing in the plan is trusted: every field is checked, and what does not fit on the board is left out.
-import { kit, COL } from './kit.js';
-import { W, H, F, STYLE, PROPS, THEMES, WEATHER, SEASONS, building, storeys, clamp, r2, r3, inside, curve, nearCurve, uid } from '../world.js';
-import { SIZE } from '../rooms.js';
+// A map from a written plan, such as an agent makes (see tools.js). Nothing in the plan is trusted: every field is checked, and what does not fit on the board is left out.
+import { kit, COL } from '../src/maps/kit.js';
+import { W, H, F, STYLE, PROPS, THEMES, WEATHER, SEASONS, building, storeys, clamp, r2, r3, inside, curve, nearCurve, uid } from '../src/world.js';
+import { SIZE } from '../src/rooms.js';
 export const STY = ['cottage', 'stone', 'castle', 'log', 'plank'], KIND = ['knight', 'mage', 'sorceress', 'ranger', 'rogue', 'dwarf', 'priest', 'bard', 'farmer', 'villager', 'innkeeper', 'merchant', 'guard', 'queen', 'goblin', 'orc', 'skeleton', 'ghost', 'wolf', 'spider', 'bear', 'troll', 'golem', 'dragon', 'santa', 'rudolph'];
 const ROOF = ['gable', 'flat'], WOOD = { none: 0, few: 40, some: 110, many: 220 };
 const INDOOR = new Set(['stairs', 'art', 'banner', 'darts', 'antlers', 'tools', 'shields', 'herbs', 'rug', 'bar', 'wreath']), YARD = new Set(['well', 'stall', 'cart', 'boat', 'rock', 'garden', 'laundry', 'trough', 'sign', 'tent', 'grave', 'fountain', 'scarecrow', 'hive', 'target', 'snowman', 'sleigh']), OUT = PROPS.filter(p => !INDOOR.has(p) && SIZE[p]);

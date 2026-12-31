@@ -3,10 +3,10 @@ import './cast.css';
 import { canSpeak, speak, hush } from '../voice/say.js';
 import { set as put } from '../voice/marks.js';
 import { MOODS, SOUNDS } from '../voice/moods.js';
-const KINDS = { knight: { p: 0.85, r: 0.95 }, mage: { p: 1, r: 0.88 }, goblin: { p: 1.6, r: 1.18 }, skeleton: { p: 0.5, r: 0.82 }, golem: { p: 0.3, r: 0.68 }, ranger: { p: 1.15, r: 1, g: 'f' }, rogue: { p: 0.95, r: 1.1 }, dwarf: { p: 0.65, r: 0.95, g: 'm' }, priest: { p: 0.9, r: 0.85, g: 'm' }, bard: { p: 1.2, r: 1.12, g: 'm' }, farmer: { p: 0.95, r: 0.95, g: 'm' }, villager: { p: 1.15, r: 1.02, g: 'f' }, innkeeper: { p: 0.75, r: 1, g: 'm' }, merchant: { p: 1.05, r: 1.18, g: 'm' }, guard: { p: 0.75, r: 0.95, g: 'm' }, queen: { p: 1.05, r: 0.85, g: 'f' }, orc: { p: 0.45, r: 0.9, g: 'm' }, ghost: { p: 1.35, r: 0.72, g: 'f' }, wolf: { p: 0.35, r: 0.9 }, spider: { p: 1.5, r: 0.8 }, bear: { p: 0.4, r: 0.75 }, troll: { p: 0.3, r: 0.72, g: 'm' }, dragon: { p: 0.25, r: 0.78 }, sorceress: { p: 1.1, r: 0.95, g: 'f' }, santa: { p: 0.6, r: 0.88, g: 'm' }, rudolph: { p: 1.3, r: 1.08 } };
+import { voiceOf } from '../table/cast.js';
 export default function cast(app) {
-  const { w, el, btn, I } = app, all = new Map(), id = v => typeof v === 'string' && v.length <= 12, seed = m => parseInt(String(m.id).replace(/[^0-9a-z]/gi, '').slice(-3) || '1', 36) % 90;
-  app.cast = all; app.voiceOf = m => { return { ...(KINDS[m.k] || { p: 1, r: 1 }), s: seed(m), ...all.get(m.id)?.v }; };
+  const { w, el, btn, I } = app, all = new Map(), id = v => typeof v === 'string' && v.length <= 12;
+  app.cast = all; app.voiceOf = m => voiceOf(m, all.get(m.id)?.v);
   app.secret.cast = { pack() { for (const i of all.keys()) if (!w.minis.has(i)) all.delete(i); return all.size ? [...all] : null; }, load(d) { all.clear(); for (const q of Array.isArray(d) ? d.slice(0, 100) : []) if (Array.isArray(q) && id(q[0]) && q[1] && typeof q[1] === 'object') all.set(q[0], { ...(typeof q[1].p === 'string' ? { p: q[1].p.slice(0, 600) } : {}), ...(q[1].v ? { v: { ...(app.num(q[1].v.p, 0.1, 2) ? { p: q[1].v.p } : {}), ...(app.num(q[1].v.r, 0.4, 2) ? { r: q[1].v.r } : {}), ...(q[1].v.g === 'f' || q[1].v.g === 'm' ? { g: q[1].v.g } : {}) } } : {}) }); } };
   app.setCast = (i, c) => { all.set(i, { ...(all.get(i) || {}), ...c }); app.persist(); };
   /** A mini of the GM says something. t: a text, or { lang: text }. */

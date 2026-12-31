@@ -3,7 +3,7 @@
 const path=require('path');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':x)},src=f=>import(path.join(__dirname,'..',f));
 const PLAN={name:'Abbey of Reeds',hour:22,weather:'fog',season:'autumn',houses:[{x:12,z:10,w:7,d:5,storeys:2,style:'stone',room:'chapel'},{x:24,z:9,w:4,round:true,storeys:3,style:'castle'}],rivers:[{points:[[-6,20],[10,18],[22,21],[38,19]],width:2}],paths:[{points:[[12,38],[13,24],[12,14]],width:1}],props:[{type:'grave',x:18,z:12},{type:'grave',x:18,z:12.2},{type:'well',x:12,z:10},{type:'nonsense',x:5,z:5}],minis:[{kind:'skeleton',name:'Brother Ash',x:12,z:10,hp:12,colour:'grey'},{kind:'hydra',name:'Eel-thing',x:10,z:18,hp:9}],trees:'some',clearings:[{x:12,z:10,r:6}],hidden:[{x1:20,z1:4,x2:30,z2:14}],notes:'The abbot is a ghost.'};
 const paper=async()=>{
-const{fromPlan}=await src('src/maps/plan.js'),{World}=await src('src/world.js');
+const{fromPlan}=await src('server/plan.js'),{World}=await src('src/world.js');
 const load=q=>{const w=new World();w.load(q.s);w.derive();return w},q=fromPlan(PLAN),w=load(q);
 ck('a plan becomes a board',q.n==='Abbey of Reeds'&&w.of('b').length===2&&w.of('water').length===1&&w.of('t').length===1&&w.o.size===q.s.o.length);
 ck('things on top of each other, in houses or unknown are left out',q.s.o.filter(o=>o.t==='grave').length===1&&!q.s.o.some(o=>o.t==='well'||o.t==='nonsense'));
@@ -19,6 +19,6 @@ const no=f=>{try{f();return false}catch{return true}};ck('no plan is an error',n
 const play=async()=>{const{chromium}=require('playwright'),origin='http://localhost:'+(process.env.PORT||8000);
 const b=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader']}),c=await b.newContext({viewport:{width:360,height:640},hasTouch:true,isMobile:true,reducedMotion:'reduce'});
 const p=await c.newPage();p.setDefaultTimeout(15000);p.on('pageerror',e=>console.log('PAGEERR',e.message));await p.goto(origin+'/?debug');await p.waitForFunction(()=>window.__lh?.stage.ready,null,{timeout:40000});await p.evaluate(()=>{const s=__lh.stage;s.r.setPixelRatio(.2)});
-const {fromPlan}=await src('src/maps/plan.js');ck('the map is put on the table',await p.evaluate(q=>__lh.app.scenes.start(q),fromPlan(PLAN))&&await p.evaluate(()=>[...__lh.w.minis.values()].some(m=>m.n==='Brother Ash')&&!document.getElementById('sheet').open));
+const {fromPlan}=await src('server/plan.js');ck('the map is put on the table',await p.evaluate(q=>__lh.app.scenes.start(q),fromPlan(PLAN))&&await p.evaluate(()=>[...__lh.w.minis.values()].some(m=>m.n==='Brother Ash')&&!document.getElementById('sheet').open));
 await b.close()};
 (async()=>{await paper();if(process.argv[2]!=='paper')await play();process.exit(bad?1:0)})().catch(e=>{console.log('FAIL',e.stack);process.exit(1)});

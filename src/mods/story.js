@@ -1,22 +1,19 @@
 // What is told at the table: narration, minis that speak, letters and clues, and what players say. Every line is kept once per language ({ en: …, tr: … }),
 // and each device shows and reads out its own. What an agent tells comes in every language of the table; what somebody typed stays as it was written.
-//   e = { id, k: 'tell' | 'say' | 'talk' | 'note', at, l: language it was written in, t: { lang: text }, h?: { lang: title }, who?, m?: mini, v?: voice, by?: player, to?: [players] }
 import './story.css';
 import { speak, hush, canSpeak, canHear, listen } from '../voice/say.js';
 import { plain, tidy } from '../voice/marks.js';
-const TELLER = { p: 0.85, r: 0.95 }, MAX = 1200, KEEP = 80, KINDS = ['tell', 'say', 'talk', 'note'], LANG = /^[a-z]{2}$/;
+import { clean, id, latest, newId, spoken, str } from '../table/tale.js';
+const TELLER = { p: 0.85, r: 0.95 }, KEEP = 80;
 export default function story(app) {
   const { el, btn, w, stage, store, I, t, lang } = app, svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`;
   I.story = svg('M4 3.500h6.500L12 5l1.500-1.500H20v15h-6L12 20.500l-2-2H4zm2 2.200v10.600h4.200l.7.600V6.800L9.800 5.700zm12 0h-3.800l-1.100 1.100v10.100l.700-.600H18z'); I.speak = svg('M3 4h18v12.500h-9L6.500 21v-4.500H3zm3.500 3.500v2.200h11V7.500zm0 4v2.200H14v-2.200z'); I.loud = svg('M3 9h4l5-5v16l-5-5H3zm11.500-1.500a6 6 0 0 1 0 9l-1.300-1.600a4 4 0 0 0 0-5.800zM17 4.500a10 10 0 0 1 0 15l-1.300-1.700a7.800 7.800 0 0 0 0-11.600z'); I.quiet = svg('M3 9h4l5-5v16l-5-5H3zm11.400-.100L16 7.300l2 2 2-2 1.600 1.600-2 2 2 2-1.600 1.600-2-2-2 2-1.600-1.600 2-2z'); I.mic = svg('M12 2.500a3.300 3.300 0 0 1 3.300 3.300v5.400a3.300 3.300 0 0 1-6.600 0V5.800A3.300 3.300 0 0 1 12 2.500zM5.200 10.500h2.300a4.500 4.500 0 0 0 9 0h2.300a6.800 6.800 0 0 1-5.600 6.700v2.300h3v2.200H7.800v-2.200h3v-2.300a6.800 6.800 0 0 1-5.600-6.700z'); I.letter = svg('M3 5h18v14H3zm2.200 3v8.800h13.600V8L12 13zm1.500-.800L12 11l5.300-3.800z');
   let log = [], queue = [], on = null, loud = store.get('voice', true); const seen = new Set();
-  const str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, n) : '', texts = (o, n) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 12).filter(([k, v]) => LANG.test(k) && str(v, n)).map(([k, v]) => [k, str(v, n)]));
-  const id = v => typeof v === 'string' && v.length > 0 && v.length <= 12, voice = v => v && typeof v === 'object' ? { ...(app.num(v.p, 0.1, 2) ? { p: v.p } : {}), ...(app.num(v.r, 0.4, 2) ? { r: v.r } : {}), ...(v.g === 'f' || v.g === 'm' ? { g: v.g } : {}), ...(app.int(v.s, 0, 99) ? { s: v.s } : {}), ...(/^[a-z]{2,12}$/.test(v.m) ? { m: v.m } : {}) } : undefined;
-  function clean(e) { if (!e || !id(e.id) || !KINDS.includes(e.k)) return null; const q = texts(e.t, MAX); if (!Object.keys(q).length) return null; const h = texts(e.h, 80); return { id: e.id, k: e.k, at: Number.isFinite(e.at) ? Math.min(e.at, Date.now() + 5000) : Date.now(), l: LANG.test(e.l) ? e.l : Object.keys(q)[0], t: q, ...(Object.keys(h).length ? { h } : {}), ...(str(e.who, 40) ? { who: str(e.who, 40) } : {}), ...(id(e.m) ? { m: e.m } : {}), ...(e.v ? { v: voice(e.v) } : {}), ...(/^[0-9a-f]{64}$/.test(e.by) ? { by: e.by } : {}), ...(Array.isArray(e.to) ? { to: e.to.filter(p => /^[0-9a-f]{64}$/.test(p)).slice(0, 20) } : {}) }; }
   const full = e => app.inMine(e.t, e.l), here = (e, f = 't') => plain(app.inMine(e[f], e.l)), name = e => e.who ? t(e.who) : '', sees = m => m && (app.isGM || !w.hidden(m, app.me));
 
   // Keeping it: the last lines travel with the scene for those who come later; each device keeps its own longer list.
   const save = () => { if (app.table) store.set('tale.' + app.table.key, log.slice(-KEEP)); };
-  app.shared.story = { pack() { let n = 5000; const l = []; for (const e of log.filter(e => !e.to).slice(-10).reverse()) { n -= JSON.stringify(e).length; if (n < 0) break; l.unshift(e); } return l.length ? l : null; }, load(d) { if (Array.isArray(d)) for (const q of d.slice(-10)) { const e = clean(q); if (e && !e.to) put(e, false); } } };
+  app.shared.story = { pack: () => latest(log), load(d) { if (Array.isArray(d)) for (const q of d.slice(-10)) { const e = clean(q); if (e && !e.to) put(e, false); } } };
   app.on('open', () => { stop(); log = (store.get('tale.' + app.table.key, []) || []).map(clean).filter(Boolean); seen.clear(); for (const e of log) seen.add(e.id); });
   function put(e, live = true) { if (seen.has(e.id)) return; seen.add(e.id); log.push(e); log.sort((a, b) => a.at - b.at); log = log.slice(-KEEP); save(); if (live) { if (e.k === 'talk') { if (queue.filter(q => q.k === 'talk').length < 3) queue.push(e); } else { const i = queue.findIndex(q => q.k === 'talk'); i < 0 ? queue.push(e) : queue.splice(i, 0, e); } next(); } redraw(); app.emit('tale', e, live); }
 
@@ -24,8 +21,7 @@ export default function story(app) {
   app.msg.tale = (m, from, gm) => { const e = gm && clean(m.e); if (e) put(e); };
   const pace = new Map(), calmDown = from => { const n = Date.now(), l = (pace.get(from) || []).filter(t => n - t < 60000); if (l.length >= 25) return true; l.push(n); pace.set(from, l); return false; }; // nobody floods the table
   app.msg.talk = (m, from) => { if (!id(m.id) || seen.has(m.id) || calmDown(from)) return; // an id that is known is never touched
-    const q = w.minis.get(m.m), mini = q && q.o === from ? q : null, e = clean({ id: m.id, k: 'talk', l: m.l, t: { [m.l]: str(m.s, 400) }, by: from, m: mini?.id, who: mini ? mini.n : app.people.get(from)?.n || 'Player', at: Date.now() }); if (!e) return; put(e); if (app.isGM) app.emit('talk', e, id(m.to) ? m.to : ''); };
-  const newId = () => Math.random().toString(36).slice(2, 11);
+    const e = spoken(m, from, app.people.get(from)?.n, w); if (!e) return; put(e); if (app.isGM) app.emit('talk', e, id(m.to) ? m.to : ''); };
   /** The GM tells something. o: { k, t: { lang: text } or a text, h, m, who, v, to }. to: only these players get it. */
   app.tell = o => {
     const as = v => v === undefined ? undefined : typeof v === 'string' ? { [lang]: tidy(v) } : v, e = clean({ ...o, id: newId(), at: Date.now(), t: as(o.t), h: as(o.h), l: typeof o.t === 'string' || o.t?.[lang] ? lang : undefined }); if (!e || !app.isGM) return null;

@@ -4,39 +4,20 @@
 //     z: the step of the notes it belongs to, at: a mini or [x, z] it is pinned to, v: how the GM saw that place { y: yaw, e: tilt, d: distance, p: 1 when held upright, l: storey or -1 } }
 //   n, t, h, c and u are { lang: text }.
 import './cues.css';
-import { WEATHER, W } from '../world.js';
+import { W } from '../world.js';
+import { clean, following, play, put, uid } from '../table/cues.js';
 import { MOODS } from '../moods.js';
 import { TRACKS, EFFECTS } from '../tracks.js';
 export const SOUNDS = Object.keys(EFFECTS);
-const LANG = /^[a-z]{2}$/, KINDS = ['tell', 'say', 'note'];
 export default app => {
-  const { w, el, btn, I, stage, lang } = app; I.cues = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 8.500 19.500 4l.700 2.400L8 10h12v11H4zm2.400 4v6.100h11.200v-6.100zM10 13.300l4.500 2.300-4.500 2.300z"/></svg>';
-  let all = []; const r2 = v => Math.round(v * 100) / 100, r1 = v => Math.round(Math.min(W, Math.max(0, v)) * 10) / 10, uid = () => Math.random().toString(36).slice(2, 9), id = v => typeof v === 'string' && v.length > 0 && v.length <= 12;
-  const texts = (o, n) => { const l = Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 12).filter(([k, v]) => LANG.test(k) && typeof v === 'string' && v.trim()).map(([k, v]) => [k, v.trim().slice(0, n)]); return l.length ? Object.fromEntries(l) : null; };
-  function clean(q) { // a scene may come from somebody else's file
-    if (!q || typeof q !== 'object') return null; const n = texts(q.n, 40), t = texts(q.t, 1200), h = texts(q.h, 80), c = texts(q.c, 40), u = texts(q.u, 60), e = q.e && typeof q.e === 'object' ? q.e : null; if (!n || q.g) return null; // cues of 2.11 that opened another scene are left out
-    return { i: id(q.i) ? q.i : uid(), n, k: KINDS.includes(q.k) ? q.k : 'tell', ...(t ? { t } : {}), ...(h ? { h } : {}), ...(id(q.m) ? { m: q.m } : {}), ...(c ? { c } : {}), ...(u ? { u } : {}), ...(SOUNDS.includes(q.s) ? { s: q.s } : {}), ...(q.mu === '-' || q.mu === 'auto' || Object.hasOwn(TRACKS, q.mu ?? '') ? { mu: q.mu } : {}), ...(app.int(q.md, 1, MOODS.length - 1) ? { md: q.md } : {}), ...(e && app.num(e.h, 0, 24) && WEATHER.includes(e.wx) ? { e: { h: e.h, wx: e.wx } } : {}), ...(app.int(q.z, 1, 99) ? { z: q.z } : {}), ...(id(q.at) || Array.isArray(q.at) && q.at.length === 2 && q.at.every(v => app.num(v, 0, W)) ? { at: q.at } : {}), ...(Array.isArray(q.at) && q.v && app.cleanView({ x: 0, z: 0, ...q.v }) ? { v: { y: q.v.y, e: q.v.e, d: q.v.d, p: q.v.p === 1 ? 1 : 0, l: app.int(q.v.l, 0, 3) ? q.v.l : -1 } } : {}), ...(q.d ? { d: 1 } : {}) };
-  }
+  const { w, el, btn, I, lang } = app; I.cues = '<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="M4 8.500 19.500 4l.700 2.400L8 10h12v11H4zm2.400 4v6.100h11.200v-6.100zM10 13.300l4.500 2.300-4.500 2.300z"/></svg>';
+  let all = []; const r1 = v => Math.round(Math.min(W, Math.max(0, v)) * 10) / 10;
   app.secret.cues = { pack: () => all.length ? all : null, load(d) { all = (Array.isArray(d) ? d.slice(0, 60) : []).map(clean).filter(Boolean); app.emit('cues'); } };
   const mine = o => app.inMine(o);
-  app.cues = { list: () => all, edit: q => edit(q), open: () => open(), next: () => all.find((q, i) => !q.d && i > all.findLastIndex(c => c.d)) || all.find(q => !q.d),
-    /** Adds a cue, or puts it in the place of the one with the same i. after: the i of the cue it follows. */
-    put(q, after) { const n = clean(q); if (!n) return null; const at = all.findIndex(c => c.i === n.i), k = all.findIndex(c => c.i === after); if (at < 0 && all.length >= 60) return null; if (at >= 0) all[at] = n; else all.splice(k < 0 ? all.length : k + 1, 0, n); app.persist(); app.emit('cues'); return n; },
+  app.cues = { list: () => all, edit: q => edit(q), open: () => open(), next: () => following(all),
+    put(q, after) { const n = put(all, q, after); if (n) { app.persist(); app.emit('cues'); } return n; },
     del(i) { all = all.filter(c => c.i !== i); app.persist(); app.emit('cues'); } };
-  app.cue = i => {
-    const q = all.find(c => c.i === i); if (!q || !app.isGM) return; app.$('sheet').close(); q.d = 1; app.persist(); app.emit('cues');
-    if (q.md && w.env.m !== q.md) app.setMood(q.md); else if (q.e) app.setSky({ h: q.e.h, wx: q.e.wx, m: 0, run: 0 });
-    const v = look(q), o = stage.orbit;
-    if (q.c) { const T = { t: 'title', n: mine(q.c), s: q.u ? mine(q.u) : '', nt: q.c, st: q.u || {}, x: r2(v?.x ?? o.x), z: r2(v?.z ?? o.z), a: r2(v?.y ?? o.yaw), l: v ? v.l ?? -1 : stage.view.cut ? stage.view.level : -1 }; app.send(T); app.opening(T); } // the title flies there by itself
-    else if (v?.mini) { const G = { t: 'gaze', m: v.mini }; app.send(G); app.gaze(G); } else if (v) { app.send({ t: 'view', ...v }); app.goView(v); }
-    if (q.s) app.effect(q.s); if (q.mu) app.tune(q.mu === '-' ? '' : q.mu);
-    if (q.t) { const m = q.k === 'say' && w.minis.get(q.m); if (m) app.utter(m, q.t); else app.tell({ k: q.k === 'note' ? 'note' : 'tell', t: q.t, ...(q.h ? { h: q.h } : {}) }); }
-  };
-  /** What the cameras come to: the mini a cue belongs to, or its place, seen as the GM saw it when the pin was set. */
-  function look(q) {
-    const p = q.at ?? q.m; if (Array.isArray(p)) { const s = w.surface(p[0], p[1], 0); return { x: p[0], z: p[1], ...(q.v || { y: r2(stage.orbit.yaw), e: 0, d: 13, p: 0, l: s.b && !s.deck ? 0 : -1 }) }; }
-    const m = p && w.minis.get(p); return m ? { x: m.x, z: m.z, l: (b => b.b && !b.deck ? m.f : -1)(w.surface(m.x, m.z, m.f)), mini: m.id } : null;
-  }
+  app.cue = i => { const q = all.find(c => c.i === i); if (!q || !app.isGM) return; app.$('sheet').close(); q.d = 1; app.persist(); app.emit('cues'); play(app, q); };
   const seen = () => { const { x, z, ...v } = app.myView(); return { at: [r1(x), r1(z)], v }; };
   /** q: a cue, or the beginnings of one. Unfinished ones come back here after a place was picked on the board. */
   function edit(q) {

@@ -2,7 +2,7 @@
 //   node tests/maps.cjs paper   only the first part, no browser needed
 const path=require('path'),fs=require('fs');let bad=0;const ck=(n,v,x='')=>{if(!v)bad++;console.log(v?'ok  ':'FAIL',n,v?'':x)},src=f=>import(path.join(__dirname,'../src',f));
 const J=l=>JSON.stringify(l.map(o=>Object.entries(o).sort())),paper=async()=>{
-const{World,H,edges,innerWalls,solids,inside,storeys,toLocal,curve,subtract}=await src('world.js'),{SIZE}=await src('rooms.js'),{route}=await src('walk.js'),{MAPS}=await src('maps/index.js'),{KIND}=await src('maps/plan.js');
+const{World,H,edges,innerWalls,solids,inside,storeys,toLocal,curve,subtract}=await src('world.js'),{SIZE}=await src('rooms.js'),{route}=await src('walk.js'),{MAPS}=await src('maps/index.js'),{KIND}=await src('../server/plan.js');
 const HUNG=new Set(['art','banner','darts','antlers','tools','shields','herbs','wreath']),LOW=new Set(['rug','chair','garden',...HUNG]);
 const hits=(p,q,m=0)=>{const dx=q.x-p.x,dz=q.z-p.z;for(const o of[p,q])for(const a of[o.a,o.a+Math.PI/2]){const c=Math.cos(a),s=-Math.sin(a),R=r=>Math.abs(Math.cos(r.a)*c-Math.sin(r.a)*s)*r.u+Math.abs(Math.sin(r.a)*c+Math.cos(r.a)*s)*r.v;if(Math.abs(dx*c+dz*s)>R(p)+R(q)+m)return false}return true};
 const out=[];for(const m of MAPS){const s=m.make(),w=new World();w.load(s);w.derive();const no=[],at=(e,u,d=0)=>({x:e.x+Math.cos(e.a)*u+Math.sin(e.a)*d,z:e.z-Math.sin(e.a)*u+Math.cos(e.a)*d,a:e.a}),near=o=>`${o.t||o.k} ${o.x.toFixed(1)},${o.z.toFixed(1)}`+(o.f?' f'+o.f:'');

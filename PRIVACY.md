@@ -1,6 +1,6 @@
 # Privacy
 
-Wyrdwood has no accounts, no analytics, no adverts and no cookies. Its server passes messages on and keeps none of them.
+Wyrdwood has no accounts, no analytics, no adverts and no cookies. Its server keeps the tables that are in use in memory, and writes nothing to disk.
 
 ## What stays on your device
 
@@ -15,17 +15,15 @@ Your browser's storage for this site holds:
 
 Until you invite somebody, share the table on a TV or let Claude in, your table is not sent anywhere. After that, what happens at the table goes through the server the game came from to the others at the table: the scene, minis, dice rolls, names, spells, and what is told and said. It travels over HTTPS.
 
-**The server** holds in memory who is connected to which table, and forgets it when they leave. It writes nothing to disk. While it passes messages on, whoever runs the server could see:
+**The server** keeps a table in memory while it is in use, so that players and Claude can go on while the game master is away: the board, the notes and cues of the game master, the last lines of the story, the last rolls, and who is connected. It forgets the table when nobody used it for half a day, or when it is restarted. It writes nothing to disk. Whoever runs the server could see:
 
-- what is in the messages
+- the table, with the notes of the game master, and what is told and said there
 - your internet (IP) address
 - the secret of your browser, which it needs to check who you are
 
 So play on a server of somebody you trust, or run your own.
 
-**The invite link** names the table. Anyone who has it can read the table and join it, so share it only with your players. Letters to one player and what a mini finds are only sent to that player. "The link for me" makes whoever opens it the game master: keep it to yourself.
-
-Players who are at the table hold a copy of the board, and pass it on to those who join while the game master is away.
+**The invite link** names the table. Anyone who has it can read the table and join it, so share it only with your players. Letters to one player and what a mini finds are only sent to that player; a letter waits on the server until they are there. "The link for me" makes whoever opens it the game master: keep it to yourself.
 
 ## Pictures for minis of your own
 

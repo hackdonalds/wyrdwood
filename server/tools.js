@@ -1,14 +1,15 @@
-// What an agent can see of the table and how its tools do their work; what they are for and what they take is in spec.js.
+// What an agent can see of the table and how its tools do their work; what they are for and what they take is in spec.js. app: a Board, see board.js.
 // A tool returns a short line, or { image }. Throwing an Error tells the agent what was wrong.
-import { W, H, F, STYLE, THEMES, WEATHER, SEASONS, FOG, clamp, cleanObj, curve, hourOf, inside, nearCurve, r2, r3, storeys, uid } from '../world.js';
-import { STY, KIND, lay, ground, fromPlan } from '../maps/plan.js';
-import { COL } from '../maps/kit.js';
-import { SPELLS, SHAPES } from '../fx.js';
-import { TRACKS } from '../tracks.js';
-import { BASES } from '../bases.js';
-import { LANGS } from '../i18n/langs.js';
+import { W, H, F, STYLE, THEMES, WEATHER, SEASONS, FOG, clamp, cleanObj, curve, hourOf, inside, nearCurve, r2, r3, storeys, uid } from '../src/world.js';
+import { STY, KIND, lay, ground, fromPlan } from './plan.js';
+import { COL } from '../src/maps/kit.js';
+import { SPELLS, SHAPES } from '../src/fx.js';
+import { TRACKS } from '../src/tracks.js';
+import { BASES } from '../src/bases.js';
+import { MAPS } from '../src/maps/index.js';
+import { LANGS } from '../src/i18n/langs.js';
 import { CONDITION, MOOD, SOUNDS, low } from './spec.js';
-const n1 = v => Math.round(v * 10) / 10, num = Number.isFinite, HEX = /^#[0-9a-f]{6}$/i, rad = d => d * Math.PI / 180, deg = a => Math.round(((a || 0) * 180 / Math.PI % 360 + 360) % 360);
+const n1 = v => Math.round(v * 10) / 10, num = Number.isFinite, deg = a => Math.round(((a || 0) * 180 / Math.PI % 360 + 360) % 360);
 const HOURS = h => `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.floor(h % 1 * 60)).padStart(2, '0')}`, LINE = { path: 'path', water: 'river', fence: ['wall', 'fence', 'hedge'] };
 
 /** The languages people at this table read, the GM's first. */
@@ -18,8 +19,8 @@ const tongues = app => [...new Set([app.lang, ...[...app.people.values()].map(p 
 function look(app) {
   const inOther = n => { const o = app.nameIn(n), l = tongues(app).filter(k => k !== app.lang && o?.[k] && o[k] !== n); return l.length ? ` (${l.map(k => `${k}: ${o[k]}`).join(', ')})` : ''; };
   const { w } = app, out = [], e = w.env, h = hourOf(e);
-  out.push(`Table: "${app.tableName()}". Languages: ${tongues(app).map(k => `${LANGS[k].n} (${k})`).join(', ')}. Players here: ${app.guests().map(q => q.n).join(', ') || 'nobody yet'}.${document.hidden ? ' The game is in the background on its device, so movement stands still until somebody looks at it.' : ''}`);
-  out.push(`Time ${HOURS(h)}${e.run ? ' and running' : ''}, weather ${e.wx}, ${low(SEASONS[e.s])}${e.m ? ', mood ' + MOOD[e.m] : ''}${app.tune.now.id ? ', music ' + app.tune.now.id : ''}. Camera at x ${n1(app.stage.orbit.x)}, z ${n1(app.stage.orbit.z)}.`);
+  out.push(`Table: "${app.tableName()}". Languages: ${tongues(app).map(k => `${LANGS[k].n} (${k})`).join(', ')}. Players here: ${app.guests().map(q => q.n).join(', ') || 'nobody yet'}.${app.awake() ? '' : ' The game is not open on the device of the game master, so there is no screenshot, camera, new model or saved scene until it is.'}`);
+  out.push(`Time ${HOURS(h)}${e.run ? ' and running' : ''}, weather ${e.wx}, ${low(SEASONS[e.s])}${e.m ? ', mood ' + MOOD[e.m] : ''}${app.tune.now.id ? ', music ' + app.tune.now.id : ''}`);
   const bs = w.of('b'); if (bs.length) out.push('Houses:\n' + bs.map(b => `${b.id}: ${b.rd ? 'round ' : ''}${STY[b.st - 1]} ${n1(b.w)}x${n1(b.d)}, ${storeys(b)} storey${storeys(b) > 1 ? 's' : ''}, at ${n1(b.x)},${n1(b.z)}, turn ${deg(b.a)}, ${b.i || 'empty'}${', inside: ' + (w.of('p').filter(p => inside(b, p.x, p.z)).map(p => `${p.id} ${p.t} ${n1(p.x)},${n1(p.z)}${p.f ? ' storey ' + (p.f + 1) : ''}`).join('; ') || 'nothing')}`).join('\n'));
   const ls = ['water', 'path', 'fence'].flatMap(k => w.of(k)); if (ls.length) out.push('Lines:\n' + ls.map(o => { const c = o.p, s = []; for (let i = 0; i < c.length; i += 2) s.push(n1(c[i]) + ',' + n1(c[i + 1])); return `${o.id}: ${o.k === 'fence' ? LINE.fence[o.st] : LINE[o.k]} ${(s.length > 9 ? s.filter((_, i) => i % Math.ceil(s.length / 8) === 0 || i === s.length - 1) : s).join(' ')}`; }).join('\n')); const ps = w.of('p').filter(p => !bs.some(b => inside(b, p.x, p.z))); if (ps.length) out.push('Outdoor objects: ' + ps.slice(0, 80).map(p => `${p.id} ${p.t} ${n1(p.x)},${n1(p.z)}`).join('; ')); const tr = w.of('t').reduce((a, o) => a + o.p.length / 4, 0); if (tr) out.push(tr + ' trees.');
   const near = m => { const b = bs.find(b => inside(b, m.x, m.z)); return b ? ` in ${b.id}` : ''; }, ms = [...w.minis.values()]; out.push(ms.length ? 'Minis:\n' + ms.map(m => `${m.id}: "${m.n}"${inOther(m.n)} (${KIND.includes(m.k) ? m.k : 'own mini'})${m.o ? `, hero of ${app.nameOf(m.o)}` : ''} at ${n1(m.x)},${n1(m.z)}${m.f ? ' storey ' + (m.f + 1) : ''}${near(m)}, ${m.hp}/${m.mx} hp${m.cd?.length ? ', ' + m.cd.map(i => CONDITION[i]).join(' ') : ''}${w.fog[w.fogI(m.x, m.z)] ? ', hidden in fog' : ''}${app.cast.get(m.id)?.p ? ', ' + app.cast.get(m.id).p.slice(0, 160) : ''}`).join('\n') : 'No minis.');
@@ -31,29 +32,29 @@ function look(app) {
 
 /** { name: (args) => what it says } */
 export function tools(app) {
-  const { w, stage } = app;
+  const { w } = app;
   const mini = q => { const s = low(q), l = [...w.minis.values()], m = l.find(m => m.id === q) || l.find(m => low(m.n) === s || low(app.t(m.n)) === s) || l.find(m => s.length > 2 && low(m.n).includes(s)); if (!m) throw new Error(`There is no mini "${q}". There are: ${l.map(m => m.n).join(', ') || 'none'}.`); return m; };
-  const player = s => { const q = app.guests().find(q => low(q.n) === low(s)); if (!q) throw new Error(`There is no player "${s}". Here are: ${app.guests().map(q => q.n).join(', ') || 'nobody'}.`); return q.id; }, thing = i => { const o = w.o.get(i); if (!o) throw new Error(`There is nothing with id "${i}". Use the ids from the board.`); return o; };
+  const player = s => { const q = app.everybody().find(q => low(q.n) === low(s)); if (!q) throw new Error(`There is no player "${s}". There are: ${app.everybody().map(q => q.n).join(', ') || 'nobody'}.`); return q.id; }, thing = i => { const o = w.o.get(i); if (!o) throw new Error(`There is nothing with id "${i}". Use the ids from the board.`); return o; };
   const open = async q => { if (!await app.scenes.start(q)) throw new Error('It could not be opened.'); return `${q.n} is on the table. The board that was there is kept in the scenes.`; };
   const own = q => { const s = low(q), l = app.minis.list(), k = l.find(k => k.id === s) || l.find(k => low(k.n) === s); if (!k) throw new Error(`There is no model "${q}". There are: ${l.map(k => `${k.n} (${k.id})`).join(', ') || 'none'}.`); return k; };
-  const set = (kind, a, name) => { if (w.minis.size >= 100) throw new Error('There is no room for more minis.'); const [x, z] = place(null, num(a.x) ? a.x : stage.orbit.x, num(a.z) ? a.z : stage.orbit.z), id = app.addMini(kind, x, z, w.surface(x, z, 0).f, String(name || '').trim().slice(0, 20), num(a.hp) ? clamp(Math.round(a.hp), 1, 999) : 10); app.sceneChanged(); stage.syncMinis(); app.drawStrip(); return `${w.minis.get(id).n} (mini ${id}) stands at ${x},${z}.`; };
-  const view = (a, o) => { const m = a.mini ? mini(a.mini) : null; if (m || num(a.x)) o.x = clamp(m ? m.x : a.x, 0, W); if (m || num(a.z)) o.z = clamp(m ? m.z : a.z, 0, W); if (num(a.turn)) o.yaw = rad(a.turn); if (num(a.distance)) o.dist = clamp(a.distance, 4.5, 58); if (num(a.tilt)) o.tilt = clamp(a.tilt, -0.3, 0.5); return o; };
+  const set = (kind, a, name) => { if (w.minis.size >= 100) throw new Error('There is no room for more minis.'); const [x, z] = place(null, num(a.x) ? a.x : W / 2, num(a.z) ? a.z : W / 2), id = app.addMini(kind, x, z, w.surface(x, z, 0).f, String(name || '').trim().slice(0, 20), num(a.hp) ? clamp(Math.round(a.hp), 1, 999) : 10); app.sceneChanged(); return `${w.minis.get(id).n} (mini ${id}) stands at ${x},${z}.`; };
+  const seen = a => { const m = a.mini ? mini(a.mini) : null; return m ? { ...a, x: m.x, z: m.z } : a; };
   const colour = c => COL[low(c)], cond = l => (l || []).map(c => CONDITION.indexOf(low(c))).filter(i => i >= 0), box = q => { if (!['x1', 'z1', 'x2', 'z2'].every(k => Number.isFinite(q?.[k]))) throw new Error('An area needs x1, z1, x2 and z2.'); const [a, b] = [Math.min(q.x1, q.x2), Math.max(q.x1, q.x2)], [c, d] = [Math.min(q.z1, q.z2), Math.max(q.z1, q.z2)]; return (x, z) => x >= a && x <= b && z >= c && z <= d; };
   const place = (m, x, z) => { const others = [...w.minis.values()].filter(q => q.id !== m?.id), g = ground(w, x, z, others, w.of('b').some(b => inside(b, x, z))); if (!g) throw new Error('There is no free ground there.'); return g; };
   const go = (m, x, z) => { const [a, b] = place(m, x, z); app.walk(m, { x: a, z: b, f: w.surface(a, b, m.f).f }); return `${m.n} walks to ${a},${b}`; };
-  const hurt = (m, d) => { m.hp = clamp(Math.round(m.hp + d), 0, m.mx); app.miniChanged(m); app.drawStrip(); return `${m.n} has ${m.hp}/${m.mx} hp${m.hp ? '' : ' and is down'}`; };
+  const hurt = (m, d) => { m.hp = clamp(Math.round(m.hp + d), 0, m.mx); app.miniChanged(m); return `${m.n} has ${m.hp}/${m.mx} hp${m.hp ? '' : ' and is down'}`; };
   const words = v => { const o = Object.fromEntries(Object.entries(typeof v === 'string' ? { [app.lang]: v } : v || {}).filter(([k, s]) => Object.hasOwn(LANGS, k) && typeof s === 'string' && s.trim())); if (!Object.keys(o).length) throw new Error('There is no text.'); const no = tongues(app).filter(l => !o[l]); if (no.length) throw new Error(`Write it in ${no.map(l => `${LANGS[l].n} (${l})`).join(' and ')} too, as somebody at the table reads that.`); return o; }, first = o => o[app.lang] || Object.values(o)[0];
   const all = {
     look: () => look(app),
     new_map: a => open(fromPlan(a)),
     build: a => build(a),
-    sky: a => { const m = MOOD.indexOf(low(a.mood)); if (m > 0 && w.env.m !== m) app.setMood(m); else if (m === 0 && w.env.m) app.setSky({ m: 0 }); const s = SEASONS.findIndex(q => low(q) === low(a.season)), o = { ...(Number.isFinite(a.hour) ? { h: (a.hour % 24 + 24) % 24 } : {}), ...(WEATHER.includes(a.weather) ? { wx: a.weather } : {}), ...(s >= 0 ? { s } : {}), ...(typeof a.running === 'boolean' ? { run: a.running ? 1 : 0 } : {}) }; if (Object.keys(o).length) app.setSky(o); app.drawStrip(); return 'done'; },
+    sky: a => { const m = MOOD.indexOf(low(a.mood)); if (m > 0 && w.env.m !== m) app.setMood(m); else if (m === 0 && w.env.m) app.setSky({ m: 0 }); const s = SEASONS.findIndex(q => low(q) === low(a.season)), o = { ...(Number.isFinite(a.hour) ? { h: (a.hour % 24 + 24) % 24 } : {}), ...(WEATHER.includes(a.weather) ? { wx: a.weather } : {}), ...(s >= 0 ? { s } : {}), ...(typeof a.running === 'boolean' ? { run: a.running ? 1 : 0 } : {}) }; if (Object.keys(o).length) app.setSky(o); return 'done'; },
     minis: a => minis(a),
     fog: a => { app.change(() => { if (a.all) w.fog.fill(a.all === 'hide' ? 1 : 0); const paint = (f, v) => { for (let j = 0; j < FOG; j++) for (let i = 0; i < FOG; i++) if (f((i + 0.5) * W / FOG, (j + 0.5) * W / FOG)) w.fog[j * FOG + i] = v; }; for (const q of a.hide || []) paint(box(q), 1); for (const q of a.show || []) paint(box(q), 0); if (a.house) { const b = thing(a.house); paint((x, z) => inside(b, x, z, 0.55), 0); } }); return 'done'; },
     spell: a => spell(a),
     attack: a => {
       const f = mini(a.from), t = mini(a.to), D = Math.hypot(t.x - f.x, t.z - f.z), far = !a.ranged && D > 9; if (!a.ranged && D > 1.5) { const k = far ? 1 - 7 / D : 1.05 / D; go(f, t.x - (t.x - f.x) * k, t.z - (t.z - f.z) * k); } if (far) return `${f.n} runs towards ${t.n} but is still too far away to strike this turn.`; const ac = clamp(Math.round(+a.armour || 12), 5, 30), [hit] = [dice('1d20', a.bonus)], d20 = hit.d[0].v, ok = d20 === 20 || d20 !== 1 && hit.sum >= ac, hurts = dice(a.damage || '1d6', 0), more = d20 === 20 ? hurts.d.map(q => ({ s: q.s, v: app.fair(q.s) })) : [], sum = Math.max(1, hurts.sum + more.reduce((n, q) => n + q.v, 0));
-      app.attack(f.id, t.id, { miss: !ok, crit: d20 === 20 }); throwIt({ d: ok ? [...hit.d, ...hurts.d, ...more] : hit.d, mod: ok ? hit.mod + hurts.mod : hit.mod }); const head = `${f.n} rolls ${hit.sum} to hit ${t.n}`; if (!ok) return `${head}: a miss.`; const left = clamp(t.hp - sum, 0, t.mx); t.hp = left; app.miniChanged(t); app.drawStrip(); return `${head}: ${d20 === 20 ? 'a critical hit' : 'a hit'} for ${sum}. ${t.n} has ${left}/${t.mx} hp${left ? '' : ' and is down'}.`;
+      app.attack(f.id, t.id, { miss: !ok, crit: d20 === 20 }); throwIt({ d: ok ? [...hit.d, ...hurts.d, ...more] : hit.d, mod: ok ? hit.mod + hurts.mod : hit.mod }); const head = `${f.n} rolls ${hit.sum} to hit ${t.n}`; if (!ok) return `${head}: a miss.`; const left = clamp(t.hp - sum, 0, t.mx); t.hp = left; app.miniChanged(t); return `${head}: ${d20 === 20 ? 'a critical hit' : 'a hit'} for ${sum}. ${t.n} has ${left}/${t.mx} hp${left ? '' : ' and is down'}.`;
     },
     roll: a => roll(a),
     check: a => { const l = (a.minis?.length ? a.minis.map(mini) : [...w.minis.values()]).filter(m => m.o && app.people.has(m.o)); if (!l.length) throw new Error('No player who is here has a hero on the board. Use roll instead.'); app.askRoll(l, words(a.what), dice(a.dice || '1d20', 0).d.map(q => q.s), a.target); return `Asked ${l.map(m => m.n).join(', ')}. The results will be in history once they rolled.`; },
@@ -62,8 +63,8 @@ export function tools(app) {
     speak: a => { const m = mini(a.mini), t = words(a.text); app.utter(m, t, a.mood); return `${m.n}: ${first(t).slice(0, 80)}`; },
     persona: a => { const m = mini(a.mini), c = { ...(app.cast.get(m.id) || {}) }; if (a.who) c.p = String(a.who).slice(0, 600); if (a.new_voice === true) { const g = { woman: 'f', man: 'm' }[low(a.voice)], v = { ...(c.v || {}), ...(num(a.pitch) ? { p: clamp(a.pitch, 0.3, 1.9) } : {}), ...(num(a.pace) ? { r: clamp(a.pace, 0.6, 1.6) } : {}) }; if (a.voice) delete v.g; c.v = g ? { ...v, g } : v; } app.setCast(m.id, c); return 'done'; },
     handout: a => { const to = a.to?.length ? a.to.map(player) : null; app.tell({ k: 'note', t: words(a.text), h: words(a.title), ...(to ? { to } : {}) }); return 'Given: ' + first(words(a.title)); },
-    title: a => { const t = words(a.title), s = a.below ? words(a.below) : null, m = a.mini ? mini(a.mini) : null, o = stage.orbit, q = { t: 'title', n: first(t).slice(0, 40), s: s ? first(s).slice(0, 60) : '', nt: t, st: s || {}, x: r2(m?.x ?? a.x ?? o.x), z: r2(m?.z ?? a.z ?? o.z), a: r2(o.yaw), l: -1 }; app.send(q); app.opening(q); return 'done'; },
-    show: a => { if (a.my_view) { app.gather(); return 'done'; } const m = a.mini ? mini(a.mini) : null, q = { t: 'gaze', ...(m ? { m: m.id } : { x: clamp(+a.x || 16, 0, W), z: clamp(+a.z || 16, 0, W) }) }; app.send(q); app.gaze(q); return 'done'; },
+    title: a => { const t = words(a.title), s = a.below ? words(a.below) : null, m = a.mini ? mini(a.mini) : null, q = { t: 'title', n: first(t).slice(0, 40), s: s ? first(s).slice(0, 60) : '', nt: t, st: s || {}, x: r2(m?.x ?? a.x ?? W / 2), z: r2(m?.z ?? a.z ?? W / 2), a: 0.5, l: -1 }; app.send(q); return 'done'; },
+    show: async a => { if (a.my_view) { await app.screen('gather'); return 'done'; } const m = a.mini ? mini(a.mini) : null, q = { t: 'gaze', ...(m ? { m: m.id } : { x: clamp(+a.x || 16, 0, W), z: clamp(+a.z || 16, 0, W) }) }; app.send(q); return 'done'; },
     sound: a => { if (!SOUNDS.includes(a.sound)) throw new Error('No such sound.'); app.effect(a.sound); return 'done'; },
     music: a => { const t = a.track === 'none' ? '' : a.track; if (t && t !== 'auto' && !Object.hasOwn(TRACKS, t)) throw new Error('No such track.'); app.tune(t ?? app.tune.now.id, Number.isFinite(a.loudness) ? { v: Math.round(clamp(a.loudness, 0, 100)) } : {}); return t ? `Playing ${t}` : 'done'; },
     cue: a => {
@@ -74,24 +75,25 @@ export function tools(app) {
       if (!old && !a.name) throw new Error('A new cue needs a name.'); if (!old && !has(a.text) && !has(a.title) && !a.sound && !a.music && !a.mood) throw new Error('A cue needs words, a title, a sound, music or a mood.');
       const q = app.cues.put({ ...(old || {}), ...(a.name ? { n: { [app.lang]: String(a.name) } } : {}), ...(has(a.text) ? { t: words(a.text) } : {}), ...(has(a.title) ? { c: words(a.title) } : {}), ...(a.kind || m ? { k: m ? 'say' : { speech: 'say', letter: 'note' }[a.kind] || 'tell' } : {}), ...(m ? { m: m.id } : {}), ...(a.sound ? { s: a.sound } : {}), ...(a.music ? { mu: a.music === 'none' ? '-' : a.music } : {}), ...(a.mood ? { md: MOOD.indexOf(low(a.mood)) } : {}), ...(at ? { at, v: undefined } : {}), d: 0 }, a.after && find(a.after).i); if (!q) throw new Error('The cue could not be kept. There may be too many.'); return `${old ? 'Changed' : 'Written'}: ${app.inMine(q.n)}`; },
     quiet: () => { app.quiet(); return 'It is quiet'; },
-    tv: a => { const m = a.mini ? mini(a.mini) : null; app.tvSet({ dark: a.dark, way: a.camera, ...(m ? { x: m.x, z: m.z } : Number.isFinite(a.x) && Number.isFinite(a.z) ? { x: clamp(a.x, 0, W), z: clamp(a.z, 0, W) } : {}) }); return 'done'; },
-    doors: a => { const b = thing(a.house); if (a.doors) for (const { d } of stage.doors) if (d.id.startsWith(b.id + ':') && w.open(d.id) !== (a.doors === 'open')) app.toggle({ id: d.id, k: 'door' }); if (a.lamps) for (const i of [b.id, ...w.of('p').filter(p => ['lamp', 'fire', 'brazier', 'votives'].includes(p.t) && inside(b, p.x, p.z)).map(p => p.id)]) if (w.lit(i) !== (a.lamps === 'light')) app.toggle({ id: i, k: 'light' }); return 'done'; },
+    tv: async a => { const m = a.mini ? mini(a.mini) : null; await app.tvSet({ dark: a.dark, way: a.camera, ...(m ? { x: m.x, z: m.z } : Number.isFinite(a.x) && Number.isFinite(a.z) ? { x: clamp(a.x, 0, W), z: clamp(a.z, 0, W) } : {}) }); return 'done'; },
+    doors: a => { const b = thing(a.house); if (a.doors) for (const i of app.doorsOf(b)) if (w.open(i) !== (a.doors === 'open')) app.toggle({ id: i, k: 'door' }); if (a.lamps) for (const i of [b.id, ...w.of('p').filter(p => ['lamp', 'fire', 'brazier', 'votives'].includes(p.t) && inside(b, p.x, p.z)).map(p => p.id)]) if (w.lit(i) !== (a.lamps === 'light')) app.toggle({ id: i, k: 'light' }); return 'done'; },
     note: a => { const i = a.mini ? mini(a.mini).id : undefined, was = app.notes.get(i); app.notes.set(a.replace || !was ? a.text : was + '\n' + a.text, i); return 'Noted'; },
-    scenes: async a => { const l = await app.scenes.list(); if (a.do === 'list') return (l.length ? 'Saved scenes: ' + l.map(q => q.n).join(', ') : 'No saved scenes.') + ' Ready-made maps: ' + (await app.mapNames()).join(', '); if (a.do === 'save') { await app.scenes.save(a.name); return 'Saved'; } const q = l.find(q => low(q.n) === low(a.name)) || l.find(q => low(q.n).includes(low(a.name))); if (!q && a.do === 'open') { const m = await app.mapScene(a.name); if (m) return open(m); } if (!q) throw new Error('No scene with that name. There are: ' + [...l.map(q => q.n), ...(a.do === 'open' ? await app.mapNames() : [])].join(', ')); if (a.do === 'delete') { await app.scenes.del(q); return `Deleted: ${q.n}`; } return open(q); },
-    table: a => { if (typeof a.hidden_rolls === 'boolean') app.setHidden(a.hidden_rolls); if (a.remove_player) app.sendAway(player(a.remove_player)); if (a.film) app.cinema(); return 'done'; },
+    scenes: async a => {
+      const maps = MAPS.map(m => m.name), n = low(a.name), ready = n && a.do === 'open' && (MAPS.find(m => m.id === n || low(m.name) === n) || MAPS.find(m => low(m.name).includes(n))); if (ready) return open({ n: ready.name, s: ready.make(), k: ready.secret?.(app.lang) });
+      if (a.do === 'save' && !app.awake()) { app.shelve(a.name); return 'Saved. It goes to the scenes of the game master when they open the game again.'; } if (a.do === 'save') { await app.screen('save', { name: a.name }); return 'Saved'; }
+      const l = app.awake() || a.do !== 'list' ? await app.screen('scenes') : null; if (a.do === 'list') return (!l ? 'The saved scenes are on the device of the game master, and the game is not open there.' : l.length ? 'Saved scenes: ' + l.join(', ') : 'No saved scenes.') + ' Ready-made maps: ' + maps.join(', ');
+      const name = n && (l.find(q => low(q) === n) || l.find(q => low(q).includes(n))); if (!name) throw new Error('No scene with that name. There are: ' + [...l, ...(a.do === 'open' ? maps : [])].join(', ')); if (a.do === 'delete') { await app.screen('unsave', { name }); return `Deleted: ${name}`; } return open(await app.screen('scene', { name }));
+    },
+    table: async a => { if (typeof a.hidden_rolls === 'boolean') app.setHidden(a.hidden_rolls); if (a.remove_player) app.sendAway(player(a.remove_player)); if (a.film) await app.screen('film'); return 'done'; },
     history: () => app.history(),
     undo: () => app.agentUndo() ? 'Taken back' : 'There is nothing to take back.',
-    screenshot: a => {
-      const o = stage.orbit, was = { ...o }, v = stage.r.domElement, c = document.createElement('canvas'), k = Math.min(1, 1024 / Math.max(v.width, v.height)); c.width = Math.max(1, Math.round(v.width * k)); c.height = Math.max(1, Math.round(v.height * k));
-      try { if (a.whole) Object.assign(o, { x: W / 2, z: W / 2, yaw: 0.5, tilt: 0.1, dist: v.width < v.height ? 58 : 34 }); view(a, o); stage.moveCam(); stage.dirty = true; stage.frame(performance.now()); c.getContext('2d').drawImage(v, 0, 0, c.width, c.height); } finally { Object.assign(o, was); stage.moveCam(); stage.dirty = true; }
-      let d = ''; for (const q of [0.82, 0.7, 0.55, 0.4, 0.25]) { d = c.toDataURL('image/jpeg', q).split(',')[1]; if (d.length < 125000) break; } return { image: d }; // Claude takes results of about 150,000 characters
-    },
-    camera: a => { view(a, {}); if (num(a.inside)) app.setLevel(Math.max(0, Math.round(a.inside)), a.inside >= 0); app.flyTo(view(a, { ...stage.orbit })); return 'done'; },
-    import_model: async a => { const k = await app.minis.make(new Blob([Uint8Array.from(atob(a.file), c => c.charCodeAt(0))]), a.name, Math.max(0, ['card', 'arch', 'round'].indexOf(a.shape))); return `Model ${k} is ready. ${set(k, a, a.name)}`; },
-    sculpt_model: async a => { const k = await app.minis.make(await sculpt(a.parts), a.name); return `Model ${k} is ready. ${set(k, a, a.name)}`; },
-    own_models: async a => {
+    screenshot: async a => ({ image: await app.screen('screenshot', seen(a)) }),
+    camera: async a => { await app.screen('camera', seen(a)); return 'done'; },
+    import_model: async a => { const k = await app.screen('make', { name: a.name, file: a.file, shape: Math.max(0, ['card', 'arch', 'round'].indexOf(a.shape)) }); return `Model ${k} is ready. ${set(k, a, a.name)}`; },
+    sculpt_model: async a => { const k = await app.screen('make', { name: a.name, parts: a.parts }); return `Model ${k} is ready. ${set(k, a, a.name)}`; },
+    own_models: a => {
       if (a.do === 'list') return app.minis.list().map(k => `${k.id}: ${k.n}`).join('\n') || 'There are none yet.'; const k = own(a.model); if (a.do === 'place') return set(k.id, a, a.name || k.n);
-      await app.minis.remove(k.id); return `Deleted: ${k.n}`;
+      app.minis.remove(k.id); return `Deleted: ${k.n}`;
     },
     objects: a => {
       const out = []; if (a.put?.length || a.remove?.length) {
@@ -118,9 +120,9 @@ export function tools(app) {
     for (const q of a.remove || []) mini(q); for (const q of a.change || []) { mini(q.mini); if (q.look_at) mini(q.look_at); if (q.owner && low(q.owner) !== 'gm') player(q.owner); } // everything is known before anything is changed
     const out = []; for (const q of a.remove || []) { const m = mini(q); w.minis.delete(m.id); out.push(m.n + ' is gone'); }
     for (const q of (a.add || []).slice(0, 20)) { if (w.minis.size >= 100) throw new Error('There is no room for more minis.'); const [x, z] = place(null, +q.x || 16, +q.z || 16), id = app.addMini(KIND.includes(q.kind) ? q.kind : 'goblin', x, z, 0, String(q.name || '').slice(0, 20), clamp(Math.round(+q.hp || 10), 1, 999)), m = w.minis.get(id); if (colour(q.colour)) m.c = colour(q.colour); const c = cond(q.conditions); if (c.length) { m.cd = c; m.ct = Date.now(); } if (q.names && typeof q.names === 'object') { const o = Object.fromEntries(Object.entries(q.names).filter(([k, s]) => Object.hasOwn(LANGS, k) && typeof s === 'string' && s.trim()).map(([k, s]) => [k, s.trim().slice(0, 60)])); if (Object.keys(o).length) app.nameWords({ [m.n]: { ...o, [app.lang]: m.n } }); } if (q.who) app.setCast(id, { p: String(q.who).slice(0, 600) }); out.push(`${m.n} is ${id} at ${x},${z}`); if (app.turns.now.r) app.turns.join(id); }
-    if (a.add?.length || a.remove?.length) { app.sceneChanged(); stage.syncMinis(); app.drawStrip(); }
+    if (a.add?.length || a.remove?.length) { app.sceneChanged(); }
     for (const q of a.change || []) { const m = mini(q.mini); if (q.name) { m.n = String(q.name).slice(0, 20); app.sceneChanged(); } if (Number.isFinite(q.max)) { m.mx = clamp(Math.round(q.max), 1, 999); m.hp = Math.min(m.hp, m.mx); app.miniChanged(m); } if (Number.isFinite(q.hp)) hurt(m, q.hp - m.hp); if (q.damage) out.push(hurt(m, -Math.abs(q.damage))); if (q.heal) out.push(hurt(m, Math.abs(q.heal))); if (q.add || q.remove) app.setConds(m, [...(m.cd || []).filter(i => !cond(q.remove).includes(i)), ...cond(q.add)]); const b = BASES.findIndex(n => low(n) === low(q.base)); if (b >= 0) app.setLook(m, { b }); if (q.owner) app.assign(m, low(q.owner) === 'gm' ? '' : player(q.owner)); if (Number.isFinite(q.x) && Number.isFinite(q.z)) out.push(go(m, q.x, q.z)); if (q.look_at) { const o = mini(q.look_at); m.a = r3(Math.atan2(o.x - m.x, o.z - m.z)); app.miniChanged(m); } }
-    stage.syncMinis(); app.drawStrip(); return out.join('. ') || 'done';
+    return out.join('. ') || 'done';
   }
   function spell(a) {
     if (a.clear?.length) { const l = a.clear.includes('all') ? [...w.fx.keys()] : a.clear.filter(i => w.fx.has(i)); app.delFx(l); return `${l.length} taken away`; }
@@ -131,14 +133,7 @@ export function tools(app) {
     const q = low(what).replace(/\s/g, ''), d = [...q.matchAll(/(\d*)d(\d+)/g)].flatMap(([, n, k]) => Array(clamp(+n || 1, 1, 20)).fill(+k)).filter(k => [4, 6, 8, 10, 12, 20].includes(k)).slice(0, 20).map(k => ({ s: k, v: app.fair(k) })); if (!d.length) throw new Error('Dice are d4, d6, d8, d10, d12 and d20, such as 2d6+3.');
     const mod = clamp([...q.replace(/\d*d\d+/g, '|').matchAll(/([+-]\d+)/g)].reduce((n, m) => n + +m[1], 0) + Math.round(+bonus || 0), -99, 99); return { d, mod, sum: d.reduce((n, k) => n + k.v, 0) + mod };
   }
-  function throwIt({ d, mod }, hidden) { const h = stage.dice.aim(), n = app.myName; if (hidden || app.hideRoll) { app.send({ t: 'hroll' }); app.showRoll(d, mod, 'Hidden roll', app.me, h); } else { app.send({ t: 'roll', d, mod, h, n }); app.showRoll(d, mod, 'You', app.me, h); } }
+  function throwIt({ d, mod }, hidden) { const q = { t: 'roll', d, mod, n: app.myName }; if (hidden || app.hide) { app.send({ t: 'hroll' }); app.send(q, app.me); } else app.send(q); }
   function roll(a) { const q = dice(a.dice, a.bonus); throwIt(q, a.hidden); return `Rolled ${q.d.map(k => `d${k.s}: ${k.v}`).join(', ')}${q.mod ? `, bonus ${q.mod}` : ''}. Total ${q.sum}.`; }
   return all;
-}
-
-async function sculpt(parts) {
-  if (!Array.isArray(parts) || !parts.length || parts.length > 80) throw new Error('Give 1 to 80 parts.'); const T = await import('three'), { GLTFExporter } = await import('three/examples/jsm/exporters/GLTFExporter.js'), g = new T.Scene(), three = (l, d) => Array.isArray(l) && l.length === 3 && l.every(num) ? l.map(v => clamp(v, -1e3, 1e3)) : d;
-  const MAKE = { box: () => new T.BoxGeometry(1, 1, 1), sphere: () => new T.SphereGeometry(0.5, 18, 12), cylinder: () => new T.CylinderGeometry(0.5, 0.5, 1, 18), cone: () => new T.ConeGeometry(0.5, 1, 18), capsule: () => new T.CapsuleGeometry(0.25, 0.5, 5, 14).scale(2, 1, 2), torus: () => new T.TorusGeometry(0.4, 0.1, 8, 20) };
-  parts.forEach((q, i) => { const at = three(q?.at), size = three(q?.size); if (!at || !size || !Object.hasOwn(MAKE, q.shape)) throw new Error(`Part ${i + 1} needs a shape, at [x, y, z] and size [w, h, d].`); const m = new T.Mesh(MAKE[q.shape](), new T.MeshStandardMaterial({ color: HEX.test(q.colour) ? q.colour : '#9a8468' })); m.position.set(...at); m.scale.set(...size.map(v => Math.max(1e-3, Math.abs(v)))); m.rotation.set(...three(q.turn, [0, 0, 0]).map(rad)); g.add(m); });
-  try { return new Blob([await new GLTFExporter().parseAsync(g, { binary: true })]); } finally { g.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); }
 }

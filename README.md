@@ -60,7 +60,7 @@ A Christmas mood brings snow, bells and carols. Any hour, six kinds of weather a
 2. Tap **Invite** and share the link or QR code.
 3. Players open it on their phones. No accounts, no installs.
 
-Everything you make stays in your browser: boards, scenes, notes and minis. The server only passes on what happens at a table to the others who are there, and keeps nothing. If the GM is away, somebody who joins gets the board from another player.
+Boards, scenes, notes and minis are saved in your browser. The server passes on what happens at a table, and keeps the tables that are in use in memory: players can join and play on while the GM is away. A table that nobody used for half a day is forgotten there; it comes back when the GM opens the game.
 
 > [!NOTE]
 > Being the GM of a table is tied to the browser that made it. Copy "the link for me" under Invite to be the GM elsewhere as well, or to keep a way back. Fog is applied on each player's device, so a player with developer tools could look behind it.
@@ -100,7 +100,9 @@ Run the table from the Claude app on your phone, or be the GM yourself with Clau
 
 A badge on the board shows whether Claude can reach the table and what it is doing. *Undo the last one* takes back what it did. A new code shuts out whoever had the old one.
 
-- The game has to stay open on the GM's device, as the board lives there. A phone stops web pages in the background, so use a laptop or a tablet next to the phone you talk to Claude on.
+- You can put the game away, or close it: switch from the browser to the Claude app on the same phone, and Claude goes on. Nobody has to be connected. When you come back, the board shows what it did.
+- Four things need the game open on your device, as they are drawn or kept there: pictures of the board, your camera, new models, and your saved scenes. Without it, players also cannot pick up, search or throw things.
+- The table has to be opened in the game again after half a day without use, or when the server was restarted.
 - Claude does things at once. The board is saved to your scenes before another one opens; before it deletes something or removes a player it is told to check with you in the chat.
 - Claude acts when you write to it. It does not listen in by itself: after a roll, or when a player says something, tell it to go on.
 
@@ -132,21 +134,21 @@ Vanilla JavaScript, [three.js](https://threejs.org) and [Vite](https://vite.dev)
 | `src/walk.js`, `src/folk.js`, `src/birds.js` | Routes for minis; cats, boats and birds. |
 | `src/sound.js`, `src/jukebox.js`, `src/tracks.js` | Ambient mix and one-shot sounds; the soundtrack, which blends from track to track; the lists of both. |
 | `src/net.js` | The connection to the server. |
-| `server/` | The server, on Bun: tables (`tables`), agents over MCP (`mcp`), files from the web for them (`bring`), the built game (`site`). |
+| `server/` | The server, on Bun: who sits where (`tables`), a table in memory (`board`), agents over MCP (`mcp`), what they can do (`spec`), how (`tools`, `undo`, `plan`), files from the web for them (`bring`), the built game (`site`). |
+| `src/table/` | The rules that the game and the server share: minis, furniture that follows its house, turn order, cues, the story, voices. |
 | `src/quality.js` | Trades detail for speed on slow phones. |
 | `src/main.js` | Interface, touch input and table state. |
 | `src/app.js`, `src/mods/` | Extension points, and one file per feature: scenes, turns, attacks and hit points (`fight`), fog that opens (`scout`), asked rolls (`checks`), arriving players (`welcome`), carrying and secrets (`hands`), fire, ice and lightning (`elements`), conditions, notes, ruler, own minis, tour. |
-| `src/agent/`, `src/mods/agent.js` | What an AI agent can do: the list of tools, which the server gives out (`spec`), and the work (`tools`); the code, the badge and undo. |
+| `src/mods/agent.js` | An AI agent as the game sees it: the code, the badge, undo, and what needs a screen: pictures, models (`src/sculpt.js`), saved scenes. |
 | `src/voice/` | Reading aloud and listening with what the device has, and moods in a text. |
 | `src/mods/direct.js`, `src/mods/tv.js` | Direct mode, a layer over Play; and the screen that only watches. |
 | `src/i18n/` | The languages. |
 | `src/yule.js`, `src/chime.js`, `src/maps/tale.js` | Christmas: its props, its bells, and the story of its two maps. |
-| `src/maps/plan.js` | Turns a written plan into a map, or adds it to the board. |
 | `tests/` | Browser tests. `npm test` runs them all. |
 
-**Sync.** A table is a random name plus the id of its GM, both in the invite link. An id is the hash of a secret that only one browser has. The server checks the secret and marks every message with the true id of its sender, so nobody can speak for another. Scene, time, weather and who controls which mini only count when they come from the GM, and every device ignores moves for a mini the sender does not control. Messages and rules are in `server/tables.js` and `receive` in `src/main.js`.
+**Sync.** A table is a random name plus the id of its GM, both in the invite link. An id is the hash of a secret that only one browser has. The server checks the secret and marks every message with the true id of its sender, so nobody can speak for another. Scene, time, weather and who controls which mini only count when they come from the GM, and every device ignores moves for a mini the sender does not control. The server keeps the board up to date from the same messages, and the GM's device sends it the whole state after every change. If an agent changed the table meanwhile, that wins, and the other version goes to the GM's scenes. See `server/tables.js`, `server/board.js`, and `receive` and `fromServer` in `src/main.js`.
 
-**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/scene.js` and `KIND` in `src/maps/plan.js` (so agents know it), with a 112 px picture in `src/thumbs`. Its first base is set in `src/bases.js`, its voice in `src/mods/cast.js`.
+**Adding a mini.** Run `node tools/shrink-minis.mjs in.glb public/minis/name.glb`, then add it to `KINDS` in `src/table/mini.js` and `KIND` in `server/plan.js` (so agents know it), with a 112 px picture in `src/thumbs`. Its first base is set in `src/bases.js`, its voice in `src/table/cast.js`.
 
 </details>
 

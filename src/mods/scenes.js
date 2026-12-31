@@ -1,6 +1,7 @@
 // The GM's scenes: a shelf of saved boards on this device, putting one of them on the table for everybody, and scenes as files.
 import './scenes.css';
-import { World, W, cleanEnv, hourOf } from '../world.js';
+import { World, cleanEnv, hourOf } from '../world.js';
+import { carry, fresh } from '../table/carry.js';
 import { cleanFx } from '../fx.js';
 const OWNED = /^x[0-9a-f]{16}$/, MAX = 40e6, ROOM = 60000, NAME = 40, uid = () => Math.random().toString(36).slice(2, 11), day = t => new Date(t).toLocaleString(document.documentElement.lang, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const FULL = 'There is no room left on this device. Delete some scenes, or save them to a file first.';
@@ -40,22 +41,16 @@ export default function (app) {
   const load = async () => { try { list = (await shelf.all() || []).filter(q => q && typeof q.id === 'string' && q.s).sort((a, b) => b.at - a.at); } catch { list = []; } };
   async function keep(...l) { try { await shelf.put(l); } catch (e) { app.toast(FULL, 7000); throw e; } if (!asked) { asked = true; navigator.storage?.persist?.().catch(() => {}); } await load(); draw(); }
   const keepBoard = async () => { const q = now(cur.n, list.some(o => o.id === cur.id) ? cur.id : uid()); await keep(q); setCur(q.id, q.n); return q; };
-  function carry(s) { // minis with a player come along, to a clear and visible spot near the middle
-    const t = new World(); t.load(s); t.derive(); const far = (l, x, z, r) => l.every(p => Math.hypot(p.x - x, p.z - z) >= r); for (const m of w.minis.values()) {
-      if (!m.o) continue; const i = s.m.findIndex(q => q.id === m.id); if (i >= 0) { const o = s.m[i]; s.m[i] = { ...m, x: o.x, z: o.z, f: o.f, a: o.a }; continue; } if (s.m.length >= 100) break;
-      let best = null; for (let i = 0; i < 900; i++) { const a = i * 2.4, r = Math.sqrt(i) * 0.5, x = Math.round((W / 2 + Math.sin(a) * r) * 100) / 100, z = Math.round((W / 2 + Math.cos(a) * r) * 100) / 100; if (x < 0.5 || z < 0.5 || x > W - 0.5 || z > W - 0.5) continue; const f = t.surface(x, z, 0); if (f.b || t.wet(x, z) && !f.bridge || !far(s.m, x, z, 0.9) || !far(t.of('p'), x, z, 0.8)) continue; best ||= [x, z]; if (!t.fog[t.fogI(x, z)]) { best = [x, z]; break; } } const [x, z] = best || [W / 2, W / 2]; s.m.push({ ...m, x, z, f: 0, a: undefined });
-    }
-  }
   async function put(q, id) { // onto the table, for everyone
     if (busy) return; busy = true; try {
-      const s = JSON.parse(JSON.stringify(q.s)), t = Date.now(), known = o => Object.hasOwn(app.names, o) || app.people.has(o); if (store.get('bring', true)) { carry(s); const here = app.pack().y?.own?.l || [], l = s.y?.own?.l || [], add = here.filter(r => s.m.some(m => m.k === r[0]) && !l.some(o => o[0] === r[0])); if (add.length) s.y = { ...s.y, own: { at: t, l: [...l, ...add] } }; }
-      s.m = s.m.map(m => ({ ...m, o: m.o && known(m.o) ? m.o : '', t, bt: t, ot: t })); s.e = { ...s.e, at: t }; s.x = (s.x || []).map(e => ({ ...e, id: uid(), t })); s.d = (s.d || []).map(d => [d[0], d[1], t]);
+      const s = JSON.parse(JSON.stringify(q.s)), t = Date.now(), known = o => Object.hasOwn(app.names, o) || app.people.has(o); if (store.get('bring', true)) { carry(w, s); const here = app.pack().y?.own?.l || [], l = s.y?.own?.l || [], add = here.filter(r => s.m.some(m => m.k === r[0]) && !l.some(o => o[0] === r[0])); if (add.length) s.y = { ...s.y, own: { at: t, l: [...l, ...add] } }; }
+      fresh(s, known);
       if (JSON.stringify(s).length > ROOM && app.net) return app.toast('This scene is too detailed to send to players. Nothing was changed.', 6000);
       const was = await keepBoard(); if (q.own) await app.minis?.load(q.own); app.openBoard(s); app.loadSecret(q.k); setCur(id, q.blank ? '' : q.n); app.persist(); app.$('sheet').close(); app.toast(`${q.n} is on the table. ${was.n} is kept in your scenes.`, 5000); return true;
     } catch (e) { console.warn('scene not opened', e); } finally { busy = false; }
   }
   const bring = () => { const i = el('input', { type: 'checkbox', id: 'bring', checked: store.get('bring', true), onchange: () => store.set('bring', i.checked) }); return el('label', { htmlFor: 'bring', className: 'check' }, i, 'Bring the players\' minis'); };
-  app.scenes = { bring, start: async q => { await load(); return put(q, q.id && list.some(o => o.id === q.id) ? q.id : ''); }, list: async () => { await load(); return list; }, del: async q => { await shelf.del(q.id); if (q.id === cur.id) setCur('', ''); await load(); }, save: async n => { const q = await keepBoard(); if (n && n !== q.n) { const r = { ...q, n: clip(n, NAME) }; await keep(r); setCur(r.id, r.n); } } }; // for mods/maps.js: a scene that is not on the shelf
+  app.scenes = { bring, get name() { return cur.n; }, called: n => { if (n !== cur.n) setCur('', n); }, keepBoard: async () => { await load(); return keepBoard(); }, /** Boards that Claude took off the table while this device was away. */ shelve: l => keep(...l.map(q => check({ ...q, n: q.n || 'Board, ' + day(q.at) }))), start: async q => { await load(); return put(q, q.id && list.some(o => o.id === q.id) ? q.id : ''); }, list: async () => { await load(); return list; }, del: async q => { await shelf.del(q.id); if (q.id === cur.id) setCur('', ''); await load(); }, save: async n => { const q = await keepBoard(); if (n && n !== q.n) { const r = { ...q, n: clip(n, NAME) }; await keep(r); setCur(r.id, r.n); } } }; // for mods/maps.js: a scene that is not on the shelf
   function draw() {
     if (!box?.isConnected) return; const undoing = (text, back) => { note = { text, back }; draw(); }, link = (n, f) => btn(n, f);
     const row = q => {

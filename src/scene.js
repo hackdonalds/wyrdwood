@@ -21,7 +21,8 @@ import { Spells, Prints, within } from './fx.js';
 import { Blaze } from './blaze.js';
 import { buildHouse, lowIn, buildDoor, buildProp, propContext, buildFence, buildBridge, buildPath, shoreRocks, treeModel } from './build.js';
 
-export const KINDS = { knight: 'Knight', mage: 'Wizard', sorceress: 'Sorceress', ranger: 'Ranger', rogue: 'Rogue', dwarf: 'Dwarf', priest: 'Priest', bard: 'Bard', farmer: 'Farmer', villager: 'Villager', innkeeper: 'Innkeeper', merchant: 'Merchant', guard: 'Guard', queen: 'Queen', goblin: 'Goblin', orc: 'Orc', skeleton: 'Skeleton', ghost: 'Ghost', wolf: 'Wolf', spider: 'Giant spider', bear: 'Bear', troll: 'Troll', golem: 'Snow golem', dragon: 'Dragon', santa: 'Santa Claus', rudolph: 'Rudolph' };
+import { KINDS } from './table/mini.js';
+export { KINDS };
 const FIRST = ['knight', 'mage', 'goblin', 'skeleton'], TALL = { goblin: [0.92], dwarf: [0.92], wolf: [0.95, 1.35], spider: [0.8, 1.3], bear: [1.4, 1.25], troll: [1.5, 1.45], orc: [1.25, 1.25], dragon: [1.75, 1.6], golem: [1.15], ghost: [1.25], rudolph: [1.35, 1.2], santa: [1.2, 1.2] }; // height and width at most; the first ones come with the game, the others when they are needed
 export const OWN = new Map(); // kinds the GM made for this table: id → { n, s, c }, see mods/mymini.js
 const sizeOf = k => [TALL[k]?.[0] || 1.15, (TALL[k]?.[1] || 1.15) / 1.15];

@@ -5,7 +5,9 @@ import './style.css'; import './mods/access.css'; // access last: it adjusts the
 import { World, starter, W, F, H, FOG, STYLE, STYLES, thick, FY, innerWalls, inThick, faces, building, edges, inside, storeys, toLocal, toWorld, roofRise, curve, ringed, clamp, r2, r3, uid, strHash, fenceH, FENCE_MAX, onLine, cleanEnv, hourOf, WEATHER, SEASONS, FAIR, THEMES } from './world.js';
 import { Vector3 } from 'three';
 import { slotOf } from './build.js';
-import { furnish, refit, layout, roomFor, SIZE } from './rooms.js';
+import { furnish, refit, roomFor, SIZE } from './rooms.js';
+import * as house from './table/house.js';
+import { cleanMini as wash, clip, fair, hits, int, lookOf as look, looks, moved, newMini, next, num, tint } from './table/mini.js';
 import { Stage, KINDS, isKind, kindName, tallness } from './scene.js';
 import { route } from './walk.js';
 import { SPELLS, SHAPES, SIZES, cleanFx, within } from './fx.js';
@@ -18,7 +20,6 @@ import { app } from './app.js';
 import { Jukebox } from './jukebox.js';
 const THUMB = Object.fromEntries(Object.entries(import.meta.glob('./thumbs/*.webp', { eager: true, import: 'default' })).map(([k, v]) => [k.slice(9, -5), v]));
 const mods = import.meta.glob('./mods/*.js', { eager: true, import: 'default' });
-const COLORS = ['#c92c5b', '#2f7fb8', '#e0a030', '#2f8f5b', '#7b4fa3', '#e2703a'];
 const thumb = k => Object.hasOwn(THUMB, k) ? THUMB[k] : app.kindThumb?.(k) || THUMB.knight; // the picture of a kind of mini
 const $ = id => document.getElementById(id);
 const TV = /[#&]tv=1(&|$)/.test(location.hash), OWN = TV ? 'lhtv.' : 'lh.'; // a TV (see mods/tv.js) is somebody else, even in the browser of a player
@@ -40,7 +41,7 @@ const KEY = /^[\w-]{43}$/; function readLink() {
   return KEY.test(r) && /^[0-9a-f]{64}$/.test(g || '') ? { key: r, gm: g, live: true } : null;
 }
 const linkOf = () => location.href.split('#')[0] + '#' + new URLSearchParams({ r: table.key, g: table.gm }) + (TV ? '&tv=1' : '');
-// The game master's own link carries the secret as well: whoever opens it is the game master too. The board then comes from whoever has it (see 'waits').
+// The game master's own link carries the secret as well: whoever opens it is the game master too. The board then comes from the server (see 'waits').
 const gmLink = () => linkOf() + '&k=' + sk;
 async function takeOver() { const k = new URLSearchParams(location.hash.slice(1)).get('k'), l = readLink(); if (!l || !KEY.test(k) || await idOf(k) !== l.gm) return; history.replaceState(null, '', linkOf()); if (k === sk) return; sheet('Be the game master here?', el('p', { textContent: 'This device then runs the table as well. A table of its own that this device had is no longer yours afterwards.' }), el('div', { className: 'line' }, btn('Yes, take it over', () => { store.set('sk', k); store.set('mine', { key: l.key, gm: l.gm }); store.set('waits', l.key); store.set('last', null); store.off = true; location.reload(); }, 'btn go'), btn('No, I only play', () => $('sheet').close(), 'btn'))); }
 
@@ -55,7 +56,7 @@ function remember(t, n) { const l = recent(), was = l.find(q => q.gm === t.gm &&
 function rejoin(t) { openTable({ ...t, live: true }); history.replaceState(null, '', linkOf()); }
 function openTable(t) {
   net?.stop(); net = null; people.clear(); table = t; isGM = t.gm === me; names = isGM && store.get('names.' + t.key) || {}; undo = []; picked = null; selected = stage.selected = null; w.o.clear(); w.stale = true; w.fog.fill(0); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); aim = false; fxPick = null; w.v = w.bd = 0; w.env = { ...FAIR }; app.loadShared(null, true); app.loadSecret(isGM ? store.get('s.' + t.key) : null); pi = 0; doors = skyOpen = false;
-  for (const q of askers.values()) clearTimeout(q); askers.clear(); borrowed = false; const s = store.get('w.' + t.key); let fresh = false;
+  lost = false; const s = store.get('w.' + t.key); let fresh = false;
   if (s) try { applyScene(s, true); } catch { fresh = true; } else fresh = true;
   if (!fresh && isGM && store.get('waits') === t.key) store.set('waits', null);
   if (fresh && isGM && store.get('waits') !== t.key) { t.blank ? null : (starter(w), furnishAll(), [['knight', 'Brann', 12.2, 17.6, 20], ['mage', 'Odo', 13.6, 18.7, 14], ['goblin', 'Snik', 23.7, 17.5, 7], ['skeleton', 'Rattle', 26.1, 14.7, 13]].forEach(([k, n, x, z, hp], i) => addMini(k, x, z, 0, n, hp, i))); w.v = 1; }
@@ -66,24 +67,29 @@ function openTable(t) {
 }
 function goLive() {
   if (net) return; table.live = true; store.set('last', { key: table.key, gm: table.gm, live: true });
-  net = new Net({ sk, key: table.key, gm: table.gm, mark: () => ({ bd: w.bd }), code: () => isGM ? app.agentCode() : null, onMsg: receive, onCall: q => app.agentCall(q), onTaken: () => app.agentTaken(), onStatus: () => { drawTop(); app.emit('net'); if ($('sheet').open) refreshSheet(); },
-    onOpen() { people.clear(); if (isGM && w.v) net.send(pack()); hello(true); app.emit('link'); },
+  net = new Net({ sk, key: table.key, gm: table.gm, mark: () => ({ bd: w.bd }), more: () => isGM ? { code: app.agentCode() || undefined, rev: store.get('rev.' + table.key, '') } : {}, onMsg: receive, onServer: fromServer, onStatus: () => { drawTop(); app.emit('net'); if ($('sheet').open) refreshSheet(); },
+    onOpen() { people.clear(); hello(true); app.emit('link'); },
     onKicked() { net = null; for (const m of w.minis.values()) if (m.o === me) m.o = ''; select(null); people.clear(); draw(); sheet('The GM removed you from this table', el('p', { textContent: 'You no longer see what happens there, and your minis went back to the GM.' }), el('div', { className: 'line' }, btn('Go to my own table', () => { $('sheet').close(); leave(); }, 'btn go'), btn('Join again', () => { $('sheet').close(); goLive(); draw(); }, 'btn'))); } }); drawTop();
 }
 const pack = () => { const y = app.packShared(), p = { ...w.pack(), y }; if ((y.story || y.names) && JSON.stringify(p).length > 57000) { delete y.story; delete y.names; } return p; }; // the whole scene, as everyone gets it; a very full board goes before what was told
 function saveHere() { if (!w.v) return; store.set('w.' + table.key, pack()); if (isGM) store.set('s.' + table.key, app.packSecret()); }
-const persist = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => saveHere(), 400); }; })();
+const later = (f, ms) => { let t; return () => { clearTimeout(t); t = setTimeout(f, ms); }; }, saveSoon = later(() => saveHere(), 400);
+// The server knows the board as well, so that Claude and late players do not need this device. The game master's device tells it what changed, all of it at once;
+// 'rev' says which of Claude's changes that is based on. What was changed without a connection is remembered as 'ahead'.
+const tellSoon = later(() => tellServer(), 1200), persist = () => { saveSoon(); if (!isGM) return; if (net?.up) tellSoon(); else store.set('ahead.' + table.key, 1); };
+function tellServer() { if (!isGM || !net?.up || !w.v) return; net.say({ state: { s: pack(), k: app.packSecret(), lang, name: app.myName, names, hide: app.hideRoll, picked: app.picked().trim(), cur: app.scenes.name }, rev: store.get('rev.' + table.key, '') }); }
+function fromServer(q) {
+  if (q.want || q.rev && !q.k) { if (q.rev) store.set('rev.' + table.key, q.rev); if (q.want && !w.v) { lost = true; return waiting(); } tellServer(); net.send(pack()); store.set('ahead.' + table.key, null); } // the server has nothing newer
+  else if (q.rev) { store.set('rev.' + table.key, q.rev); app.loadSecret(q.k); if (q.cur !== undefined) app.scenes.called(q.cur); drawStrip(); saveSoon(); } if (q.flush) tellServer(); if (q.state) takeState(q.state); if ('hide' in q) app.setHidden(q.hide); app.fromAgent(q);
+}
+async function takeState({ s, k, rev, hide, cur }) { // Claude went on while this device was away
+  if (w.v && store.get('ahead.' + table.key)) await app.scenes.keepBoard(); const had = w.v, was = w.bd; applyScene(s, true); app.loadSecret(k); app.scenes.called(cur); app.setHidden(hide); store.set('rev.' + table.key, rev); store.set('ahead.' + table.key, null); store.set('waits', null); if (!had || w.bd !== was) showBoard(); else { stage.queue(); stage.syncMinis(); } draw(); saveHere(); app.emit('scene');
+}
 
 // Messages ------------------------------------------------------------------
-const int = (v, a, b) => Number.isInteger(v) && v >= a && v <= b, num = (v, a, b) => Number.isFinite(v) && v >= a && v <= b;
-function cleanMini(m) {
-  if (!m || typeof m.id !== 'string' || !isKind(m.k) || !num(m.x, 0, W) || !num(m.z, 0, W) || !int(m.f, 0, F) || !int(m.hp, 0, 999) || !int(m.mx, 1, 999)) return null;
-  return { id: m.id.slice(0, 12), k: m.k, n: String(m.n ?? '').slice(0, 20), c: /^#[0-9a-f]{6}$/.test(m.c) ? m.c : COLORS[0], x: m.x, z: m.z, f: m.f, a: num(m.a, -50, 50) ? r3(m.a) : undefined, hp: m.hp, mx: m.mx, t: Math.min(+m.t || 0, Date.now() + 5000), ...look(m) };
-}
+const cleanMini = m => wash(m, isKind);
 // A mini's base and its owner each carry their own time stamp, apart from its position. Only the GM hands out owners.
-const can = m => !!m && (isGM || m.o === me), stamp = v => Math.min(+v || 0, Date.now() + 5000);
-const conds = l => { const q = Array.isArray(l) ? [...new Set(l.slice(0, 24).filter(v => int(v, 0, 11)))].sort((a, b) => a - b) : []; return q.length ? q : undefined; }; // conditions, with a stamp of their own too
-const look = m => ({ cd: conds(m.cd), ct: stamp(m.ct) || undefined, b: int(m.b, 0, BASES.length - 1) ? m.b : undefined, o: /^[0-9a-f]{64}$/.test(m.o) ? m.o : '', bt: stamp(m.bt), ot: stamp(m.ot) });
+const can = m => !!m && (isGM || m.o === me);
 function takeEnv(e, force) { e = cleanEnv(e); if (!force && e.at <= w.env.at) return; w.env = e; stage.sky.set(e, force); drawTop(); if (skyOpen) drawStrip(); }
 // Every board put on the table carries a number (when it was opened). A higher one replaces everything; anything about a lower one is old news.
 function clearBoard() { if (act) cancel(); undo = []; picked = fxPick = null; aim = basing = false; select(null); w.minis.clear(); w.fx.clear(); w.sw.clear(); gone.clear(); stage.syncMinis(); stage.spells.sync(); }
@@ -102,8 +108,8 @@ function applyScene(p, force) {
   }
   mergeMinis(p.m); if (Array.isArray(p.m)) for (const q of p.m.slice(0, 100)) takeLook(q, table.gm); return false;
 }
-function mergeMinis(list, from = table.gm) { // players only move what is theirs; the GM's table answers anything else with where the mini really is
-  let any = false; const back = []; if (Array.isArray(list)) for (const r of list.slice(0, 100)) { const m = cleanMini(r), o = m && w.minis.get(m.id); if (!o) continue; if (from !== table.gm && o.o !== from) { if (isGM && m.t > o.t) { o.t = m.t + 1; back.push(o); } continue; } if ( m.t > o.t && stage.held !== m.id && !(act?.k === 'face' && act.id === m.id)) { Object.assign(o, { x: m.x, z: m.z, f: m.f, a: m.a, hp: m.hp, t: m.t }); any = true; } } if (back.length) net?.send({ t: 'mm', m: back }); return any;
+function mergeMinis(list, from = table.gm) { // players only move what is theirs; the server answers anything else with where the mini really is
+  let any = false; if (Array.isArray(list)) for (const r of list.slice(0, 100)) { const m = cleanMini(r), o = m && w.minis.get(m.id); if (!o) continue; if (from !== table.gm && o.o !== from) continue; if (stage.held !== m.id && !(act?.k === 'face' && act.id === m.id) && moved(o, m)) any = true; } return any;
 }
 // Doors, lamps, spells and attacks are for everybody, so each has its own small, checked message.
 const MAXFX = 40; function flips(l) { let any = false; for (const q of l.slice(0, 400)) if (Array.isArray(q) && typeof q[0] === 'string' && q[0].length < 28 && (q[1] === 0 || q[1] === 1) && Number.isFinite(q[2]) && w.flip(q[0], q[1], Math.min(q[2], Date.now() + 5000))) any = true; if (any) stage.queue(); return any; }
@@ -112,11 +118,10 @@ function takeFx(l, x) { let any = false; if (Array.isArray(l)) for (const r of l
 function putFx(e) { if (!w.fx.has(e.id) && w.fx.size >= MAXFX) return toast('Too many spell areas. Clear some first.'); e = cleanFx({ ...e, t: Math.max(Date.now(), (w.fx.get(e.id)?.t || 0) + 1) }); stage.spells.landed = e; w.fx.set(e.id, e); stage.spells.sync(); net?.send({ t: 'fx', l: [e] }); persist(); app.emit('cast', e); }
 function delFx(ids) { takeFx(null, ids); net?.send({ t: 'fx', x: ids }); persist(); drawStrip(); }
 // The GM may change any base and decides who plays what; a player changes the bases of their own minis.
-function setLook(m, p) { Object.assign(m, p); m.bt = Math.max(Date.now(), (m.bt || 0) + 1); net?.send({ t: 'look', id: m.id, ...look(m) }); stage.syncMinis(); persist(); drawStrip(); }
-function assign(m, o) { if (!isGM) return; m.o = o === me ? '' : o; m.ot = Math.max(Date.now(), (m.ot || 0) + 1); net?.send({ t: 'look', id: m.id, ...look(m) }); persist(); drawStrip(); seats?.(); }
+function setLook(m, p) { Object.assign(m, p); m.bt = next(m.bt); net?.send({ t: 'look', id: m.id, ...look(m) }); stage.syncMinis(); persist(); drawStrip(); }
+function assign(m, o) { if (!isGM) return; m.o = o === me ? '' : o; m.ot = next(m.ot); net?.send({ t: 'look', id: m.id, ...look(m) }); persist(); drawStrip(); seats?.(); }
 function takeLook(q, from) {
-  const m = typeof q?.id === 'string' && w.minis.get(q.id), l = look(q || {}), gm = from === table.gm; if (!m) return; const was = m.o === me, b = (gm || m.o === from) && l.bt > (m.bt || 0), o = gm && l.ot > (m.ot || 0), c = (gm || m.o === from) && l.ct > (m.ct || 0); if (!b && !o && !c) return; if (c) Object.assign(m, { cd: l.cd, ct: l.ct });
-  if (b) Object.assign(m, { b: l.b, bt: l.bt }); if (o) Object.assign(m, { o: l.o, ot: l.ot });
+  const m = typeof q?.id === 'string' && w.minis.get(q.id); if (!m) return; const was = m.o === me; if (!looks(m, q, from === table.gm, from)) return;
   if (!isGM && was !== (m.o === me)) { if (was) { if (act?.id === m.id) cancel(); if (selected === m.id) aim = basing = false; } if (was) toast(`The GM took ${m.n} back.`); else { app.emit('say', `You play ${m.n} now.`); toast([el('span', { className: 'token', style: `--c:${m.c}`, html: `<img alt="" src="${thumb(m.k)}">` }), el('b', { textContent: `You play ${m.n} now.` })], 5000, 'yours'); } drawTop(); }
   stage.syncMinis(); if (!isGM && !was && m.o === me && free() && !w.hidden(m, me)) lookAt(m); if (!isGM && selected && w.minis.has(selected) && w.hidden(w.minis.get(selected), me)) select(null); drawStrip(); persist(); seats?.();
 }
@@ -128,39 +133,35 @@ function ownerSheet(m) {
   sheet(`Who plays ${m.n}?`, el('p', { textContent: ids.size ? 'Only you and the player you pick can move this mini.' : 'Nobody has joined yet. Invite players first.' }), el('div', { className: 'line' }, pick('', 'Only me'), ...[...ids].map(k => pick(k, people.get(k)?.n || names[k] || 'A player who is away'))));
 }
 function attack(a, b, o = {}) { stage.strike(a, b, o); net?.send({ t: 'act', a, b, ...(o.miss ? { m: 1 } : {}), ...(o.crit ? { c: 1 } : {}) }); }
-let borrowed = false; const askers = new Map(); // a board from another player, until the GM's comes; and who still waits for an answer
 function receive(m, from) {
   if (m.t !== 'hi') stage.poke(); const gm = from === table.gm; if (stray(m)) return;
-  if (Array.isArray(m.o) && m.g && Array.isArray(m.m)) { // a whole scene: the GM's word, or what another player still has while the GM is away
-    if (!gm && w.v) return; const had = w.v, was = w.bd, force = gm && borrowed || !had; borrowed = !gm && !isGM;
-    if (applyScene(m, force)) { if (had && w.bd !== was) { showBoard(); toast('The GM opened another scene.'); } stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { store.set('waits', null); stage.sky.set(w.env, true); home(); draw(); } }
-    stage.syncMinis(); drawStrip(); persist(); app.emit('scene'); return;
+  if (Array.isArray(m.o) && m.g && Array.isArray(m.m)) { // a whole scene: only the GM's word counts, or that of the server, which speaks for the GM
+    if (!gm) return; const had = w.v, was = w.bd;
+    if (applyScene(m, !had)) { if (had && w.bd !== was) { showBoard(); toast(isGM ? 'Claude opened another scene.' : 'The GM opened another scene.'); } stage.rebuild(); if (selected && !w.minis.has(selected)) select(null); if (!had) { store.set('waits', null); stage.sky.set(w.env, true); home(); draw(); } }
+    stage.syncMinis(); drawStrip(); saveSoon(); app.emit('scene'); return;
   }
   if (m.t === 'title') { if (from === table.gm) opening(m); return; }
-  if (m.t === 'env') { if (from === table.gm) { takeEnv(m); persist(); } return; }
+  if (m.t === 'env') { if (from === table.gm) { takeEnv(m); saveSoon(); } return; }
   if (m.t === 'hi') {
     const known = people.get(from); people.set(from, { n: String(m.n || 'Player').slice(0, 20), at: Date.now(), l: /^[a-z]{2}$/.test(m.l) ? m.l : 'en', u: m.u === 1, ...(m.tv === 1 ? { tv: true } : {}) }); if (gm && !isGM) remember(table, app.tableName()); if ((!known && m.q || known?.u) && m.u !== 1 && from !== me) { toast(`${people.get(from).n} joined`); if (m.tv !== 1) app.emit('joined', from); } if (isGM && from !== me && names[from] !== people.get(from).n) { delete names[from]; names[from] = people.get(from).n; names = Object.fromEntries(Object.entries(names).slice(-60)); store.set('names.' + table.key, names); } drawTop(); seats?.(); app.emit('people');
-    if (m.q) { clearTimeout(askers.get(from)); askers.set(from, setTimeout(() => { // whoever arrives is told who is here and how things stand
-      askers.delete(from); if (!net) return; hello(false, from); if (!w.v) return; if (isGM) return net.send(pack(), from); if (!people.has(table.gm)) net.send(pack(), from);
-      const own = [...w.minis.values()].filter(can); if (own.length) net.send({ t: 'mm', m: own }, from); for (const q of own) net.send({ t: 'look', id: q.id, ...look(q) }, from); if (w.fx.size) net.send({ t: 'fx', l: [...w.fx.values()] }, from); if (w.sw.size) net.send({ t: 'sw', l: w.pack().d }, from);
-    }, isGM ? 50 : 300 + Math.random() * 700)); }
+    if (m.q) hello(false, from);
   } else if (m.t === 'bye') { people.delete(from); drawTop(); seats?.(); app.emit('people'); }
-  else if (m.t === 'mm') { if (mergeMinis(m.m, from)) { stage.syncMinis(); drawStrip(); persist(); } }
+  else if (m.t === 'mm') { if (mergeMinis(m.m, from)) { stage.syncMinis(); drawStrip(); saveSoon(); } }
   else if (m.t === 'look') takeLook(m, from);
-  else if (m.t === 'sw' && Array.isArray(m.l)) { if (flips(m.l)) persist(); }
-  else if (m.t === 'fx') { if (takeFx(m.l, m.x)) persist(); }
+  else if (m.t === 'sw' && Array.isArray(m.l)) { if (flips(m.l)) saveSoon(); }
+  else if (m.t === 'fx') { if (takeFx(m.l, m.x)) saveSoon(); }
   else if (m.t === 'cast') { const e = cleanFx(m.e); if (e && stage.spells.live.size < 60) { stage.spells.burst(e); app.emit('cast', e); } }
   else if (m.t === 'act') { if (typeof m.a === 'string' && typeof m.b === 'string' && (gm || w.minis.get(m.a)?.o === from)) stage.strike(m.a, m.b, { miss: m.m === 1, crit: m.c === 1 }); }
   else if (m.t === 'roll' && Array.isArray(m.d)) { const d = m.d.slice(0, 20).filter(q => q && [4, 6, 8, 10, 12, 20].includes(q.s) && int(q.v, 1, q.s)); if (d.length) showRoll(d, int(m.mod, -99, 99) ? m.mod : 0, String(m.n || 'Player').slice(0, 20), from, cleanThrow(m.h), cleanAim(m.x, d, from)); }
   else if (Object.hasOwn(app.msg, m.t)) app.msg[m.t](m, from, gm);
 }
 const hello = (q, to) => net?.send({ t: 'hi', ...(TV ? { tv: 1 } : {}), n: TV ? 'TV' : myName || (isGM ? 'GM' : 'Player'), q: q ? 1 : 0, l: lang, ...(nameless ? { u: 1 } : {}) }, to);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) net?.wake(); else if (table) saveHere(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { if (table) saveHere(); tellServer(); net?.say({ awake: false }); } else { net?.wake(); net?.say({ awake: true }); } }); // a phone stops this page soon after it is put away
 addEventListener('pagehide', () => { net?.send({ t: 'bye' }); if (table) saveHere(); });
 
 function sceneChanged() { if (mode === 'build') stage.snd(tool === 'room' || tool === 'wall' || w.o.get(picked)?.k === 'b' ? 'build' : 'place', { v: 0.5, gap: 0.2 }); w.v++; persist(); if (net) { if (JSON.stringify(pack()).length > 60000) return toast('This scene is too detailed to send. Erase some paths or trees.', 6000); net.send(pack()); } }
-function miniChanged(m) { stage.snd('place', { x: m.x, z: m.z, v: 0.3, rate: 1.25, gap: 0.2 }); m.t = Math.max(Date.now(), (m.t || 0) + 1); persist(); net?.send({ t: 'mm', m: [m] }); stage.syncMinis(); }
-function addMini(k, x, z, f, n, hp = 10, i = w.minis.size) { const id = randomKey().slice(0, 8), same = [...w.minis.values()].filter(m => m.k === k).length; w.minis.set(id, { id, k, n: n || kindName(k).slice(0, 16) + (same ? ' ' + (same + 1) : ''), c: COLORS[i % COLORS.length], x, z, f, hp, mx: hp, t: Date.now() }); return id; }
+function miniChanged(m) { stage.snd('place', { x: m.x, z: m.z, v: 0.3, rate: 1.25, gap: 0.2 }); m.t = next(m.t); persist(); net?.send({ t: 'mm', m: [m] }); stage.syncMinis(); }
+const addMini = (k, x, z, f, n, hp, i) => newMini(w, { k, n, x, z, f, hp, i, name: kindName(k) });
 
 // Dice ----------------------------------------------------------------------
 function rollPool(aimed) { // aimed: a throw from the hand; otherwise the dice find their own open spot
@@ -168,7 +169,6 @@ function rollPool(aimed) { // aimed: a throw from the hand; otherwise the dice f
   if (isGM && app.hideRoll) { net?.send({ t: 'hroll' }); return showRoll(d, mod, 'Hidden roll', me, h, x); } // no dice, no throw: nothing to read
   net?.send({ t: 'roll', d, mod, h, n: myName || (isGM ? 'GM' : 'Player'), ...(x ? { x } : {}) }); showRoll(d, mod, 'You', me, h, x); if (x) drawStrip();
 }
-function fair(s) { const a = new Uint32Array(1), lim = 4294967296 - 4294967296 % s; do crypto.getRandomValues(a); while (a[0] >= lim); return a[0] % s + 1; }
 // More about a throw. v: 1 or -1, the better or the worse of the first two d20 counts. a, b: an attack of mini a on mini b, where h goes on
 // the d20 and m on the other dice, which are the damage.
 const cleanAim = (x, d, from) => { if (!x || typeof x !== 'object' || d[0]?.s !== 20) return null; const v = (x.v === 1 || x.v === -1) && d[1]?.s === 20 ? x.v : 0; if (typeof x.a !== 'string' || typeof x.b !== 'string') return v && d.length === 2 ? { v } : null; const a = w.minis.get(x.a), b = w.minis.get(x.b); return a && b && a !== b && (from === table.gm || a.o === from) && int(x.h, -99, 99) && int(x.m, -99, 99) ? { v, a: x.a, b: x.b, h: x.h, m: x.m } : null; };
@@ -180,7 +180,6 @@ function tally(d, m, x) {
 }
 function showRoll(d, m, who, from, h, x) {
   const R = tally(d, m, x), A = R.a && w.minis.get(R.a), B = R.b && w.minis.get(R.b), known = q => q && (isGM || !w.hidden(q, me) ? q.n : tx('Someone')), an = known(A), bn = known(B), side = R.v ? R.v > 0 ? 'Advantage' : 'Disadvantage' : '';
-  app.emit('rolled', who, R.tot, d.map(q => 'd' + q.s).join('+') + (m ? (m > 0 ? '+' : '') + m : ''), from);
   const wait = stage.dice.throw(d, h || stage.dice.aim(), from), one = d.length === 1 || !!x, luck = R.luck;
   setTimeout(() => {
     app.emit('landed', { who, from, at: Date.now(), ...R, an, bn, side });
@@ -212,10 +211,10 @@ function skyPanel() {
 let before = null;
 function setMood(i) { if (w.env.m === i) { setSky({ m: 0, ...(before || {}) }); before = null; } else { if (!w.env.m) before = { h: hourOf(w.env), wx: w.env.wx, run: w.env.run }; setSky({ m: i, run: 0, ...MOODS[i].set }); } drawStrip(); }
 setInterval(() => { if (w.env.run && table) { drawTop(); const s = document.querySelector('#strip .day'); if (s && s !== document.activeElement) { s.value = hourOf(w.env); document.querySelector('#strip .time').textContent = tx(clock(+s.value)); } } }, 5000);
-// Nothing to see yet: the board has to come from somebody who is at the table.
-function waiting() {
-  const b = $('wait'); b.hidden = !!w.v || !table; if (b.hidden) return; const s = !net?.up ? 'Connecting to the table…' : people.has(table.gm) || isGM && people.size ? 'The board is on its way…' : isGM ? 'Nobody with the board is here yet. It comes from the first one who has it.' : 'Waiting for the game master'; if (b.dataset.s === s) return; b.dataset.s = s;
-  b.replaceChildren(...[el('b', { textContent: s }), isGM ? btn('Start with a new board', () => { store.set('waits', null); openTable({ ...table, live: true }); }, 'btn') : null].filter(Boolean));
+// Nothing to see yet: the board has to come from the server, or from the game master.
+let lost = false; function waiting() {
+  const b = $('wait'); b.hidden = !!w.v || !table; if (b.hidden) return; const s = !net?.up ? 'Connecting to the table…' : lost ? 'The server does not have this board any more. Open the game on the device that has it, or start a new one.' : isGM ? 'The board is on its way…' : 'Waiting for the game master'; if (b.dataset.s === s) return; b.dataset.s = s;
+  b.replaceChildren(...[el('b', { textContent: s }), lost ? btn('Start with a new board', () => { store.set('waits', null); openTable({ ...table, live: true }); }, 'btn') : null].filter(Boolean));
 }
 function drawTop() {
   waiting(); const st = net ? (net.up ? 'up' : 'down') : '', n = people.size + (people.has(me) ? 0 : 1);
@@ -308,27 +307,9 @@ function drawStrip() {
 // Every storey is furnished once, when it is first built. From then on the pieces belong to the
 // GM: changing the house moves them so they still fit, and never adds or replaces any.
 const ROOM = { home: 'Home', tavern: 'Tavern', smithy: 'Smithy', library: 'Library', chapel: 'Chapel', store: 'Store', hall: 'Great hall', guard: 'Barracks', bakery: 'Bakery', alchemist: 'Alchemist' };
-const relay = () => { if (w.stale) w.derive(); lays = new Map(w.of('b').map(b => [b.id, layout(w, b)])); };
-const props = () => [...w.of('p'), ...w.of('u')], deepIn = (b, p) => { const [u, v] = toLocal(b, p.x, p.z); return b.rd ? b.w / 2 - Math.hypot(u, v) : Math.min(b.w / 2 - Math.abs(u), b.d / 2 - Math.abs(v)); };
-function contents(b, list = props(), bs = w.of('b')) { // furniture goes where its house goes; where two houses join, it belongs to the one it stands deeper in
-  return list.filter(p => { if (p.h && bs.some(o => o.id === p.h)) return p.h === b.id; const d = deepIn(b, p); return d > 0 && !bs.some(o => o.id !== b.id && deepIn(o, p) > d); });
-}
-function furnishNew(b) { // storeys that have never been furnished
-  const n = storeys(b); if (!b.i || n <= (b.g || 0)) return; const l = furnish(w, b, b.g || 0), q = { ...b, g: n }, fresh = new Set(l.map(p => p.id)); w.put(q); for (const p of l) w.put(p); w.derive();
-  if (b.g) for (const p of refit(w, q, q, contents(q), fresh)) w.put(p); if (w.stale) w.derive();
-}
-function furnishAll() { w.derive(); for (const b of [...w.of('b')]) furnishNew(b); }
-const SHAPE = ['x', 'z', 'a', 'w', 'd', 'h', 'rd', 'st', 'rf'];
-function tidy(old, fitted) { // after every edit, before it is drawn
-  if (w.stale) w.derive(); const was = old && [...old.values()], P0 = was && was.filter(o => o.k === 'p'), B0 = was && was.filter(o => o.k === 'b');
-  if (old) {
-    for (const p of P0) if (p.h) { const q = w.o.get(p.id), b = w.o.get(p.h); if (q && q !== p && b && b === old.get(p.h)) { const n = { ...q }; delete n.h; w.put(n); } } // moved or restyled by hand: a shuffle leaves it alone
-    for (const b of [...w.of('b')]) { const a = old.get(b.id); if (a && a !== b && b.id !== fitted && SHAPE.some(k => a[k] !== b[k])) for (const p of refit(w, a, b, contents(a, P0, B0).filter(p => w.o.has(p.id)))) w.put(p); if (w.stale) w.derive(); }
-  }
-  for (const b of [...w.of('b')]) furnishNew(b); if (w.stale) w.derive();
-  for (const b of [...w.of('b')]) if (lays.has(b.id) && layout(w, b) !== lays.get(b.id)) w.furniture(refit(w, b, b, contents(b))); // a new door or a joined house may have taken somebody's place
-  relay();
-}
+const relay = () => { lays = house.layouts(w); };
+const contents = (b, list, bs) => house.contents(w, b, list, bs), furnishAll = () => house.furnishAll(w);
+function tidy(old, fitted) { house.tidy(w, old, lays, fitted); relay(); }
 function setRoom(b, i) {
   const same = b.i === i; change(() => { for (const p of contents(b)) if (!i || p.h) w.del(p.id); const q = { ...b, i, g: 0, r: same ? ((b.r || 0) + 1) % 999 : 0 }; if (!i) for (const k of ['i', 'g', 'r']) delete q[k]; w.put(q); });
 }
@@ -342,8 +323,7 @@ function editRow(o) {
   const wd = WIDE[o.k], step = d => () => set({ w: r2(clamp(o.w + d * wd[2], wd[0], wd[1])) }); return [...(o.k === 'water' ? [el('span', { className: 'hint', textContent: 'Width' })] : pick(OPTS[o.k], o.st, i => set({ st: i, ...(o.k === 'fence' ? { w: WIDTH.fence[i], ...(o.h ? { h: Math.min(o.h, FENCE_MAX[i]) } : {}) } : {}) }))), ...(wd ? [el('hr'), btn(I.minus, step(-1), '', 'Narrower'), btn(I.plus, step(1), '', 'Wider')] : []), copy];
 }
 function choose(id, i = 0) { const o = w.o.get(id); if (id !== picked) rooms = false; picked = o ? id : null; pi = i; doors = false; if (o?.k === 'b') { style = o.st; round = o.rd; } stage.dirty = true; }
-function dropTree(o, i) { const p = o.p.slice(); p.splice(i, 4); p.length ? w.put({ ...o, p }) : w.del(o.id); }
-function drop(o, i) { if (o.k === 'b') { stage.air.dust(o); for (const p of contents(o)) w.del(p.id); } if (o.k === 't') dropTree(o, i); else w.del(o.id); }
+function drop(o, i) { if (o.k === 'b') stage.air.dust(o); house.drop(w, o, i); }
 function change(f) { snap(); f(); tidy(undo[undo.length - 1][0]); stage.rebuild(); stage.syncMinis(); sceneChanged(); drawStrip(); }
 function remove() { const o = w.o.get(picked); if (o) { const i = pi; choose(null); change(() => drop(o, i)); } }
 function duplicate() {
@@ -405,7 +385,6 @@ function cinema() {
   const stop = e => { e?.stopPropagation(); e?.preventDefault?.(); cancelAnimationFrame(film); film = 0; veil.remove(); document.body.classList.remove('film'); removeEventListener('keydown', stop, true); Object.assign(o, back); stage.setView(view); stage.moveCam(); drawFloors(); }; veil.addEventListener('click', stop); addEventListener('keydown', stop, true); endFilm = stop;
 }
 // A scene opens: black, then a long sweep down to where the GM is looking while the title hangs in the air.
-const clip = (s, n) => String(s ?? '').replace(/\s+/g, ' ').trim().slice(0, n);
 function opening(q) {
   const n = clip(q.nt && typeof q.nt === 'object' ? inMine(q.nt) : tx(q.n), 40), s = clip(q.st && typeof q.st === 'object' && Object.keys(q.st).length ? inMine(q.st) : tx(q.s), 60); if (!n) return; if (film) endFilm(); heroOff(); stage.hk = 0; land(); $('sheet').close(); if (mode !== 'play') setMode('play'); select(null); skyOpen = false; draw();
   const o = stage.orbit, end = { x: num(q.x, 0, W) ? q.x : o.x, z: num(q.z, 0, W) ? q.z : o.z, yaw: Number.isFinite(q.a) ? q.a % 6.2832 : o.yaw, tilt: 0, dist: clamp(o.dist, 9, innerWidth < innerHeight ? 26 : 20) }, lv = int(q.l, 0, F - 1) ? q.l : -1; stage.setView({ level: 0, cut: false }); drawFloors(); document.body.classList.add('film');
@@ -513,9 +492,9 @@ function back() { // Escape: closes or lets go of one thing at a time
 }
 let tapT;
 // Spell areas: tap for the usual size, or drag out from the centre; drag a picked one to move it.
-const tint = k => COLORS[parseInt(k.slice(0, 6), 16) % COLORS.length], mine = () => tint(me);
+const mine = () => tint(me);
 // Who stands in the picked or drafted area. Players are not told about minis the fog hides.
-const hitBy = e => [...w.minis.values()].filter(m => w.surface(m.x, m.z, m.f).f === e.f && within(e, m.x, m.z) && (isGM || !w.hidden(m, me)));
+const hitBy = e => hits(w, e).filter(m => isGM || !w.hidden(m, me));
 function showHits() { const e = stage.spells.draft || (act?.old && act.draft) || w.fx.get(fxPick), q = document.querySelector('#strip .hits'), l = e && playTool === 'spell' ? hitBy(e) : []; app.hit = new Set(l.map(m => m.id)); if (playTool === 'spell') for (const [id, r] of stage.minis) r.ring.visible = app.hit.has(id); if (!q) return; q.hidden = !e; const s = l.length ? `Hits ${l.length}: ${l.slice(0, 8).map(m => m.n).join(', ')}${l.length > 8 ? ' and more' : ''}` : 'Hits nobody'; if (q.textContent !== s) q.textContent = tx(s); }
 function castDrag(e) {
   const a = act, s = standAt(e.clientX, e.clientY); if (!s) return; if (a.old) { a.draft = { ...a.old, x: r2(a.old.x + s.x - a.s.x), z: r2(a.old.z + s.z - a.s.z), f: s.f }; w.fx.set(a.old.id, a.draft); stage.spells.sync(); showHits(); return; }
@@ -699,7 +678,7 @@ function cycle(b, e, f) { // window, door, plain
 }
 // Walls inside a house, drawn on the floor you are looking at.
 function indoors(x, y) { // which house, and where on its floor
-  const f = stage.view.level, g = stage.view.cut && stage.hit(x, y, f * H + FY); if (!g) return null; const l = w.of('b').filter(b => storeys(b) > f && inside(b, g.x, g.z, 0.2)).sort((a, b) => deepIn(b, g) - deepIn(a, g)); if (l[0]) return { b: l[0], f, g };
+  const f = stage.view.level, g = stage.view.cut && stage.hit(x, y, f * H + FY); if (!g) return null; const l = w.of('b').filter(b => storeys(b) > f && inside(b, g.x, g.z, 0.2)).sort((a, b) => house.deepIn(b, g) - house.deepIn(a, g)); if (l[0]) return { b: l[0], f, g };
   const r = wallAt(x, y); return r?.e ? { b: r.b, f, g: { x: r.e.x + Math.cos(r.e.a) * r.u, z: r.e.z - Math.sin(r.e.a) * r.u } } : null;
 }
 function wallEnd(b, f, [u, v], A) { // runs straight, and joins whatever wall is near

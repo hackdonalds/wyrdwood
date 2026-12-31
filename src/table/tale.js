@@ -1,0 +1,11 @@
+// Lines of the story: e = { id, k: 'tell' | 'say' | 'talk' | 'note', at, l: language it was written in, t: { lang: text }, h?: { lang: title }, who?, m?: mini, v?: voice, by?: player, to?: [players] }
+import { ID, int, num } from './mini.js';
+const KINDS = ['tell', 'say', 'talk', 'note'], LANG = /^[a-z]{2}$/, MAX = 1200;
+export const str = (v, n) => typeof v === 'string' ? v.replace(/[\u0000-\u0009\u000b-\u001f]/g, ' ').trim().slice(0, n) : '', texts = (o, n) => Object.fromEntries(Object.entries(o && typeof o === 'object' ? o : {}).slice(0, 12).filter(([k, v]) => LANG.test(k) && str(v, n)).map(([k, v]) => [k, str(v, n)]));
+export const id = v => typeof v === 'string' && v.length > 0 && v.length <= 12, newId = () => Math.random().toString(36).slice(2, 11);
+const voice = v => v && typeof v === 'object' ? { ...(num(v.p, 0.1, 2) ? { p: v.p } : {}), ...(num(v.r, 0.4, 2) ? { r: v.r } : {}), ...(v.g === 'f' || v.g === 'm' ? { g: v.g } : {}), ...(int(v.s, 0, 99) ? { s: v.s } : {}), ...(/^[a-z]{2,12}$/.test(v.m) ? { m: v.m } : {}) } : undefined;
+export function clean(e) { if (!e || !id(e.id) || !KINDS.includes(e.k)) return null; const q = texts(e.t, MAX); if (!Object.keys(q).length) return null; const h = texts(e.h, 80); return { id: e.id, k: e.k, at: Number.isFinite(e.at) ? Math.min(e.at, Date.now() + 5000) : Date.now(), l: LANG.test(e.l) ? e.l : Object.keys(q)[0], t: q, ...(Object.keys(h).length ? { h } : {}), ...(str(e.who, 40) ? { who: str(e.who, 40) } : {}), ...(id(e.m) ? { m: e.m } : {}), ...(e.v ? { v: voice(e.v) } : {}), ...(ID.test(e.by) ? { by: e.by } : {}), ...(Array.isArray(e.to) ? { to: e.to.filter(p => ID.test(p)).slice(0, 20) } : {}) }; }
+/** The last lines, as they travel with the scene for those who come later. */
+export function latest(log) { let n = 5000; const l = []; for (const e of log.filter(e => !e.to).slice(-10).reverse()) { n -= JSON.stringify(e).length; if (n < 0) break; l.unshift(e); } return l.length ? l : null; }
+/** Something a player says: only as themselves, or as a mini that is theirs. */
+export function spoken(m, from, name, w) { const q = w.minis.get(m.m), mini = q && q.o === from ? q : null; return clean({ id: m.id, k: 'talk', l: m.l, t: { [m.l]: str(m.s, 400) }, by: from, m: mini?.id, who: mini ? mini.n : name || 'Player', at: Date.now() }); }

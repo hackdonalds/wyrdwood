@@ -1,5 +1,5 @@
 // The door for AI agents: MCP over plain HTTP, without a session and without signing in. Every call names its table with the code that the game shows.
-import { SPEC, GUIDE } from '../src/agent/spec.js';
+import { SPEC, GUIDE } from './spec.js';
 import { sorry } from './tables.js';
 import { bring } from './bring.js';
 const VERSIONS = ['2025-11-25', '2025-06-18', '2025-03-26'], { version } = await Bun.file(new URL('../package.json', import.meta.url)).json();
