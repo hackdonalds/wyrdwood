@@ -1210,4 +1210,10 @@ export default {
   "Show the board on a TV, with a camera that you move.": "Tahtayı, senin oynattığın bir kamerayla TV'de göster.",
   "Show it on a TV": "TV'de göster",
   "Tap for sound and full screen": "Ses ve tam ekran için dokun",
+  "Bring everybody to my view": "Herkesi benim görüşüme getir",
+  "Everybody sees what you see now.": "Şimdi herkes senin gördüğünü görüyor.",
+  "Playing a cue": "Bir anı oynatıyor",
+  "Writing a cue": "Bir an yazıyor",
+  "Making it quiet": "Susturuyor",
+  "Directing the TV": "TV'yi yönetiyor",
 };

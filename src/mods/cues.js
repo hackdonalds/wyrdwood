@@ -18,7 +18,10 @@ export default app => {
   }
   app.secret.cues = { pack: () => all.length ? all : null, load(d) { all = (Array.isArray(d) ? d.slice(0, 60) : []).map(clean).filter(Boolean); app.emit('cues'); } };
   const mine = o => app.inMine(o);
-  app.cues = { list: () => all, edit: q => edit(q), open: () => open() };
+  app.cues = { list: () => all, edit: q => edit(q), open: () => open(), next: () => all.find((q, i) => !q.d && i > all.findLastIndex(c => c.d)) || all.find(q => !q.d),
+    /** Adds a cue, or puts it in the place of the one with the same i. after: the i of the cue it follows. */
+    put(q, after) { const n = clean(q); if (!n) return null; const at = all.findIndex(c => c.i === n.i), k = all.findIndex(c => c.i === after); if (at < 0 && all.length >= 60) return null; if (at >= 0) all[at] = n; else all.splice(k < 0 ? all.length : k + 1, 0, n); app.keep(); app.emit('cues'); return n; },
+    del(i) { all = all.filter(c => c.i !== i); app.keep(); app.emit('cues'); } };
   app.cue = async i => {
     const q = all.find(c => c.i === i); if (!q || !app.isGM) return; app.$('sheet').close(); q.d = 1; app.keep(); app.emit('cues');
     if (q.md && w.env.m !== q.md) app.setMood(q.md); else if (q.e) app.setSky({ h: q.e.h, wx: q.e.wx, m: 0, run: 0 });

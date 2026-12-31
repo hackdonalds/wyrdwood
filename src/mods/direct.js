@@ -1,6 +1,7 @@
 // Direct: a third way to hold the board, for a game master who is telling a story. It is a layer over Play, so everything on the board works as
 // it does there; the dice make room for a remote with the next cue, the heroes, the notes beside the board, and marks where a cue belongs.
 import './direct.css';
+import { W, F, clamp } from '../world.js';
 const NEAR = 3.4;
 export default app => {
   const { w, el, btn, I, $, stage, store } = app, svg = d => `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill-rule="evenodd" d="${d}"/></svg>`, mini = i => w.minis.get(i);
@@ -45,6 +46,14 @@ export default app => {
   const hush = () => { app.stopTale(); app.sound.cut(); app.sound.duck(false); if (document.getElementById('card')) document.getElementById('veil')?.click(); };
   function quiet() { hush(); app.send({ t: 'hush' }); } app.quiet = quiet; app.msg.hush = (m, from, gm) => { if (gm) hush(); };
 
+  // "Look here": every camera comes to what the GM sees, once. After that everybody looks where they like again.
+  //   view = { x, z, y: yaw, e: tilt, d: distance, p: 1 when held upright, l: storey looked into, or -1 }
+  const eye = btn(I.eye, () => { app.gather(); app.toast('Everybody sees what you see now.', 2000); }, '', 'Bring everybody to my view'); eye.id = 'gather'; eye.hidden = true; $('floors').after(eye);
+  const r2 = v => Math.round(v * 100) / 100, tall1 = () => innerWidth < innerHeight ? 1 : 0; app.myView = () => { const o = stage.orbit; return { x: r2(o.x), z: r2(o.z), y: r2(o.yaw), e: r2(o.tilt), d: r2(o.dist), p: tall1(), l: stage.view.cut ? stage.view.level : -1 }; };
+  app.cleanView = m => { const n = app.num; return n(m.x, -8, W + 8) && n(m.z, -8, W + 8) && n(m.y, -1e4, 1e4) && n(m.e, -2, 2) && n(m.d, 1, 90) ? { x: m.x, z: m.z, yaw: m.y, tilt: m.e, dist: clamp(m.d * (m.p === 1 && !tall1() ? 0.66 : m.p !== 1 && tall1() ? 1.5 : 1), 4, 40), l: app.int(m.l, -1, F - 1) ? m.l : -1 } : null; }; // an upright screen needs more distance to show as much
+  app.gather = () => app.send({ t: 'view', ...app.myView() });
+  app.msg.view = (m, from, gm) => { const v = gm && !app.isGM && app.cleanView(m); if (!v) return; const go = n => { if (app.film) { if (n) setTimeout(go, 400, n - 1); return; } if (v.l >= 0) app.setLevel(v.l, true); else { stage.setView({ level: 0, cut: false }); app.drawFloors(); } app.flyTo(v); }; go(30); }; // a title card is not cut short
+
   // The heroes ------------------------------------------------------------------------
   const party = el('div', { id: 'party', hidden: true, role: 'group', 'aria-label': 'Heroes' }); document.body.append(party); let was = '';
   function heads() {
@@ -76,7 +85,7 @@ export default app => {
   }
   function look() { const h = heroes().filter(m => m.hp > 0); let best = '', d = NEAR; for (const q of cues()) { if (q.d || q.g) continue; const s = spot(q); if (s) for (const m of h) { const n = Math.hypot(m.x - s.x, m.z - s.z); if (n < d) { d = n; best = q.i; } } } if (best !== hint) { hint = best; remote(); } }
 
-  const all = () => { remote(); heads(); script(); mark(); }; let last = 0;
+  const all = () => { eye.hidden = !on; remote(); heads(); script(); mark(); }; let last = 0;
   app.on('frame', () => { if (!on) return; place(); mark(); const t = performance.now(); if (t - last > 400) { last = t; look(); } });
   for (const k of ['strip', 'scene', 'cues', 'people']) app.on(k, () => { if (on) all(); }); setInterval(() => { if (on) heads(); }, 1000); $('sheet').addEventListener('close', () => { if (on) all(); });
 };

@@ -12,6 +12,12 @@ else if(/make him talk/.test(mine)){call('persona',{mini:'Rattle',who:'Tired.',p
 else if(/ask them to roll/.test(mine))call('check',{what:{en:'Perception',tr:'Algı'},dice:'1d20',target:11});
 else if(/^Perception/.test(mine))call('tell',{text:{en:'You notice '+mine,tr:'Fark ettiniz'}});
 else if(/Play the turn of/.test(mine)){const n=/turn of (\w+)/.exec(mine)[1];call('attack',{from:n,to:'Brann',bonus:3,armour:12,damage:'1d6'})}
+else if(/write a moment/.test(mine))call('cue',{do:'write',name:'The mill burns',kind:'narration',text:{en:'Smoke over the mill.',tr:'Değirmenin üstünde duman.'},sound:'horn',mood:'horror',at_mini:'Snik'});
+else if(/play the mill/.test(mine))call('cue',{do:'play',cue:'mill'});
+else if(/next scene/.test(mine))call('cue',{do:'play',cue:'Away'});
+else if(/enough/.test(mine))call('quiet',{});
+else if(/dark tv/.test(mine))call('tv',{dark:true});
+else if(/go to the frost/.test(mine))call('scenes',{do:'open',name:'frost queen'});
 else if(/snow/.test(mine))call('sky',{weather:'snow',hour:20});
 else if(/two things/.test(mine)){call('minis',{add:[{kind:'goblin',name:'Smuggler',x:16,z:20,hp:7}],change:[{mini:'Brann',damage:5}]});call('build',{add:{houses:['27 26 4 3 1 log home 0']}})}
 else if(/new map/.test(mine))call('new_map',{name:'Grey Mill',houses:['14 14 6 5 1 stone store 0'],paths:['1 2,20 14,18 30,20'],props:[],minis:['skeleton 14 20 9 grey Miller'],trees:'few',notes:'The miller is dead.'});
@@ -31,6 +37,11 @@ const say=async(p,s)=>{if(!await p.locator('#agent').isVisible())await p.locator
 if(PART!=='talk'){
 await say(g,'make it snow');ck('the panel steps aside at once',await until(g,()=>document.getElementById('agent').hidden));ck('it acts',await until(g,()=>__lh.w.env.wx==='snow'&&__lh.w.env.h===20));await idle(g);const q=seen.at(-1);ck('one question is enough',seen.filter(q=>q.tools).length===1&&q.auth==='Bearer sk-secret-1'&&q.model==='test-model',seen.length);ck('the board goes along',/Brann/.test(JSON.stringify(q.messages))&&/Houses:/.test(JSON.stringify(q.messages)));
 ck('the key is not readable on the device',await E(g,async()=>{const all=JSON.stringify(localStorage)+JSON.stringify(await new Promise(r=>{const o=indexedDB.open('wyrd-ai');o.onsuccess=()=>{const q=o.result.transaction('v').objectStore('v').getAll();q.onsuccess=()=>r(q.result.map(v=>v?.d?[...new Uint8Array(v.d)].map(c=>String.fromCharCode(c)).join(''):String(v)))}}));return!all.includes('sk-secret')}));
+// cues, silence, the TV and ready-made maps
+await say(g,'write a moment');await idle(g);ck('it writes a cue, marked on the board, without playing it',await E(g,()=>{const q=__lh.app.cues.list().at(-1);return q?.n.en==='The mill burns'&&q.s==='horn'&&q.md===3&&!q.d&&q.at===[...__lh.w.minis.values()].find(m=>m.n==='Snik').id&&!__lh.app.taleLog().length&&__lh.w.env.m!==3}),await E(g,()=>__lh.app.cues.list()));
+await say(g,'play the mill');await idle(g);ck('and plays it as it was written',await E(g,()=>__lh.app.cues.list().at(-1).d===1&&__lh.w.env.m===3&&__lh.app.taleLog().at(-1)?.t.tr==='Değirmenin üstünde duman.'));ck('it knows the cues, and which were played',/Cues the GM prepared.*The mill burns.*(next)/.test(JSON.stringify(seen.at(-1).messages.at(-1))));
+await say(g,'enough');await idle(g);ck('it makes everything quiet',await E(g,()=>document.getElementById('tale').hidden));await say(g,'dark tv');await idle(g);ck('without a TV it says so',(await run(g)).steps[0][1]===false);
+await E(g,()=>__lh.app.cues.put({n:{en:'Away'},g:'frost'}));await say(g,'next scene');await idle(g);await g.locator('#spark').tap();ck('another scene is the GM\'s to confirm',await E(g,()=>!__lh.w.o.has('fr0'))&&await g.getByRole('button',{name:'Open it'}).isVisible());await g.getByRole('button',{name:'Cancel'}).tap();await say(g,'go to the frost');await idle(g);await g.locator('#spark').tap();ck('it offers a ready-made map',await g.getByText("Frost Queen's hall").first().isVisible());await btn(g,'Not now');await E(g,()=>{__lh.app.cues.list().slice().forEach(q=>__lh.app.cues.del(q.i));__lh.app.setSky({m:0,wx:'clear',h:15})});
 // a long one in the background
 hold=1;/* stops half way until it is let go */const n0=await E(g,()=>__lh.w.minis.size);await say(g,'draw a new map');ck('the ember says what it is doing',await until(g,()=>/Drawing a new map/.test(document.getElementById('spark').textContent)));ck('and how far it is',await until(g,()=>+document.getElementById('spark').style.getPropertyValue('--p')>0));await shot(g,'working');
 await btn(g,'Add a d20');await btn(g,'Roll');ck('dice roll meanwhile',await until(g,()=>document.querySelector('#toast .roll'))&&await E(g,()=>__lh.app.aiDebug.runs.at(-1).on));await g.locator('#spark').tap();ck('a tap shows the details',await g.locator('#agent .st.on').isVisible());await shot(g,'details');await btn(g,'Stop');ck('it stops',await idle(g)&&(await run(g)).error==='aborted'&&await E(g,()=>__lh.w.minis.size)===n0,await run(g));hold=0;

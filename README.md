@@ -41,7 +41,7 @@ There are no tiles and no grid. Drag out a house, pull its walls and roof, draw 
 - **Fights:** attacks rolled on one card, where the GM says with a tap whether they hit; turn order with rounds, conditions that show on the minis (ice, flames, chains, stars…), hit points, spell areas in exact feet that say who is hit, and a ruler everyone sees.
 - **Your own minis** from a photo or drawing, printed on a standing card, or from a 3D file.
 - **Game master tools:** fog of war that you brush away or that opens as the heroes walk, rolls you ask players for, hidden rolls, private notes, the hour and weather, a title card on every screen, and a shelf of scenes to switch between or save as files.
-- **Direct:** a third mode for telling the story. A remote plays the next cue with one tap, your notes stay beside the board, the heroes are one tap away, cues are marked where they belong and turn up when a hero comes near, and Stop silences every device.
+- **Direct:** a third mode for telling the story. A remote plays the next cue with one tap, your notes stay beside the board, the heroes are one tap away, cues are marked where they belong and turn up when a hero comes near, and Stop silences every device. The eye brings everybody's camera to your view.
 - **On a TV:** open the TV link on any device plugged into a television. It shows what players see, without buttons, and you move its camera, let it wander, or keep it dark.
 - **Cues:** moments you prepared, such as a title, words read aloud, a sound and a sky, played on every screen with one tap.
 - **A Christmas story to play:** pick *Christmas village* under New scene. Notes, secrets and cues are in it, for about two hours with the family.
@@ -80,7 +80,7 @@ Every push to `main` deploys to GitHub Pages.
 
 Open the menu and tap **Connect an AI** (game master only). OpenRouter connects with one tap; any other service that speaks OpenAI's chat format and allows web pages works with its address, key and model. The default model is a quick and cheap one: most requests take one to five seconds and cost a fraction of a cent.
 
-Then tap the ember and say what should happen: *"Two goblins ambush them at the bridge"*, *"Add a smithy next to the tavern"*, *"Let the innkeeper refuse, but nervously"*, *"What happened so far?"*. It runs in the background while everyone plays on.
+Then tap the ember and say what should happen: *"Two goblins ambush them at the bridge"*, *"Add a smithy next to the tavern"*, *"Let the innkeeper refuse, but nervously"*, *"What happened so far?"*, *"Play the wolves"*, *"Write a cue for when they open the chest"*, *"Make the TV dark"*. It runs in the background while everyone plays on.
 
 A ChatGPT plan cannot be connected: OpenAI does not let web pages read the answers.
 

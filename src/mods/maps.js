@@ -20,6 +20,9 @@ export default function (app) {
     try { const l = await app.scenes.list(); if (g.startsWith('s:')) { const q = l.find(q => q.id === g.slice(2)); if (!q) { app.toast('That scene is not on your shelf any more.'); return false; } return await app.scenes.start(q); } const { MAPS } = await load(), m = MAPS.find(m => m.id === g), q = back && m && l.find(q => q.n === m.name); return !!m && await app.scenes.start(q || { n: m.name, s: m.make(), k: m.secret?.(app.lang) }); }
     catch (e) { console.warn('scene not opened', e); app.toast('This map could not be opened. Nothing was changed.'); return false; }
   };
+  /** A ready-made map by name or id, as a scene to offer. */
+  app.mapScene = async n => { const { MAPS } = await load(), s = String(n || '').toLowerCase(), m = s && (MAPS.find(m => m.id === s || m.name.toLowerCase() === s || app.t(m.name).toLowerCase() === s) || MAPS.find(m => m.name.toLowerCase().includes(s) || app.t(m.name).toLowerCase().includes(s))); return m ? { n: m.name, s: m.make(), k: m.secret?.(app.lang) } : null; };
+  app.mapNames = async () => (await load()).MAPS.map(m => m.name);
   app.places = async () => { try { const [{ MAPS }, l] = await Promise.all([load(), app.scenes.list()]); return [...MAPS.map(m => [m.id, m.name]), ...l.map(q => ['s:' + q.id, q.n])]; } catch { return []; } };
   app.menu.push(() => app.isGM ? (load().catch(() => {}), [el('h3', { textContent: 'New scene' }), el('p', { textContent: 'Start from a dungeon, a town, a castle and more, or from an empty field.' }), el('div', { className: 'line' }, btn('Choose a map', app.maps, 'btn go'))]) : null);
 }

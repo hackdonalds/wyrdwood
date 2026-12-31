@@ -1210,4 +1210,10 @@ export default {
   "Show the board on a TV, with a camera that you move.": "Rodyk lentą televizoriuje, o kamerą judink tu.",
   "Show it on a TV": "Rodyti televizoriuje",
   "Tap for sound and full screen": "Paliesk: garsas ir visas ekranas",
+  "Bring everybody to my view": "Visus atvesti prie mano vaizdo",
+  "Everybody sees what you see now.": "Dabar visi mato tai, ką matai tu.",
+  "Playing a cue": "Leidžia akimirką",
+  "Writing a cue": "Rašo akimirką",
+  "Making it quiet": "Nutildo",
+  "Directing the TV": "Valdo televizorių",
 };

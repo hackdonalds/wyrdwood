@@ -1,5 +1,12 @@
 # Changelog
 
+## 2.12.0
+
+- **Everybody to my view.** The eye in Direct brings every player, and the TV, to what you see: the same place, angle, distance and storey. After that they look around freely again.
+- **The AI helper knows your cues.** It plays them as written, writes and changes them, and leads towards the next one without giving it away. It asks you before a cue opens another scene.
+- **The AI helper can make every device quiet**, direct the TV, bring everybody to your view, and offer the ready-made maps.
+- **Title and Story changed places** for the game master: Title is under Tools, Story is beside the moods in the weather menu. Players find Story under Tools as before.
+
 ## 2.11.0
 
 For the game master who is telling a story. Play and Build are as they were.
