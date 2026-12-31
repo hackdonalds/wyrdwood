@@ -14,6 +14,11 @@ else if(/^Perception/.test(mine))call('tell',{text:{en:'You notice '+mine,tr:'Fa
 else if(/Play the turn of/.test(mine)){const n=/turn of (\w+)/.exec(mine)[1];call('attack',{from:n,to:'Brann',bonus:3,armour:12,damage:'1d6'})}
 else if(/write a moment/.test(mine))call('cue',{do:'write',name:'The mill burns',kind:'narration',text:{en:'Smoke over the mill.',tr:'Değirmenin üstünde duman.'},sound:'horn',mood:'horror',at_mini:'Snik'});
 else if(/play the mill/.test(mine))call('cue',{do:'play',cue:'mill'});
+else if(/storm hits/.test(mine)){call('sound',{sound:'thunder'});call('sound',{sound:'howl'});call('music',{track:'dread',loudness:40})}
+else if(/sad music/.test(mine))call('music',{track:'sorrow'});
+else if(/quieter music/.test(mine))call('music',{loudness:20});
+else if(/music off/.test(mine))call('music',{track:'none'});
+else if(/odd noise/.test(mine))call('sound',{sound:'kazoo'});
 else if(/enough/.test(mine))call('quiet',{});
 else if(/dark tv/.test(mine))call('tv',{dark:true});
 else if(/go to the frost/.test(mine))call('scenes',{do:'open',name:'frost queen'});
@@ -39,6 +44,9 @@ ck('the key is not readable on the device',await E(g,async()=>{const all=JSON.st
 // cues, silence, the TV and ready-made maps
 await say(g,'write a moment');await idle(g);ck('it writes a cue, marked on the board, without playing it',await E(g,()=>{const q=__lh.app.cues.list().at(-1);return q?.n.en==='The mill burns'&&q.s==='horn'&&q.md===3&&!q.d&&q.at===[...__lh.w.minis.values()].find(m=>m.n==='Snik').id&&!__lh.app.taleLog().length&&__lh.w.env.m!==3}),await E(g,()=>__lh.app.cues.list()));
 await say(g,'play the mill');await idle(g);ck('and plays it as it was written',await E(g,()=>__lh.app.cues.list().at(-1).d===1&&__lh.w.env.m===3&&__lh.app.taleLog().at(-1)?.t.tr==='Değirmenin üstünde duman.'));ck('it knows the cues, and which were played',/Cues the GM prepared.*The mill burns.*(next)/.test(JSON.stringify(seen.at(-1).messages.at(-1))));
+await say(g,'the storm hits');await idle(g);ck('it plays several effects, and changes the music and how loud it is',await E(g,()=>{const s=__lh.sound.said,n=__lh.app.tune.now;return s.includes('thunder')&&s.includes('howl')&&n.id==='dread'&&n.v===40&&__lh.app.jukebox.id==='dread'}),await E(g,()=>[__lh.sound.said.slice(-6),__lh.app.tune.now]));
+await say(g,'sad music please');await idle(g);ck('it knows what is playing',await E(g,()=>__lh.app.tune.now.id==='sorrow'&&__lh.app.tune.now.v===40)&&/music dread/.test(JSON.stringify(seen.at(-1).messages.at(-1))));{const T=seen.at(-1).tools.map(t=>t.function),en=n=>JSON.stringify(T.find(t=>t.name===n)?.parameters);ck('it is offered every effect and every track',/fireball/.test(en('sound'))&&/sleigh/.test(en('sound'))&&/christmas/.test(en('music'))&&/triumph/.test(en('music')))}
+await say(g,'quieter music');await idle(g);ck('quieter is not silent',await E(g,()=>{const n=__lh.app.tune.now;return n.id==='sorrow'&&n.v===20}),await E(g,()=>__lh.app.tune.now));await say(g,'music off');await idle(g);ck('and turns it off',await E(g,()=>__lh.app.tune.now.id===''));await say(g,'an odd noise');await idle(g);ck('a sound that does not exist is refused',(await run(g)).steps[0][1]===false);
 await say(g,'enough');await idle(g);ck('it makes everything quiet',await E(g,()=>document.getElementById('tale').hidden));await say(g,'dark tv');await idle(g);ck('without a TV it says so',(await run(g)).steps[0][1]===false);
 await say(g,'go to the frost');await idle(g);await g.locator('#spark').tap();ck('it offers a ready-made map',await g.getByText("Frost Queen's hall").first().isVisible());await btn(g,'Not now');await E(g,()=>{__lh.app.cues.list().slice().forEach(q=>__lh.app.cues.del(q.i));__lh.app.setSky({m:0,wx:'clear',h:15})});
 // a long one in the background

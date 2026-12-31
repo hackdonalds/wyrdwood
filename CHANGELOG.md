@@ -1,5 +1,10 @@
 # Changelog
 
+## 2.16.2
+
+- **The AI helper has a hand for sound.** It plays effects, several at once if that fits, sets and changes the music, and knows which track is playing. "Quieter" makes the music quieter; before, it could stop it.
+- A step the helper gets wrong is marked as failed and no longer keeps turning.
+
 ## 2.16.1
 
 - **Snow lies better on minis.** It stays off what is white already (beards, fur, the snow golem) and off faces, has a softer edge, and only rests on what really faces up. The colour of a base shows through it again.
